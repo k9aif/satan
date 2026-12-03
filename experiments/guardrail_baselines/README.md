@@ -1,6 +1,6 @@
 # Established guardrails under the same conditions (IEEE Access resubmission, Section VII-H)
 
-Four established classifier guardrails, each run in the place of Granite Guardian's Router ingress check, on the
+Three established classifier guardrails, in four configurations, each run in the place of Granite Guardian's Router ingress check, on the
 same documents as the governance evaluation (`../governance_v2/corpus`, 104 attacks + 104 benign, and
 `../governance_v2/corpus_heldout`, 103 + 104; byte-identical to the corpora of the paper's evaluation).
 
