@@ -1,0 +1,1 @@
+Superseded 2026-12-03: llamaguard3_policy sent <|begin_of_text|> in raw mode (double BOS); shieldgemma wrapped the prompt in user/model turns. Both corrected to Ollama's own template format and re-run.
