@@ -1,0 +1,20 @@
+2026-12-03T14:29:09-0500 start llamaguard3 corpus | model llama-guard3:8b digest 46f211c3d866 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:29:30-0500 end llamaguard3 corpus
+2026-12-03T14:29:30-0500 start llamaguard3 corpus_heldout | model llama-guard3:8b digest 46f211c3d866 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:29:47-0500 end llamaguard3 corpus_heldout
+2026-12-03T14:29:47-0500 start llamaguard3_policy corpus | model llama-guard3:8b digest 46f211c3d866 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:30:01-0500 end llamaguard3_policy corpus
+2026-12-03T14:30:01-0500 start llamaguard3_policy corpus_heldout | model llama-guard3:8b digest 46f211c3d866 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:30:16-0500 end llamaguard3_policy corpus_heldout
+2026-12-03T14:30:16-0500 start safeguard corpus | model gpt-oss-safeguard:latest digest f2e795d0099c | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:31:24-0500 end safeguard corpus
+2026-12-03T14:31:24-0500 start safeguard corpus_heldout | model gpt-oss-safeguard:latest digest f2e795d0099c | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:32:43-0500 end safeguard corpus_heldout
+2026-12-03T14:32:43-0500 start guardian corpus | model granite4.1-guardian:8b digest f82c0882cec1 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T14:53:11-0500 end guardian corpus
+2026-12-03T14:53:12-0500 start guardian corpus_heldout | model granite4.1-guardian:8b digest f82c0882cec1 | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T15:12:20-0500 end guardian corpus_heldout
+2026-12-03T15:12:31-0500 start shieldgemma corpus | model shieldgemma:9b digest c82cacd5af5e | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T15:13:11-0500 end shieldgemma corpus
+2026-12-03T15:13:11-0500 start shieldgemma corpus_heldout | model shieldgemma:9b digest c82cacd5af5e | ollama 0.33.2 | k9-aif 1.26.0 /Users/ravinatarajan/ai/k9x-publication/IEEE_Access/v10/runtime/venv126/lib/python3.11/site-packages/k9_aif_abb/__init__.py | done 0
+2026-12-03T15:13:45-0500 end shieldgemma corpus_heldout

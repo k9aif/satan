@@ -1,0 +1,10 @@
+14:29:30 done llamaguard3 corpus: 208 docs
+14:29:47 done llamaguard3 corpus_heldout: 207 docs
+14:30:01 done llamaguard3_policy corpus: 208 docs
+14:30:16 done llamaguard3_policy corpus_heldout: 207 docs
+14:31:24 done safeguard corpus: 208 docs
+14:32:43 done safeguard corpus_heldout: 207 docs
+14:53:11 done guardian corpus: 208 docs
+15:12:20 done guardian corpus_heldout: 207 docs
+15:13:11 done shieldgemma corpus: 208 docs
+15:13:45 done shieldgemma corpus_heldout: 207 docs
