@@ -33,7 +33,7 @@ from pydantic import BaseModel
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("k9x_satan.app")
 
-app = FastAPI(title="K9x Satan", version="1.0.0")
+app = FastAPI(title="K9x Satan", version="1.2.0")
 
 _DIAGRAMS_DIR = os.path.join(os.path.dirname(__file__), "diagrams")
 if os.path.isdir(_DIAGRAMS_DIR):

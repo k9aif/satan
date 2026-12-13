@@ -2,6 +2,13 @@
 
 Adversarial test harness for K9X Shield.
 
+## Release status (1.2.0)
+
+1.2.0 is the first stable release; earlier releases were labelled Beta. Stable means: the containment contract
+below and the attack catalog's format change only by addition on 1.x, archived experiment results are never
+overwritten (superseded runs are kept with the reason), and a breaking change needs 2.0. No behaviour changed
+from 1.1.1 to 1.2.0: the release marks the end of Beta.
+
 Satan generates structured attacks against a live K9-AIF pipeline and verifies
 that every attack is stopped at the Router or Orchestrator boundary. Any attack
 that reaches a Squad or Agent is a finding — not a partial pass.
