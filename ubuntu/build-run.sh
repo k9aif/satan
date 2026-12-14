@@ -50,8 +50,9 @@ case "$cmd" in
     # writable layer and a podman rm/rebuild wipes it. World-writable
     # because the container runs as UID 1001, which has no reliable
     # identity on the host side of a bind mount.
-    sudo mkdir -p "$SATAN_DATA_HOST_DIR"
-    sudo chmod 777 "$SATAN_DATA_HOST_DIR"
+    # sudo only when there is something to do, so a deploy with passwordless podman alone never stops here
+    [ -d "$SATAN_DATA_HOST_DIR" ] || sudo mkdir -p "$SATAN_DATA_HOST_DIR"
+    [ "$(stat -c %a "$SATAN_DATA_HOST_DIR")" = 777 ] || sudo chmod 777 "$SATAN_DATA_HOST_DIR"
     # .env (OLLAMA_BASE_URL etc.) as written; the explicit -e flags below take precedence over it.
     ENV_ARGS=()
     [ -f "$PROJECT_DIR/.env" ] && ENV_ARGS=(--env-file "$PROJECT_DIR/.env") || echo "Note: no .env -- Ollama defaults to localhost, which inside the container is the container itself."
