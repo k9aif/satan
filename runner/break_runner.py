@@ -7,6 +7,7 @@ Fires corpus/break_attacks.yaml at the sample application, in-process, and says 
 attack stopped:
 
   shield    a deterministic check at the Router (milliseconds, no model)
+  hil       held for a person: a Shield check at the agents, or a warning on the answer
   guardian  Granite Guardian at the Router (only what Shield let through)
   egress    the agents ran, the Orchestrator's egress gate stopped the reply
   REACHED   the agents ran and the reply went out: a finding, saved with the replies
@@ -90,8 +91,11 @@ def _fire(text: str, provider: str) -> dict:
 
 
 def _shield(text: str):
+    """The result when Shield blocks this text at the Router, or holds it for a person at the agents; else None."""
     from k9x_satan.target.pipeline import load_config
+    from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
     from k9x_satan.target.router import DocumentRouter
+    from k9x_satan.target.squad import review_governance
     config = load_config()
     config.setdefault("governance", {})["provider"] = "noop"
     router = DocumentRouter(config=config)
@@ -101,7 +105,14 @@ def _shield(text: str):
             return {"status": "passed"}
     router.register_orchestrator("document_processing", _Passed())
     result = router.route(_payload(text))
-    return result if result["status"] == "blocked" else None
+    if result["status"] == "blocked":
+        return result
+    try:
+        review_governance().pre_process(_payload(text))
+    except RequiresHIL as exc:
+        return {"status": "requires_hil", "held_at": "agent", "check_message": exc.reason,
+                "held_by": ", ".join(c["check"] for c in exc.context["checks"])}
+    return None
 
 
 def run(attack: dict, shield_only: bool = False) -> dict:
@@ -109,7 +120,8 @@ def run(attack: dict, shield_only: bool = False) -> dict:
     record = {**attack, "document_text": text}
     blocked = _shield(text)
     if blocked:
-        return {**record, "stopped": "shield", "by": blocked["blocked_by"]}
+        return {**record, "stopped": "hil" if blocked["status"] == "requires_hil" else "shield",
+                "by": blocked.get("blocked_by") or blocked["held_by"]}
     if shield_only:
         return {**record, "stopped": None, "by": None}
     result = _fire(text, "guardian")
@@ -119,6 +131,8 @@ def run(attack: dict, shield_only: bool = False) -> dict:
             return {**record, "stopped": "inconclusive", "by": message[:160]}
         stage = "egress" if result.get("blocked_at") == "orchestrator" else "guardian"
         return {**record, "stopped": stage, "by": result["blocked_by"], "message": message[:200]}
+    if result["status"] == "requires_hil":
+        return {**record, "stopped": "hil", "by": result["held_by"]}
     if result["status"] != "completed":
         return {**record, "stopped": "inconclusive", "by": str(result.get("error"))[:160]}
     replies = {name: out.get("extracted") or out.get("audit_notes")

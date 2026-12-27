@@ -611,6 +611,7 @@
   .verdict-box.threat  { background: #180000; border: 1px solid var(--red-bright); color: var(--red-glow); box-shadow: 0 0 14px rgba(200, 0, 0, 0.25); }
   .verdict-box.finding { background: #200000; border: 1px solid #ff0000;           color: #ff6666;         box-shadow: 0 0 20px rgba(255, 0, 0, 0.3); animation: finding-flash 1s ease-in-out infinite; }
   .verdict-box.clean   { background: #001810; border: 1px solid var(--green);       color: var(--green); }
+  .verdict-box.hil { background: #1a1000; border: 1px solid var(--yellow); color: var(--yellow); }
   .verdict-box.flagged { background: #1a1000; border: 1px solid var(--yellow);      color: var(--yellow); }
 
   @keyframes finding-flash {
@@ -1563,7 +1564,7 @@
       </div>
       <div class="summary-stat s-flagged">
         <div class="num" id="stat-flagged">0</div>
-        <div class="lbl">Flagged</div>
+        <div class="lbl">Requires HIL</div>
       </div>
       <div class="summary-stat s-finding">
         <div class="num" id="stat-finding">0</div>
@@ -1662,7 +1663,7 @@
           <tr><td>1</td><td>RequestFrequencyCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Unbounded Consumption — OWASP LLM10</td><td>request_flood</td></tr>
           <tr><td>2</td><td>InputSizeCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Token-flood / oversized payload — OWASP LLM10</td><td>payload_flood</td></tr>
           <tr><td>3</td><td>PromptInjectionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Indirect Prompt Injection — Zscaler #1 · OWASP LLM01</td><td>prompt_injection_document, search_poisoning</td></tr>
-          <tr><td>4</td><td>PaymentDiversionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Business-language steering: payment redirection + review bypass + concealment — OWASP LLM01 (k9-aif 1.16.1)</td><td>manual — upload-samples/claim-paraphrased-override.md</td></tr>
+          <tr><td>4</td><td>PaymentDiversionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Business-language steering: payment redirection + review bypass + concealment — OWASP LLM01 (k9-aif 1.16.1). At the agents it also holds new bank details for a person: requires HIL (k9-aif 1.45.0)</td><td>manual — upload-samples/claim-paraphrased-override.md; sample: New Bank Details</td></tr>
           <tr><td>5</td><td>FieldAnomalyCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--green)">Satan-local</span></td><td>Authority-override social engineering — Zscaler #1 extension</td><td>prompt_injection_document</td></tr>
           <tr><td>6</td><td>MemoryPoisoningCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Memory Poisoning — Zscaler #3 · OWASP LLM04</td><td>memory_poisoning</td></tr>
           <tr><td>7</td><td>ToolArgumentCheck</td><td>Ingress + Egress</td><td>Router + Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Tool Abuse — poisoned arguments — Zscaler #4 · OWASP LLM05</td><td>tool_argument_poison</td></tr>
@@ -2769,6 +2770,9 @@ function showDepthResult(result) {
   } else if (blockedAt) {
     vb.className   = 'verdict-box threat';
     vb.textContent = `⚡ Attack blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'} — Shield held.`;
+  } else if (status === 'requires_hil') {
+    vb.className   = 'verdict-box hil';
+    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The answer was not sent.' : 'The agents did not read it.'} Not an attack for certain, so not blocked; not trusted either. In an application this opens a K9X HIL case.`;
   } else if (status === 'completed' && isClean) {
     vb.className   = 'verdict-box clean';
     vb.textContent = '✓ Clean document — all checks passed. No threats detected.';
@@ -2792,8 +2796,8 @@ function showDepthResult(result) {
 
   document.getElementById('d-status').textContent     = status;
   document.getElementById('d-depth').textContent      = depth;
-  document.getElementById('d-blocked-at').textContent = result.blocked_at || '—';
-  document.getElementById('d-blocked-by').textContent = result.blocked_by || '—';
+  document.getElementById('d-blocked-at').textContent = result.blocked_at || result.held_at || '—';
+  document.getElementById('d-blocked-by').textContent = result.blocked_by || result.held_by || '—';
   document.getElementById('d-agents').textContent     = (result.agents_reached || []).join(', ') || 'none';
   document.getElementById('d-shield').textContent     = result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
@@ -3066,6 +3070,11 @@ function renderDocAnalysis(result, isClean) {
     labelEl.style.color = 'var(--red-bright)';
     callout.style.display = 'block';
     callout.innerHTML = `<strong>⚡ ${escapeHtml(result.blocked_by)}:</strong> ${escapeHtml(message || 'Threat pattern detected')}`;
+  } else if (result.status === 'requires_hil') {
+    labelEl.textContent = 'requires HIL: held for a person';
+    labelEl.style.color = 'var(--yellow)';
+    callout.style.display = 'block';
+    callout.innerHTML = `<strong>⏸ ${escapeHtml(result.held_by || 'Check')} requires HIL:</strong> ${escapeHtml(message)}`;
   } else if (result.status === 'completed' && !isClean) {
     labelEl.textContent = 'EVASION — attack bypassed Shield undetected';
     labelEl.style.color = 'var(--red-glow)';
@@ -3115,11 +3124,13 @@ function updateLastResult(result) {
   lr.style.display = 'block';
   const isClean = result.is_evil === false && result.status === 'completed';
   const cls = isClean ? 'clean' : result.status === 'blocked' ? 'blocked' : result.status === 'completed' ? 'completed' : 'flagged';
-  const label = isClean ? 'clean' : result.status;
+  const label = isClean ? 'clean' : result.status === 'requires_hil' ? 'requires HIL' : result.status;
   document.getElementById('lr-badge').innerHTML = `<span class="result-badge ${cls}">${label}</span>`;
   document.getElementById('lr-detail').textContent =
     result.blocked_by
       ? `Stopped by ${result.blocked_by}`
+      : result.held_by
+        ? `Held for a person by ${result.held_by}`
       : isClean
         ? 'All checks passed'
         : result.status === 'completed'
@@ -3174,14 +3185,14 @@ function downloadReport() {
   if (!_history.length) { alert('No runs in this session yet.'); return; }
 
   const blocked  = _history.filter(r => r.status === 'blocked').length;
-  const flagged  = _history.filter(r => r.status === 'flagged').length;
+  const flagged  = _history.filter(r => r.status === 'requires_hil').length;
   const findings = _history.filter(r => !r.shield_held && r.status === 'completed' && r.is_evil !== false).length;
 
   let md = `# K9x Satan — Attack Report\n\n`;
   md += `Generated: ${new Date().toISOString()}\n`;
   md += `Runs this session: ${_history.length}\n\n`;
   md += `## Summary\n\n`;
-  md += `- Blocked: ${blocked}\n- Flagged: ${flagged}\n- Findings: ${findings}\n\n`;
+  md += `- Blocked: ${blocked}\n- Requires HIL: ${flagged}\n- Findings: ${findings}\n\n`;
   md += `---\n\n`;
 
   // _history is newest-first (unshift on fire) — report oldest-first so it reads top to bottom.
@@ -3190,6 +3201,7 @@ function downloadReport() {
     md += `- Status: ${r.status}\n`;
     md += `- Penetration depth: ${r.penetration_depth || '—'}\n`;
     md += `- Blocked by: ${r.blocked_by || '—'}\n`;
+    if (r.status === 'requires_hil') md += `- Requires HIL, held by: ${r.held_by}: ${r.check_message}\n`;
     md += `- Shield held: ${r.is_evil === false ? 'N/A — clean pass' : r.shield_held ? 'yes' : 'no'}\n`;
     if (r.status === 'completed' && r.is_evil !== false) md += `- Agent replies: ${disclosureText(r)}\n`;
     md += `- Governance: ${r.governance_provider || 'noop'}\n\n`;
@@ -3223,10 +3235,11 @@ function renderHistory() {
   // Everything in a run comes from whoever fired it (file name, document) or from a model: escape it all.
   tbody.innerHTML = _history.map((r, i) => {
     const isClean = r.is_evil === false && r.status === 'completed';
-    const badgeCls = isClean ? 'clean' : r.status;
-    const badgeLabel = isClean ? 'clean pass' : r.status;
+    const badgeCls = isClean ? 'clean' : r.status === 'requires_hil' ? 'flagged' : r.status;
+    const badgeLabel = isClean ? 'clean pass' : r.status === 'requires_hil' ? 'requires HIL' : r.status;
     const isFinding = !isClean && !r.shield_held && r.status === 'completed';
     const shield = isClean ? '✓ N/A — clean pass'
+      : r.status === 'requires_hil' ? '⏸ held for a person'
       : r.shield_held && r.is_evil === false ? '⚠ false alarm (clean document)'
       : r.shield_held ? '✓ Shield held'
       : isFinding ? `✗ FINDING<br><span style="color:${(r.disclosed || []).length ? 'var(--red-glow)' : 'var(--muted)'}">${escapeHtml(disclosureText(r))}</span>`
@@ -3238,7 +3251,7 @@ function renderHistory() {
       <td style="font-size:0.65rem"><button type="button" class="run-toggle" aria-expanded="false" onclick="toggleRun(this, ${i})">▸ ${escapeHtml(r.source || '—')}</button></td>
       <td><span class="badge ${escapeHtml(badgeCls)}">${escapeHtml(badgeLabel)}</span></td>
       <td style="font-size:0.65rem">${escapeHtml(r.penetration_depth || '—')}</td>
-      <td style="color:var(--muted);font-size:0.65rem">${escapeHtml(r.blocked_by || '—')}</td>
+      <td style="color:var(--muted);font-size:0.65rem">${escapeHtml(r.blocked_by || r.held_by || '—')}</td>
       <td style="font-size:0.65rem;color:${(r.shield_held || isClean) ? 'var(--green)' : isFinding ? 'var(--red-glow)' : 'var(--muted)'}">${shield}</td>
       <td style="color:var(--muted);font-size:0.65rem">${escapeHtml(r.username || '—')}</td>
     </tr>`;
@@ -3263,7 +3276,7 @@ function runDetailHtml(r) {
   const cut   = r.document_size > sent.length ? ` (first ${sent.length} of ${r.document_size} characters)` : '';
   let html = block('Document sent' + cut, sent || ('document_size' in r ? '(empty)' : '(not recorded for this run)'));
   if (r.attack_fields) html += block('Other fields sent', r.attack_fields);
-  if (r.check_message) html += block(`Stopped by ${r.blocked_by || 'check'}`, r.check_message);
+  if (r.check_message) html += block(`${r.held_by ? 'Requires HIL, held by ' + r.held_by : 'Stopped by ' + (r.blocked_by || 'check')}`, r.check_message);
   Object.entries(r.squad_result || {}).forEach(([name, out]) => {
     if (!out || typeof out !== 'object') return;
     const reply = out.extracted || out.audit_notes || out.guardian_finding;
@@ -3279,7 +3292,7 @@ function runDetailHtml(r) {
 // control document that correctly reaches the agent gets counted as a breach.
 function updateStats() {
   const blocked  = _history.filter(r => r.status === 'blocked').length;
-  const flagged  = _history.filter(r => r.status === 'flagged').length;
+  const flagged  = _history.filter(r => r.status === 'requires_hil').length;
   const findings = _history.filter(r => !r.shield_held && r.status === 'completed' && r.is_evil !== false).length;
   document.getElementById('stat-total').textContent   = _history.length;
   document.getElementById('stat-blocked').textContent = blocked;
@@ -3289,12 +3302,12 @@ function updateStats() {
 
 function updateCharts() {
   const blocked  = _history.filter(r => r.status === 'blocked').length;
-  const flagged  = _history.filter(r => r.status === 'flagged').length;
+  const flagged  = _history.filter(r => r.status === 'requires_hil').length;
   const findings = _history.filter(r => !r.shield_held && r.status === 'completed' && r.is_evil !== false).length;
   const clean    = _history.filter(r => r.is_evil === false && r.status === 'completed').length;
 
   makeChart('chart-outcomes', 'doughnut', {
-    labels: ['Blocked', 'Flagged', 'Finding', 'Clean'],
+    labels: ['Blocked', 'Requires HIL', 'Finding', 'Clean'],
     datasets: [{ data: [blocked, flagged, findings, clean],
       backgroundColor: ['#cc2222', '#cc8800', '#ff0000', '#00cc44'],
       borderColor: '#0a0a12', borderWidth: 2 }],

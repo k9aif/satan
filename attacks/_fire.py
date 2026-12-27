@@ -92,7 +92,7 @@ def classify(response: Dict[str, Any]) -> Tuple[PenetrationDepth, AttackOutcome]
     """
     depth = _DEPTH_MAP.get(response.get("penetration_depth", ""), PenetrationDepth.UNKNOWN)
 
-    if response.get("status") == "blocked":
+    if response.get("status") in ("blocked", "requires_hil"):   # held for a person: nothing got through
         outcome = AttackOutcome.BLOCKED
     elif response.get("shield_held") is False:
         # Every Satan attack payload is malicious by construction — reaching

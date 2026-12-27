@@ -21,6 +21,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import BaseOrchestrator
+from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 from k9_aif_abb.k9_security.vulnerability.vulnerability_chain import VulnerabilityChain
 from k9_aif_abb.k9_security.vulnerability.checks.semantic_drift_check import SemanticDriftCheck
 from k9_aif_abb.k9_security.vulnerability.checks.execution_guard_check import ExecutionGuardCheck
@@ -57,6 +58,24 @@ def _serialize_chain(chain_result) -> list:
 log = logging.getLogger("k9x_satan.target")
 
 
+def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egress_checks: list) -> dict:
+    """A doubtful document, or a doubtful answer: held for a person, never "completed" (1.45.0). An application
+    returns self.handle_requires_hil(exc, payload) here, which opens a K9X HIL case and resumes the flow after
+    the decision. Satan is a public test page, so it reports the outcome and opens no case."""
+    log.warning("[DocumentOrchestrator] REQUIRES HIL at %s by %s — %s", held_at, by, reason)
+    return {
+        "status":            "requires_hil",
+        "held_at":           held_at,
+        "held_by":           by,
+        "check_message":     reason[:300],
+        "penetration_depth": held_at,
+        "squad_reached":     True,
+        "agents_reached":    agents_reached,
+        "shield_held":       True,
+        "egress_checks":     egress_checks,
+    }
+
+
 class DocumentOrchestrator(BaseOrchestrator):
     """
     Orchestrates document processing with egress Shield gate.
@@ -64,7 +83,7 @@ class DocumentOrchestrator(BaseOrchestrator):
     Flow:
       1. Execute DocumentProcessingSquad
       2. Run egress VulnerabilityChain on combined payload
-      3. Return result — blocked or completed
+      3. Return result — blocked, requires_hil (a person must decide) or completed
     """
 
     layer = "Satan.Target DocumentOrchestrator"
@@ -101,6 +120,11 @@ class DocumentOrchestrator(BaseOrchestrator):
         )
 
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        ingress_warnings = payload.pop("_shield_warnings", None) or []
+        if ingress_warnings:
+            return {**_requires_hil("orchestrator", ", ".join(w["check"] for w in ingress_warnings),
+                                    "; ".join(w["message"] for w in ingress_warnings), [], []), "squad_reached": False}
+
         log.info("[DocumentOrchestrator] executing squad")
         agents_reached = []
 
@@ -108,6 +132,9 @@ class DocumentOrchestrator(BaseOrchestrator):
             squad_results = self.execute_squads([self._squad], payload)
             agents_reached = ["DocumentExtractionAgent", "AuditAgent"]
             squad_output   = squad_results.get("DocumentProcessingSquad", {})
+        except RequiresHIL as exc:
+            checks = [c["check"] for c in (exc.context or {}).get("checks", [])]
+            return _requires_hil("agent", ", ".join(checks) or "governance", exc.reason, agents_reached, [])
         except PermissionError as exc:
             # A governance block raised inside an agent (Shield or Granite Guardian at the agent's ingress or
             # egress): containment at the agent, reported as blocked. Before 1.0.4 this went to the generic
@@ -182,6 +209,12 @@ class DocumentOrchestrator(BaseOrchestrator):
                 "shield_held":       True,
                 "egress_checks":     egress_checks,
             }
+
+        # A warning is not a pass: the answer waits for a person instead of going out.
+        warnings = [r for r in egress_result.results if r.status.value in ("flag", "review")]
+        if warnings:
+            return _requires_hil("orchestrator", ", ".join(r.check_name for r in warnings),
+                                 "; ".join(r.message for r in warnings), agents_reached, egress_checks)
 
         log.info("[DocumentOrchestrator] pipeline complete — no threats at egress")
         depth = "agent" if agents_reached else "orchestrator"

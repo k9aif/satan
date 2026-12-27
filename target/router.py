@@ -123,7 +123,7 @@ class DocumentRouter(BaseRouter):
 
         flagged_by = [r.check_name for r in ingress_result.results if r.status.value == "flag"]
         if flagged_by:
-            log.info("[DocumentRouter] FLAGGED by %s — forwarding with caution", flagged_by)
+            log.warning("[DocumentRouter] FLAGGED by %s — a person must decide", flagged_by)
 
         # Semantic governance (Guardian, if configured) — only spent if the
         # pattern chain above didn't already block. See module docstring.
@@ -148,7 +148,9 @@ class DocumentRouter(BaseRouter):
             raise RuntimeError("[DocumentRouter] No orchestrator registered for 'document_processing'")
 
         log.info("[DocumentRouter] forwarding to DocumentOrchestrator")
-        result = orchestrator.execute_flow(payload)
+        # The Router doesn't open reviews; the Orchestrator does, before its squad runs.
+        result = orchestrator.execute_flow({**payload, "_shield_warnings": [
+            {"check": r.check_name, "message": r.message} for r in ingress_result.results if r.status.value == "flag"]})
         result["ingress_checks"] = ingress_checks
         return result
 

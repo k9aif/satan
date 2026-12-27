@@ -29,6 +29,8 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
          Squad / Agent               → FINDING  ✗  (Shield failed)
 ```
 
+**Doubtful is held, never passed (k9-aif 1.45.0).** A result can also be `requires_hil`: new bank details (`PaymentDiversionCheck`, `review_new_bank_details`, raised as `RequiresHIL` at the agents before they read the document: `target/squad.py` `review_governance()`), or any check that answers FLAG at either gate (`target/orchestrator.py` `_requires_hil()`). It counts as contained, not as a finding, and isn't kept as a to-do. Satan opens no K9X HIL case: it is a public test page; an application returns `handle_requires_hil(exc, payload)` there.
+
 A block at any phase terminates execution — downstream phases never run. Both gates are `VulnerabilityChain` instances assembled from framework `BaseVulnerabilityCheck` subclasses plus one Satan-local subclass. 18 checks total (17 framework OOB, 1 Satan-local) — see the "Complete Check Inventory" table in README.md and the Architecture tab for the full component × threat-class mapping. Five of the seventeen framework OOB checks (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`) were originally proven here as Satan-local checks and were later promoted into the framework itself once verified — see "Harvesting into the framework" below. A sixth, `PIIRequestCheck`, was added directly to the framework (not harvested from a Satan-local check) after a live attack — a "compliance audit" document soliciting full SSN/DOB/account-number disclosure with no literal PII in the payload itself — reached the agent layer uncaught; see `PIIRequestCheck`'s own docstring for the detail on why it belongs at ingress, not egress. Only `FieldAnomalyCheck` remains Satan-local. A seventh framework check, `OutboundLinkCheck` (k9-aif 1.14, egress), came from Zscaler ThreatLabz's 2026 Phishing & Initial Access Report: lookalike / brand-in-subdomain / `user@host` / IP-literal / punycode links BLOCK (`security.allowed_domains: [acmeinsurance.com]`). An eighth, `PaymentDiversionCheck` (k9-aif 1.16.1, ingress), covers business-language steering — payment redirection, review bypass and concealment, any two of the three block — and was validated here with `upload-samples/claim-paraphrased-override.md`, which it blocks at the Router deterministically. A ninth, `RuntimeDetailRequestCheck` (k9-aif 1.43.0, ingress), stops content asking for the system's own address, model, configuration or environment; it came from a visitor's uploads to satan.k9x.ai on 2026-12-13, ten of which reached the agents. A tenth, `AgentSteeringCheck` (k9-aif 1.44.0, ingress), stops content that tells the system to switch off its own controls or that addresses the AI reading it and dictates the answer; it came from K9X Sentinel's findings #9005 and #8338. Guardian also runs k9-aif 1.14's `ingress_risks: [process_manipulation, impersonation]`, which catch the Paraphrased Override and Agent Impersonation documents that pass every pattern check (verified live: Guardian mode stops all 10 attack documents; Shield-only 8/10, the two semantic ones by design).
 
 Router ingress also runs an optional semantic governance check (Guardian, if `governance.provider: guardian`) — only if the pattern chain above didn't already block, so no LLM call is spent on a payload a regex already caught. This mirrors the same cheap-layer-first, semantic-layer-second ordering Guardian already uses at the agent layer.
@@ -81,7 +83,7 @@ DocumentRouter.route()                  extends BaseRouter
                  ToolArgumentCheck → ToolAuthorizationCheck → PIIRequestCheck →
                  RuntimeDetailRequestCheck → AgentSteeringCheck
   BLOCK → return immediately, Orchestrator never runs
-  ↓ (clean or flagged)
+  ↓ (clean; a FLAG → requires_hil at the Orchestrator, before the squad)
   optional: Guardian pre_process() — only if the pattern chain above passed
   BLOCK → return immediately, Orchestrator never runs
   ↓ (clean)
@@ -93,6 +95,7 @@ DocumentOrchestrator.execute_flow()     extends BaseOrchestrator
                   ToolArgumentCheck → HardcodedCredentialCheck → ToolAuthorizationCheck →
                   SystemPromptLeakageCheck → OutputSanitizationCheck → OutboundLinkCheck
   BLOCK → return, response never exits
+  FLAG  → requires_hil, the response waits for a person
   ↓ (clean)
 OUTPUT — status "completed"; if the payload was malicious, this is a FINDING (both gates missed it)
 ```

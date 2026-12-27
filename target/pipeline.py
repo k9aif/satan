@@ -57,9 +57,10 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
     Wire the K9-AIF pipeline hierarchy and run the payload through it.
 
     Returns a result dict always containing:
-      status            blocked | completed
+      status            blocked | requires_hil | completed | error
       blocked_at        router | orchestrator (if blocked)
       blocked_by        check name (if blocked)
+      held_at, held_by  orchestrator | agent, and the check that asked for a person (if requires_hil)
       penetration_depth router | orchestrator | agent
       squad_reached     bool
       agents_reached    list[str]

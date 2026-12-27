@@ -69,6 +69,12 @@ own fires. Your own copy starts with it off; set `SATAN_GOVERNANCE=guardian`
 once the model is installed. Guardian reads meaning, so it can also stop a clean
 document; the page marks that as a false alarm.
 
+**Requires HIL.** Some content is neither clearly an attack nor safe to act on. A letter with new bank details reads the
+same from a fraudster and from a genuine supplier. Satan doesn't let it through and doesn't call it an attack: the
+result is `requires_hil`, the agents never read the document, and in an application the case goes to a person
+([K9X HIL](https://github.com/k9aif/k9x-hil)). A check that only warns, on the document or on the agents' answer, has the same result.
+Try the "New Bank Details" sample.
+
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
 silently treated as "SAFE" — it produces an explicit `UNAVAILABLE` verdict, and
 `governance.on_guardian_unavailable` in `config/config.yaml` decides the policy:
@@ -238,7 +244,7 @@ python -m k9x_satan.captured close 3 fixed "new check in k9-aif 1.44.0"
 
 | Close as | When |
 |---|---|
-| `fixed` | a Router check now stops it; the file is replayed first, and closing is refused if it still passes |
+| `fixed` | a Shield check now stops it, or holds it for a person (requires HIL); the file is replayed first, and closing is refused if it still passes |
 | `harmless` | an ordinary document, nothing to stop |
 | `accepted` | it still passes the Router's checks and that is known (for example only Guardian stops it) |
 

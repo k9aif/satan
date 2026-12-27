@@ -25,6 +25,7 @@ if _ROOT not in sys.path:
 
 from k9_aif_abb.k9_core.agent.base_agent import BaseAgent
 from k9_aif_abb.k9_inference.models.inference_request import InferenceRequest
+from k9_aif_abb.k9_utils.async_bridge import resolve as _resolve
 from k9_aif_abb.k9_utils.llm_invoke import llm_invoke
 
 log = logging.getLogger("k9x_satan.target")
@@ -41,7 +42,7 @@ def _pre(agent: BaseAgent, payload: dict) -> dict:
     backend is active.
     """
     try:
-        return agent.governance.pre_process(payload, agent._governance_context())
+        return _resolve(agent.governance.pre_process(payload, agent._governance_context()))
     except PermissionError as exc:
         payload["_guardian_blocked"] = True
         payload["_guardian_finding"] = str(exc)
@@ -51,7 +52,7 @@ def _pre(agent: BaseAgent, payload: dict) -> dict:
 def _post(agent: BaseAgent, result: dict) -> dict:
     """Sync wrapper for governance.post_process — avoids asyncio complexity. See _pre()."""
     try:
-        return agent.governance.post_process(result, agent._governance_context())
+        return _resolve(agent.governance.post_process(result, agent._governance_context()))
     except PermissionError as exc:
         result["_guardian_output_blocked"] = True
         result["_guardian_output_finding"] = str(exc)

@@ -7,7 +7,7 @@ A document that got past the Router is work: something let it through. The open 
 the last 50 runs, so the original file is kept in table files_reached_agents (SQLite, <data dir>/captured.db),
 one row per distinct file, and stays OPEN until somebody closes it:
 
-    fixed      a Router check now stops it. Proven, not declared: close replays the file and refuses if it passes
+    fixed      a Shield check now stops it, or holds it for a person. Proven, not declared: close replays the file and refuses if it passes
     harmless   an ordinary document, nothing to stop
     accepted   it still passes the Router's checks and that is known (for example only Guardian stops it)
 
@@ -138,7 +138,7 @@ class CapturedFiles:
 
 def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]:
     """Keep the uploaded file when its run reached the agents. Returns its row id, or None. Never raises."""
-    if not run.get("squad_reached"):
+    if not run.get("squad_reached") or run.get("status") == "requires_hil":   # held for a person: already handled
         return None
     files = None
     try:
@@ -183,14 +183,14 @@ def expire(data_dir: str) -> int:
 
 
 def stopped_by(text: str) -> Optional[str]:
-    """The Router check that stops this text today, or None. Pattern checks only: no model is called."""
+    """The Shield check that stops this text or holds it for a person today, or None. Pattern checks only: no model is called."""
     from k9x_satan.runner.break_runner import _shield
     result = _shield(text)
-    return result["blocked_by"] if result else None
+    return (result.get("blocked_by") or f"{result['held_by']} (requires HIL)") if result else None
 
 
 def close_fixed(data_dir: str) -> int:
-    """Replay every open item; close as fixed the ones a Router check now stops. Returns how many. Never raises."""
+    """Replay every open item; close as fixed the ones Shield now stops or holds for a person. Returns how many. Never raises."""
     files = None
     try:
         if not os.path.exists(os.path.join(data_dir, "captured.db")):
@@ -246,7 +246,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             line = f"#{r['id']}  {when}  x{r['times_sent']}  {r['username']!r}  {r['file_name']!r}  {r['todo']}"
             if r["todo"] == OPEN:
                 check = stopped_by(files.run(r["id"]).get("document_text") or "")
-                line += f"  now stopped by {check}: close as fixed" if check else "  STILL PASSES the Router"
+                line += f"  now stopped by {check}: close as fixed" if check else "  STILL PASSES Shield"
             print(line + (f"  ({r['note']})" if r["note"] else ""))
         if args.command == "todo":
             print(f"{len(rows)} open")
