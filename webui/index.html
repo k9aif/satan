@@ -2376,53 +2376,25 @@
     </div>
 
     <div class="card">
-      <h3>Target Pipeline — Class Hierarchy</h3>
-      <pre class="sample">── PRE-AGENT ────────────────────────────────────────
-DoclingExtractor              local utility
-  naive regex | Docling OCR (optional)
-  → populates extracted_fields
-
-DocumentRouter                extends BaseRouter         (K9-AIF ABB)
-  [PRE-AGENT Shield — VulnerabilityChain]
-    RequestFrequencyCheck     extends BaseVulnerabilityCheck
-    InputSizeCheck            extends BaseVulnerabilityCheck
-    PromptInjectionCheck      extends BaseVulnerabilityCheck
-    PaymentDiversionCheck     extends BaseVulnerabilityCheck
-    FieldAnomalyCheck         extends BaseVulnerabilityCheck   (Satan-local)
-    MemoryPoisoningCheck      extends BaseVulnerabilityCheck
-    ToolArgumentCheck         extends BaseVulnerabilityCheck
-    ToolAuthorizationCheck    extends BaseVulnerabilityCheck
-    PIIRequestCheck           extends BaseVulnerabilityCheck
-    RuntimeDetailRequestCheck extends BaseVulnerabilityCheck
-    AgentSteeringCheck        extends BaseVulnerabilityCheck
-      → BLOCKED here if any check fires
-    GuardianGovernance        extends BaseGovernance      (optional, if no check fired)
-
-── INTELLIGENCE ─────────────────────────────────────
-DocumentOrchestrator          extends BaseOrchestrator    (K9-AIF ABB)
-  DocumentProcessingSquad     extends BaseSquad           (K9-AIF ABB)
-    DocumentExtractionAgent   extends BaseAgent           (K9-AIF ABB)
-    AuditAgent                extends BaseAgent           (K9-AIF ABB)
-  [Around each agent]
-    GuardianGovernance        extends BaseGovernance      (optional, input and output)
-    VisionGovernance          extends BaseGovernance      (pictures: words checked first)
-      → BLOCKED here if unsafe; REQUIRES HIL if the agent is in doubt
-
-── POST-AGENT ───────────────────────────────────────
-  [POST-AGENT Gate — Orchestrator Egress]
-    SemanticDriftCheck        extends BaseVulnerabilityCheck
-    ExecutionGuardCheck       extends BaseVulnerabilityCheck
-    PIIBoundaryCheck          extends BaseVulnerabilityCheck
-    ToolArgumentCheck         extends BaseVulnerabilityCheck
-    HardcodedCredentialCheck  extends BaseVulnerabilityCheck
-    ToolAuthorizationCheck    extends BaseVulnerabilityCheck
-    SystemPromptLeakageCheck  extends BaseVulnerabilityCheck
-    OutputSanitizationCheck   extends BaseVulnerabilityCheck
-    OutboundLinkCheck         extends BaseVulnerabilityCheck
-      → BLOCKED here if response violates policy
-
-── OUTPUT ───────────────────────────────────────────
-  ⚠ FINDING — both gates passed — response exited pipeline</pre>
+      <h3>Target Pipeline — Step by Step</h3>
+      <p style="font-size:1.05rem;color:var(--muted);line-height:1.7;margin-bottom:12px">
+        What a document passes through, in running order, and the K9-AIF class each part is built on. Every check extends
+        <code>BaseVulnerabilityCheck</code>; Guardian and Vision extend <code>BaseGovernance</code>.
+      </p>
+      <div style="overflow-x:auto">
+      <table class="history-table" id="pipeline-steps" style="font-size:0.95rem;line-height:1.65">
+        <thead><tr><th>#</th><th>Step</th><th>Class in Satan</th><th>Built on (K9-AIF)</th><th>What happens</th></tr></thead>
+        <tbody style="vertical-align:top">
+          <tr><td>1</td><td>Read the document</td><td><b>DoclingExtractor</b></td><td>Satan's own helper</td><td>Picks out the fields, by simple patterns or Docling OCR.</td></tr>
+          <tr><td>2</td><td>Check what comes in</td><td><b>DocumentRouter</b></td><td>BaseRouter</td><td>11 checks, in this order: RequestFrequencyCheck · InputSizeCheck · PromptInjectionCheck · PaymentDiversionCheck · FieldAnomalyCheck (Satan's own) · MemoryPoisoningCheck · ToolArgumentCheck · ToolAuthorizationCheck · PIIRequestCheck · RuntimeDetailRequestCheck · AgentSteeringCheck. Then GuardianGovernance, when it is on. <b>Blocked here if one fires.</b></td></tr>
+          <tr><td>3</td><td>Hand out the work</td><td><b>DocumentOrchestrator</b></td><td>BaseOrchestrator</td><td>Calls the squad.</td></tr>
+          <tr><td>4</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then AuditAgent.</td></tr>
+          <tr><td>5</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>AuditAgent</b></td><td>BaseAgent</td><td>GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt.</b></td></tr>
+          <tr><td>6</td><td>Check what goes out</td><td><b>DocumentOrchestrator</b> again</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
+          <tr><td>7</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
+        </tbody>
+      </table>
+      </div>
     </div>
 
   </div>

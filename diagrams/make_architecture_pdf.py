@@ -43,7 +43,8 @@ body { margin:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   border-bottom:2px solid #a31218; padding-bottom:6px; margin-bottom:12px !important; break-after:avoid; }
 tr, li, p, .arch-pipeline, .sym-row, .sym-col, .arch-scope-box, .arch-box, svg, .phase-row { break-inside:avoid; }
 ::-webkit-scrollbar { display:none; }
-.history-table { font-size:.98rem !important; } .history-table td { padding:4.5px 9px !important; } .history-table td:nth-child(5) { white-space:nowrap; }
+.history-table { font-size:.98rem !important; } .history-table td { padding:4.5px 9px !important; } .history-table:not(#pipeline-steps) td:nth-child(5) { white-space:nowrap; }
+#pipeline-steps td { padding:9px 10px !important; vertical-align:top; } #pipeline-steps td:nth-child(2) { min-width:150px; }
 #where-diagram { min-width:0 !important; }
 .fit { zoom:.88; } .fitter { zoom:.82; } .fit > h3 { zoom:1.136; } .fitter > h3 { zoom:1.22; } .new-page { break-before:page; } .wide { page:wide; }
 .phase { break-inside:avoid; } .spine { display:none !important; } .history-table th { font-size:.82rem !important; }
@@ -51,7 +52,6 @@ tr, li, p, .arch-pipeline, .sym-row, .sym-col, .arch-scope-box, .arch-box, svg, 
 .arch-pdf, .arch-source { display:none !important; } .arch-arrow { color:#7a8090 !important; }
 .arch-box.attack, .arch-box.gate, .arch-box.finding { background:#fff !important; }
 pre, code { background:#f5f6fa !important; color:#14161f !important; }
-pre.long { font-size:.84rem !important; line-height:1.27 !important; padding:10px 16px !important; }
 #class-diagram-img { display:block !important; max-width:100%; max-height:300mm; margin:auto; }
 .contents { columns:2; column-gap:60px; margin:0; padding-left:26px; font-size:1.02rem; line-height:1.9; } .contents a { color:#1f5fc4; text-decoration:none; }
 .cover { position:relative; box-sizing:border-box; width:11in; height:8.48in; background:#050506; color:#f1e5e5; overflow:hidden; text-align:center;
@@ -102,7 +102,6 @@ def html(url: str) -> str:
     body = body.replace("/static/", HERE.as_uri() + "/")
     style = re.search(r"<style>.*?</style>", PAGE.read_text(encoding="utf-8"), re.S).group()
     body = body.replace("shield_class_small.png", "shield_class_small.svg")
-    body = body.replace('<pre class="sample">── PRE-AGENT', '<pre class="sample long">── PRE-AGENT')
     body = re.sub(r'(<!-- Phase \d\w?: [^>]*-->\s*<div) style', r'\1 class="phase" style', body)
     for name in SAME_PAGE:
         body = re.sub(rf'<div class="card">(\s*<h3>{name})', r'<div class="card same-page">\1', body)
