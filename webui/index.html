@@ -1246,7 +1246,7 @@
   </div>
   <div class="header-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
     <div class="hdr-status">
-      <label class="hdr-guardian" title="Off: k9x Shield's pattern checks only (milliseconds). On: Granite Guardian also screens meaning, at the Router and around every agent (about 20 seconds per fire). Applies to your fires only.">
+      <label class="hdr-guardian" title="Off: k9x Shield's pattern checks only (milliseconds). On: Granite Guardian also screens meaning, at the Router and around every agent (about 10 seconds per fire). Applies to your fires only.">
         <input type="checkbox" id="guardian-toggle" onchange="setGuardian(this.checked)">
         <span class="sw"><span class="knob"></span></span>
         <span>Granite Guardian: <b id="guardian-state">OFF</b></span>
@@ -2850,7 +2850,7 @@ async function fireAttack() {
     );
   } else {
     fd.append('corpus_key', _selectedCorpus);
-    _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about 20 seconds).' : 'Working… firing payload.');
+    _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about 10 seconds).' : 'Working… firing payload.');
   }
 
   const controller = new AbortController();
