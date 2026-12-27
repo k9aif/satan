@@ -42,3 +42,12 @@ def test_the_architecture_tab_gets_the_model_of_every_step(monkeypatch):
     page = (Path(satan.__file__).parent / "webui" / "index.html").read_text(encoding="utf-8")
     for step in ("agent", "review", "guardian", "vision"):
         assert f'data-model="{step}"' in page
+
+
+def test_guardians_window_comes_from_env(monkeypatch):
+    from k9x_satan.target.squad import _make_governance
+    for value, expected in (("8192", 8192), ("", None)):
+        monkeypatch.setenv("SATAN_GUARDIAN_NUM_CTX", value)
+        cfg = load_config()
+        cfg["governance"]["provider"] = "guardian"
+        assert _make_governance(cfg)._num_ctx == expected

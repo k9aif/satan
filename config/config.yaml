@@ -94,6 +94,7 @@ governance:
   guardian:
     model: "granite4.1-guardian:8b"
     timeout: 30               # seconds per Guardian call
+    num_ctx: "${SATAN_GUARDIAN_NUM_CTX:-}"   # context window (k9-aif 1.48.0); empty = the model server's own
     # Policy applied when Guardian times out, errors, or is unreachable — this is
     # never silently treated as "SAFE". fail_closed (default) blocks/redacts,
     # matching the "should not be penetrable" goal; fail_open lets the payload
