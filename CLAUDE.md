@@ -169,6 +169,8 @@ Shares the `k9-aif-framework/.venv` virtualenv — `run.sh` will error out if th
 
 `webui/index.html` → Architecture tab is the primary documentation surface for *why* the framework holds — it walks the Zscaler ThreatLabz four-vector mapping, the Phase 0–3 check execution sequence, and the ABB/Satan-local class hierarchy image.
 
+"What Runs Where" (`#what-runs-where`) is an inline SVG of satan.k9x.ai's own deployment: update it by hand when a service moves machine or the agents' model changes. The table under it reads its model names from `/api/llm/config`. No addresses or ports in either: the page is public.
+
 `diagrams/shield_class.puml` is the PlantUML source for that class diagram. Regenerate with:
 
 ```bash

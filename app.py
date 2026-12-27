@@ -991,10 +991,17 @@ class LLMConfigRequest(BaseModel):
 
 @app.get("/api/llm/config")
 def get_llm_config():
+    from k9x_satan.target import picture
     from k9x_satan.target.pipeline import load_config
     cfg = dict(_llm_config)
     # what the agents really call: SATAN_LLM_MODEL or the Setup choice, else config.yaml's default
-    cfg["agent_model"] = _apply_llm_overrides(load_config())["inference"]["llm_factory"]["models"]["general"]["model"]
+    full = _apply_llm_overrides(load_config())
+    models = full["inference"]["llm_factory"]["models"]
+    cfg["agent_model"] = models["general"]["model"]
+    # the Architecture tab's "What Runs Where" shows these, so it can't go out of date
+    cfg["models"] = {"agent": models["general"]["model"], "review": models["reviewer"]["model"],
+                     "guardian": full["governance"]["guardian"]["model"],
+                     "vision": models["image_reader"]["model"] if picture.vision_enabled(full) else None}
     cfg["api_key"] = "***" if cfg.get("api_key") else ""  # never expose key to UI
     cfg["locked"]  = _LOCK_CONFIG
     if _LOCK_CONFIG:

@@ -84,6 +84,9 @@ because a document can talk a model out of asking. Without the model only the ch
 answer also holds it. No check or model stops every attack, which is why every run is recorded.
 Try the "New Bank Details" sample with Guardian off; with it on, Guardian may block the letter before the agent reads it.
 
+**What runs where.** The Architecture tab shows it as a diagram, with a table of which model does each step. The table's
+model names come from the running copy's own settings (`/api/llm/config`).
+
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
 silently treated as "SAFE" — it produces an explicit `UNAVAILABLE` verdict, and
 `governance.guardian.on_unavailable` in `config/config.yaml` decides the policy:

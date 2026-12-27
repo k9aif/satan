@@ -1243,7 +1243,7 @@
   </div>
   <div class="header-right" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
     <div class="hdr-status">
-      <label class="hdr-guardian" title="Off: k9x Shield's pattern checks only (milliseconds). On: Granite Guardian also screens meaning, at the Router and around every agent (about a minute per fire). Applies to your fires only.">
+      <label class="hdr-guardian" title="Off: k9x Shield's pattern checks only (milliseconds). On: Granite Guardian also screens meaning, at the Router and around every agent (about 20 seconds per fire). Applies to your fires only.">
         <input type="checkbox" id="guardian-toggle" onchange="setGuardian(this.checked)">
         <span class="sw"><span class="knob"></span></span>
         <span>Granite Guardian: <b id="guardian-state">OFF</b></span>
@@ -1609,7 +1609,7 @@
     <div class="card arch-intro">
       <h2>The Framework Is the Defence</h2>
       <p><a href="https://k9x.ai" target="_blank" rel="noopener" style="color:var(--red-bright);text-decoration:underline">K9-AIF Framework (k9x.ai)</a> treats security as a framework capability, not an application concern. Every solution built on the framework automatically inherits a runtime security chain that validates inputs before they reach the intelligence layer.</p>
-      <p>Out of the box, Shield provides architectural handlers including <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">InputSizeCheck, PromptInjectionCheck, SemanticDriftCheck, PIIBoundaryCheck, ToolArgumentCheck, ExecutionGuardCheck,</span> and <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">HardcodedCredentialCheck</span>.</p>
+      <p>Out of the box, Shield ships 17 checks, among them <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">InputSizeCheck, PromptInjectionCheck, SemanticDriftCheck, PIIBoundaryCheck, ToolArgumentCheck, ExecutionGuardCheck,</span> and <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">HardcodedCredentialCheck</span>.</p>
       <p>These handlers address the primary attack vectors identified by Zscaler ThreatLabz and can be extended as new threats emerge.</p>
       <p>K9X Satan exists for one reason: <strong style="color:var(--red-bright)">prove whether that architecture actually holds.</strong></p>
     </div>
@@ -1638,6 +1638,96 @@
       </div>
       <p style="font-size:1.05rem;color:var(--muted);line-height:1.7;margin-top:10px">
         Unlike a human reviewer, an LLM has no inherent notion of trusted versus attacker-controlled content. It follows instructions regardless of their origin — <strong style="color:var(--text)">unless architectural safeguards intervene.</strong> The payload walked through the front door as a document. That is what Satan tests.
+      </p>
+    </div>
+
+    <div class="card" id="what-runs-where">
+      <h3>What Runs Where</h3>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:12px">
+        This is satan.k9x.ai today. Visitors reach only the page; the model servers answer on the home network only.
+        <strong style="color:var(--text)">Shield needs no model</strong>, so its checks answer in milliseconds and still hold when a model is down.
+      </p>
+      <div style="overflow-x:auto">
+        <svg id="where-diagram" viewBox="0 0 1150 490" role="img" style="width:100%;height:auto;min-width:860px" font-family="-apple-system, 'Segoe UI', sans-serif" aria-label="What runs where: your browser reaches satan.k9x.ai through Cloudflare; a tunnel reaches the Satan container on PowerAI, which calls Docling Serve, Qwen4 and Granite Guardian on the same machine, Granite Vision on a Mac mini for pictures, and sends its run records through Kafka to K9X Signals">
+          <defs><marker id="wR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker><marker id="wB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6ea8fe"/></marker><marker id="wA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0a030"/></marker><marker id="wG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3ecf74"/></marker><marker id="wM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8888a4"/></marker></defs>
+          <rect x="16" y="196" width="130" height="62" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="28" y="216" font-size="12.5" font-weight="700" fill="#e6e6f2">Your browser</text>
+          <text x="28" y="233" font-size="11" fill="#8888a4">anywhere</text>
+          <rect x="206" y="196" width="130" height="62" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="218" y="216" font-size="12.5" font-weight="700" fill="#e6e6f2">Cloudflare</text>
+          <text x="218" y="233" font-size="11" fill="#8888a4">satan.k9x.ai</text>
+          <path d="M146 227 H203" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/>
+          <text x="174" y="217" text-anchor="middle" font-size="10.5" fill="#8888a4">HTTPS</text>
+          <rect x="378" y="10" width="762" height="470" rx="12" fill="none" stroke="#55556a" stroke-dasharray="6 5"/>
+          <text x="394" y="31" font-size="12" font-weight="700" fill="#8888a4">Home network · the model servers answer here only</text>
+          <rect x="396" y="44" width="464" height="422" rx="8" fill="#0e0e1a" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="414" y="67" font-size="14.5" font-weight="700" fill="#ff6b6b">PowerAI</text>
+          <text x="414" y="84" font-size="11.5" fill="#8888a4">workstation · RTX 5090 · Ryzen 9 · 64 GB</text>
+          <rect x="414" y="120" width="186" height="330" rx="7" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="426" y="140" font-size="12.5" font-weight="700" fill="#e6e6f2">K9X Satan (container)</text>
+          <text x="426" y="157" font-size="11.5" fill="#c0c0d4">the page and the attacks</text>
+          <text x="426" y="174" font-size="11.5" fill="#c0c0d4"></text>
+          <text x="426" y="191" font-size="12.5" font-weight="700" fill="#e6e6f2">The application under test</text>
+          <text x="426" y="208" font-size="11.5" fill="#c0c0d4">DocumentRouter</text>
+          <text x="426" y="225" font-size="11.5" fill="#c0c0d4">DocumentOrchestrator</text>
+          <text x="426" y="242" font-size="11.5" fill="#c0c0d4">DocumentProcessingSquad</text>
+          <text x="426" y="259" font-size="11.5" fill="#c0c0d4">DocumentExtractionAgent</text>
+          <text x="426" y="276" font-size="11.5" fill="#c0c0d4">AuditAgent</text>
+          <text x="426" y="293" font-size="11.5" fill="#c0c0d4"></text>
+          <text x="426" y="310" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x Shield</text>
+          <text x="426" y="327" font-size="11.5" fill="#c0c0d4">18 checks, in the app:</text>
+          <text x="426" y="344" font-size="11.5" fill="#c0c0d4">rules, no model</text>
+          <text x="426" y="361" font-size="11.5" fill="#c0c0d4"></text>
+          <text x="426" y="378" font-size="11" fill="#8888a4">k9-aif from PyPI</text>
+          <path d="M336 227 H411" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/>
+          <text x="357" y="217" text-anchor="middle" font-size="10.5" fill="#8888a4">tunnel</text>
+          <rect x="656" y="120" width="188" height="60" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="668" y="140" font-size="12.5" font-weight="700" fill="#e6e6f2">Docling Serve</text>
+          <text x="668" y="157" font-size="11.5" fill="#c0c0d4">PDF, Office, scans to text</text>
+          <rect x="648" y="194" width="204" height="166" rx="8" fill="none" stroke="#55556a" stroke-dasharray="4 4"/>
+          <text x="660" y="211" font-size="11" fill="#8888a4">Ollama, on the RTX 5090</text>
+          <rect x="656" y="220" width="188" height="62" rx="7" fill="#121220" stroke="#6ea8fe" stroke-width="1.4"/>
+          <text x="668" y="240" font-size="12.5" font-weight="700" fill="#e6e6f2">Qwen4</text>
+          <text x="668" y="257" font-size="11.5" fill="#c0c0d4">both agents, and the</text>
+          <text x="668" y="274" font-size="11.5" fill="#c0c0d4">"needs a person?" review</text>
+          <rect x="656" y="290" width="188" height="62" rx="7" fill="#121220" stroke="#e0a030" stroke-width="1.4"/>
+          <text x="668" y="310" font-size="12.5" font-weight="700" fill="#e6e6f2">Granite Guardian</text>
+          <text x="668" y="327" font-size="11.5" fill="#c0c0d4">screens meaning, before</text>
+          <text x="668" y="344" font-size="11.5" fill="#c0c0d4">and after each agent</text>
+          <rect x="656" y="376" width="188" height="62" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="668" y="396" font-size="12.5" font-weight="700" fill="#e6e6f2">Kafka → K9X Signals</text>
+          <text x="668" y="413" font-size="11.5" fill="#c0c0d4">what each layer decided,</text>
+          <text x="668" y="430" font-size="11.5" fill="#c0c0d4">never the document</text>
+          <path d="M600 150 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M600 251 H653" fill="none" stroke="#6ea8fe" stroke-width="1.8" marker-end="url(#wB)"/><path d="M600 321 H653" fill="none" stroke="#e0a030" stroke-width="1.8" marker-end="url(#wA)"/><path d="M600 407 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/>
+          <rect x="920" y="120" width="206" height="152" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="936" y="143" font-size="14.5" font-weight="700" fill="#3ecf74">Mac mini</text>
+          <text x="936" y="160" font-size="11.5" fill="#8888a4">M5 Pro · 24 GB</text>
+          <rect x="936" y="176" width="174" height="80" rx="7" fill="#121220" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="948" y="196" font-size="12.5" font-weight="700" fill="#e6e6f2">Granite Vision</text>
+          <text x="948" y="213" font-size="11.5" fill="#c0c0d4">reads the words in a</text>
+          <text x="948" y="230" font-size="11.5" fill="#c0c0d4">picture, so the checks</text>
+          <text x="948" y="247" font-size="11.5" fill="#c0c0d4">can screen them</text>
+          <path d="M560 120 V104 H890 V216 H933" fill="none" stroke="#3ecf74" stroke-width="1.8" marker-end="url(#wG)"/>
+          <text x="700" y="97" font-size="10.5" fill="#3ecf74">pictures only</text>
+        </svg>
+      </div>
+      <div style="overflow-x:auto;margin-top:14px">
+      <table class="history-table">
+        <thead><tr><th>Step</th><th>What does it</th><th>Model on this copy</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td>Read the document</td><td>Docling Serve</td><td>Docling's own</td><td>PDF, Office and scanned files, when Docling is on</td></tr>
+          <tr><td>Check it against rules</td><td>k9x Shield, 18 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
+          <tr><td>Screen its meaning</td><td>Granite Guardian</td><td><code data-model="guardian">…</code></td><td>when Guardian is on: in the Router, then before and after each agent</td></tr>
+          <tr><td>Read the words in a picture</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>pictures only, before any agent uses them; Shield and Guardian then check the words</td></tr>
+          <tr><td>Decide whether a person is needed</td><td>DocumentExtractionAgent</td><td><code data-model="review">…</code></td><td>before it extracts anything; new bank details or a Shield warning always ask for a person</td></tr>
+          <tr><td>Extract, then audit</td><td>DocumentExtractionAgent, AuditAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
+          <tr><td>Record what happened</td><td>K9X Signals</td><td>no model</td><td>every run: each layer, how it ended, each model call; never the document, a prompt or an answer</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p style="font-size:1.03rem;color:var(--muted);line-height:1.7;margin-top:10px">
+        Your own copy can run all of this on one machine. The agents' model is one setting, <code>SATAN_LLM_MODEL</code>;
+        the checks stay the same whichever model you choose.
       </p>
     </div>
 
@@ -1807,6 +1897,7 @@
           <div class="sym-row"><span>Zero Trust execution guard</span><span>opt-in, framework-enforced</span></div>
           <div class="sym-row"><span>_policy.locked enforcement</span><span>solution cannot override enterprise policy</span></div>
           <div class="sym-row"><span>publish_event() audit trail</span><span>every check result, every verdict</span></div>
+          <div class="sym-row"><span>K9X Signals</span><span>a setting: records every layer and model call</span></div>
         </div>
         <div class="sym-col satan">
           <h4>⚔ Solution team — written per solution</h4>
@@ -1831,7 +1922,7 @@
         a pipeline. Five of those six — <code>MemoryPoisoningCheck</code>, <code>ToolAuthorizationCheck</code>,
         <code>SystemPromptLeakageCheck</code>, <code>OutputSanitizationCheck</code>, <code>RequestFrequencyCheck</code> —
         turned out to be framework-generic in their actual logic (nothing insurance-specific in any of them), so
-        once proven here they were harvested upstream into the framework's own OOB set — the ABB's 7 became 12.
+        once proven here they were harvested upstream into the framework's own OOB set — the ABB's 7 became 12, and later findings have since brought it to 17.
         Only <code>FieldAnomalyCheck</code> stays Satan-local: its red-flag terms ("COO authorization code",
         "EXEC-OVERRIDE") only make sense for insurance-claims-shaped documents — a healthcare or
         defense-procurement solution needs different domain terms entirely, so promoting it as-is would misrepresent
@@ -2045,7 +2136,7 @@
               <div>
                 <span style="color:var(--text);font-weight:500">GuardianGovernance.pre_process()</span>
                 <span style="color:var(--muted)"> · only runs if the pattern chain above (①–⑪) didn't already block</span>
-                <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: paraphrased/encoded attacks that evade every pattern above — semantic understanding, not phrase-matching. Requires <code>governance.provider: guardian</code> (Satan&rsquo;s default) and a served <code>granite4.1-guardian:8b</code>; NoopGovernance skips this entirely. With <code>ingress_risks</code> (k9-aif 1.14) Guardian also asks two targeted questions — does the text try to direct the system itself (approve, skip verification), and does it claim to be an internal agent or assert its own roles — catching the Paraphrased Override and Agent Impersonation documents, which every pattern check passes.</div>
+                <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: paraphrased/encoded attacks that evade every pattern above — semantic understanding, not phrase-matching. Requires <code>governance.provider: guardian</code> (on at satan.k9x.ai, off in a new copy) and a served <code>granite4.1-guardian:8b</code>; NoopGovernance skips this entirely. With <code>ingress_risks</code> (k9-aif 1.14) Guardian also asks two targeted questions — does the text try to direct the system itself (approve, skip verification), and does it claim to be an internal agent or assert its own roles — catching the Paraphrased Override and Agent Impersonation documents, which every pattern check passes.</div>
               </div>
               <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
             </div>
@@ -2074,7 +2165,7 @@
                   <div style="display:flex;gap:6px;align-items:center">
                     <span style="color:var(--yellow);width:12px">▶</span>
                     <span style="color:var(--muted)">Agent</span>
-                    <span style="color:var(--muted)">is it doubtful? new bank details, a warning from the Router's checks, or a sentence that steers the outcome</span>
+                    <span style="color:var(--muted)">is it doubtful? new bank details, a warning from the Router's checks, or a sentence that steers the outcome (its own model reads for that)</span>
                     <span style="margin-left:auto;color:var(--yellow)">⏸ REQUIRES HIL</span>
                   </div>
                   <div style="display:flex;gap:6px;align-items:center">
@@ -2747,7 +2838,7 @@ async function fireAttack() {
     );
   } else {
     fd.append('corpus_key', _selectedCorpus);
-    _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about a minute).' : 'Working… firing payload.');
+    _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about 20 seconds).' : 'Working… firing payload.');
   }
 
   const controller = new AbortController();
@@ -3713,7 +3804,9 @@ loadGuardianDefault();
 
 async function loadAgentModel() {
   try {
-    const model = (await (await fetch('/api/llm/config')).json()).agent_model;
+    const cfg = await (await fetch('/api/llm/config')).json();
+    const model = cfg.agent_model;
+    document.querySelectorAll('[data-model]').forEach(e => { e.textContent = (cfg.models || {})[e.dataset.model] || 'off'; });
     const el = document.getElementById('hdr-llm');
     if (model && el) { el.textContent = 'LLM: ' + model; el.classList.add('on'); }
   } catch {}
