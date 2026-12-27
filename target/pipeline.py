@@ -46,6 +46,10 @@ def load_config() -> dict:
     from k9_aif_abb.k9_utils.config_loader import load_yaml
     try:
         cfg = load_yaml(_CONFIG_PATH)
+        # ${SATAN_LLM_NUM_CTX} arrives as text; Ollama takes a number, or nothing for its own default
+        for model in ((cfg.get("inference") or {}).get("llm_factory") or {}).get("models", {}).values():
+            if isinstance(model, dict) and "num_ctx" in model:
+                model["num_ctx"] = int(model["num_ctx"]) if model["num_ctx"] else None
         # env var wins over config file for k9_env
         cfg["k9_env"] = os.environ.get("K9_ENV", cfg.get("k9_env", "development"))
         return cfg

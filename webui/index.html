@@ -1248,6 +1248,7 @@
         <span class="sw"><span class="knob"></span></span>
         <span>Granite Guardian: <b id="guardian-state">OFF</b></span>
       </label>
+      <span class="hdr-ocr" id="hdr-llm" style="text-transform:none" title="The model the sample application's agents run on (SATAN_LLM_MODEL)">LLM: …</span>
       <span class="hdr-ocr" id="hdr-ocr" title="Document text extraction for .pdf and .docx uploads (Setup tab)">OCR · Docling: disabled</span>
     </div>
     <span id="header-username" style="color:var(--text)"></span>
@@ -3599,6 +3600,7 @@ async function connectAndLoad() {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({provider, base_url, model, api_key, project_id}),
   });
+  loadAgentModel();
 
   try {
     const resp = await fetch('/api/llm/test', {method: 'POST'});
@@ -3649,6 +3651,7 @@ async function saveConfig() {
       headers: {'Content-Type': 'application/json'},
       body:    JSON.stringify({provider, base_url, model, api_key, project_id}),
     });
+  loadAgentModel();
     const cfg = await resp.json();
     applyLLMConfig(cfg);
     saveEl.className   = 'setup-status ok';
@@ -3707,6 +3710,15 @@ function paintGuardian() {
 }
 paintGuardian();
 loadGuardianDefault();
+
+async function loadAgentModel() {
+  try {
+    const model = (await (await fetch('/api/llm/config')).json()).agent_model;
+    const el = document.getElementById('hdr-llm');
+    if (model && el) { el.textContent = 'LLM: ' + model; el.classList.add('on'); }
+  } catch {}
+}
+loadAgentModel();
 
 fetch('/api/health').then(r => r.json()).then(h => {
   if (h.version) document.getElementById('about-release').textContent = `Release ${h.version} · built on k9-aif ${h.k9_aif}`;

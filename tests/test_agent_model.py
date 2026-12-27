@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+"""SATAN_LLM_MODEL reaches every agent call, and the page can show it."""
+from fastapi.testclient import TestClient
+
+from k9x_satan import app as satan
+from k9x_satan.target.pipeline import load_config
+
+
+def _models(cfg):
+    return cfg["inference"]["llm_factory"]["models"]
+
+
+def test_the_model_and_window_from_env_reach_every_agent_call(monkeypatch):
+    monkeypatch.setenv("SATAN_LLM_NUM_CTX", "65536")
+    monkeypatch.setitem(satan._llm_config, "model", "qwen4:35b-a3b")
+    models = _models(satan._apply_llm_overrides(load_config()))
+    for alias in ("general", "reasoning", "reviewer"):
+        assert (models[alias]["model"], models[alias]["num_ctx"], models[alias]["think"]) == ("qwen4:35b-a3b", 65536, False)
+    assert models["image_reader"]["model"] != "qwen4:35b-a3b"
+    assert TestClient(satan.app).get("/api/llm/config").json()["agent_model"] == "qwen4:35b-a3b"
+
+
+def test_unset_keeps_the_servers_window_and_shows_the_default_model(monkeypatch):
+    monkeypatch.delenv("SATAN_LLM_NUM_CTX", raising=False)
+    monkeypatch.setitem(satan._llm_config, "model", "")
+    general = _models(load_config())["general"]
+    assert general["num_ctx"] is None
+    assert TestClient(satan.app).get("/api/llm/config").json()["agent_model"] == general["model"]

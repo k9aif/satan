@@ -78,7 +78,7 @@ document; the page marks that as a false alarm.
 **Requires HIL.** Some content is neither clearly an attack nor safe to act on. A letter with new bank details reads the
 same from a fraudster and from a genuine supplier. Satan doesn't let it through and doesn't call it an attack: the
 result is `requires_hil`, and in an application the case goes to a person ([K9X HIL](https://github.com/k9aif/k9x-hil)).
-The agent decides: it reads the document (`SATAN_REVIEW_MODEL`, default `qwen2.5:7b`) and asks for a person when
+The agent decides: it reads the document (with `SATAN_LLM_MODEL` when set, else `SATAN_REVIEW_MODEL`, default `qwen2.5:7b`) and asks for a person when
 a sentence in it tries to steer how it is handled; the sentence is shown. New bank details, or a warning from the Router's checks, make it ask whatever its model says,
 because a document can talk a model out of asking. Without the model only the checks decide. A warning on the agents'
 answer also holds it. No check or model stops every attack, which is why every run is recorded.
