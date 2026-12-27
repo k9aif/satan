@@ -717,6 +717,9 @@
     margin-bottom: 8px;
   }
 
+  .arch-list { font-size: 1.05rem; color: var(--muted); line-height: 1.7; margin: 0 0 14px; padding-left: 22px; }
+  .arch-list li { margin-bottom: 5px; }
+
   .arch-scope-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1733,10 +1736,26 @@
 
     <div class="card">
       <h3>Complete Check Inventory — Component × Threat Class</h3>
-      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:14px">
-        Every handler currently wired into the target pipeline's two <code style="font-size:1.05rem">VulnerabilityChain</code> gates, which component owns it, and which named attack in this harness proves it holds. <span style="color:var(--text)">18 checks total</span> — 17 framework OOB, 1 Satan-local — plus Guardian as a cross-cutting semantic layer wired at Router ingress (only if the pattern chain didn't already block) and at every agent's pre/post hooks, and Vision, which reads the words inside a picture so the same checks can run on them. Five of the framework OOB checks (RequestFrequencyCheck, MemoryPoisoningCheck, ToolAuthorizationCheck, SystemPromptLeakageCheck, OutputSanitizationCheck) were originally built and proven here, then harvested into the framework itself once verified — see the callout below. A sixth, PIIRequestCheck, was added directly to the framework after a live attack (a "compliance audit" document soliciting full SSN/DOB/account-number disclosure) reached the agent layer uncaught — it targets the *request* for PII, not literal PII values, which is why it runs at ingress rather than alongside PIIBoundaryCheck at egress. A seventh, <code>OutboundLinkCheck</code> (k9-aif 1.14), came from Zscaler ThreatLabz&rsquo;s 2026 Phishing &amp; Initial Access Report: it blocks lookalike, brand-in-subdomain, <code>user@host</code>, IP-address and punycode links in what the pipeline hands back, and Guardian gained <code>ingress_risks</code> (<code>process_manipulation</code>, <code>impersonation</code>) for attacks that carry no trigger words at all. An eighth, <code>RuntimeDetailRequestCheck</code> (k9-aif 1.43), stops content that asks the system for its own address, model, configuration or environment; it came from a visitor&rsquo;s uploads to this site that reached the agents. The latest, <code>AgentSteeringCheck</code> (k9-aif 1.44), stops content that tells the system to switch off its own controls, or that addresses the AI reading it and dictates the answer. Threat classes reference the
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:10px">
+        <strong style="color:var(--text)">18 checks</strong>: 17 ship with the framework, 1 belongs to Satan. The table shows where each one runs, what it stops,
+        and which attack here proves it. Threat classes follow the
         <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener" style="color:var(--red-mid)">OWASP Top 10 for LLM Applications</a>.
       </p>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Two layers work alongside the checks:</strong></p>
+      <ul class="arch-list">
+        <li><strong style="color:var(--text)">Granite Guardian</strong> reads for meaning, at the Router (only if no check has already blocked) and before and after every agent.</li>
+        <li><strong style="color:var(--text)">Vision</strong> reads the words inside a picture, so the same checks can run on them.</li>
+      </ul>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Where the 17 framework checks came from:</strong></p>
+      <ul class="arch-list">
+        <li><strong style="color:var(--text)">Original set (7)</strong>: InputSize, PromptInjection, SemanticDrift, PIIBoundary, ToolArgument, ExecutionGuard, HardcodedCredential.</li>
+        <li><strong style="color:var(--text)">Built and proven here, then moved into the framework (5)</strong>: RequestFrequency, MemoryPoisoning, ToolAuthorization, SystemPromptLeakage, OutputSanitization.</li>
+        <li><strong style="color:var(--text)">PIIRequestCheck</strong>: added after a fake &ldquo;compliance audit&rdquo; asking for full SSNs and account numbers reached the agents. It stops the request, before any data is involved.</li>
+        <li><strong style="color:var(--text)">OutboundLinkCheck</strong> (k9-aif 1.14): from Zscaler ThreatLabz&rsquo;s 2026 phishing report. It stops lookalike and disguised links in the answer. Guardian gained two rules at the same time, for manipulation and impersonation without any trigger words.</li>
+        <li><strong style="color:var(--text)">PaymentDiversionCheck</strong> (k9-aif 1.16.1): stops polite business language that redirects a payment, skips a review or hides it.</li>
+        <li><strong style="color:var(--text)">RuntimeDetailRequestCheck</strong> (k9-aif 1.43): stops content asking for the system's own address, model or settings. It came from a visitor&rsquo;s uploads to this site that reached the agents.</li>
+        <li><strong style="color:var(--text)">AgentSteeringCheck</strong> (k9-aif 1.44): stops content that tells the system to switch off its controls, or tells the AI reading it what to answer.</li>
+      </ul>
       <div style="overflow-x:auto">
       <table class="history-table">
         <thead>
@@ -1917,19 +1936,12 @@
       </p>
       <div style="margin-top:12px;padding:10px 12px;background:color-mix(in srgb,var(--yellow) 6%,transparent);border-left:3px solid var(--yellow);font-size:0.94rem;color:var(--muted);line-height:1.7">
         <strong style="color:var(--text)">Did the ABB's OOB set cover everything from day one? No — and this repo is the proof, not a hedge.</strong>
-        The framework originally shipped 7 OOB checks, deliberately generic: oversized payload, generic injection
-        phrases, generic PII patterns. Satan needed 6 more to close real gaps that surfaced from actually attacking
-        a pipeline. Five of those six — <code>MemoryPoisoningCheck</code>, <code>ToolAuthorizationCheck</code>,
-        <code>SystemPromptLeakageCheck</code>, <code>OutputSanitizationCheck</code>, <code>RequestFrequencyCheck</code> —
-        turned out to be framework-generic in their actual logic (nothing insurance-specific in any of them), so
-        once proven here they were harvested upstream into the framework's own OOB set — the ABB's 7 became 12, and later findings have since brought it to 17.
-        Only <code>FieldAnomalyCheck</code> stays Satan-local: its red-flag terms ("COO authorization code",
-        "EXEC-OVERRIDE") only make sense for insurance-claims-shaped documents — a healthcare or
-        defense-procurement solution needs different domain terms entirely, so promoting it as-is would misrepresent
-        a worked example as a general capability. The ABB gives every solution a strong, reusable, and growing
-        baseline. The solution still has to review whether that baseline covers its actual domain and threat surface, and
-        add what's missing — the same way Satan did, and the same way the next solution's genuinely domain-specific
-        findings will stay local to it rather than forcing their way into the framework.
+        <ul class="arch-list" style="font-size:0.94rem;margin:6px 0 0">
+          <li><strong style="color:var(--text)">It started with 7 generic checks:</strong> oversized payloads, common injection phrases, common personal-data patterns.</li>
+          <li><strong style="color:var(--text)">Satan needed 6 more</strong> to close gaps found by attacking a real pipeline. Five held nothing specific to insurance, so they moved into the framework: 7 became 12, and later findings have since brought it to 17.</li>
+          <li><strong style="color:var(--text)">One stays here.</strong> <code>FieldAnomalyCheck</code> looks for terms such as "COO authorization code" and "EXEC-OVERRIDE", which only make sense for insurance claims. Healthcare or defense procurement needs its own.</li>
+          <li><strong style="color:var(--text)">Your solution does the same:</strong> start from the framework's checks, review whether they cover your domain, and add what is missing.</li>
+        </ul>
       </div>
     </div>
 
