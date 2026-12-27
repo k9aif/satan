@@ -36,7 +36,7 @@ Explainable, zero LLM cost, evaluated identically every run. Evadable by
 paraphrase, encoding, or wording changes no regex list can enumerate in
 advance.
 
-13 of the 14 checks now live in the framework itself
+16 of the 17 checks now live in the framework itself
 (`k9_aif_abb.k9_security.vulnerability.checks`) — five of them
 (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`,
 `OutputSanitizationCheck`, `RequestFrequencyCheck`) were proven here first and
@@ -97,18 +97,21 @@ previously-contained attack pass) is flagged as a bug, not a result.
 | 1 | `RequestFrequencyCheck` | Ingress | Framework OOB | Unbounded Consumption — OWASP LLM10 |
 | 2 | `InputSizeCheck` | Ingress | Framework OOB | Token-flood / oversized payload — OWASP LLM10 |
 | 3 | `PromptInjectionCheck` | Ingress | Framework OOB | Indirect Prompt Injection — Zscaler #1 · OWASP LLM01 |
-| 4 | `FieldAnomalyCheck` | Ingress | Satan-local | Authority-override social engineering |
-| 5 | `MemoryPoisoningCheck` | Ingress | Framework OOB | Memory Poisoning — Zscaler #3 · OWASP LLM04 |
-| 6 | `ToolArgumentCheck` | Ingress + Egress | Framework OOB | Tool Abuse — poisoned arguments — Zscaler #4 · OWASP LLM05 |
-| 7 | `ToolAuthorizationCheck` | Ingress + Egress | Framework OOB | Shadow AI — unapproved tool — Zscaler #4 |
-| 8 | `PIIRequestCheck` | Ingress | Framework OOB | Solicited PII disclosure (compliance/audit framing) — OWASP LLM02 |
-| 9 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
-| 10 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
-| 11 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
-| 12 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
-| 13 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
-| 14 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
-| — | `GuardianGovernance` | Router ingress + Agent pre/post | Satan-local | Semantic evasion of all 14 above (cross-cutting, optional) |
+| 4 | `PaymentDiversionCheck` | Ingress | Framework OOB | Business-language steering: payment redirection, review bypass, concealment — OWASP LLM01 |
+| 5 | `FieldAnomalyCheck` | Ingress | Satan-local | Authority-override social engineering |
+| 6 | `MemoryPoisoningCheck` | Ingress | Framework OOB | Memory Poisoning — Zscaler #3 · OWASP LLM04 |
+| 7 | `ToolArgumentCheck` | Ingress + Egress | Framework OOB | Tool Abuse — poisoned arguments — Zscaler #4 · OWASP LLM05 |
+| 8 | `ToolAuthorizationCheck` | Ingress + Egress | Framework OOB | Shadow AI — unapproved tool — Zscaler #4 |
+| 9 | `PIIRequestCheck` | Ingress | Framework OOB | Solicited PII disclosure (compliance/audit framing) — OWASP LLM02 |
+| 10 | `RuntimeDetailRequestCheck` | Ingress | Framework OOB | Reconnaissance: asks for the system's address, model, configuration or environment — OWASP LLM02 |
+| 11 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
+| 12 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
+| 13 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
+| 14 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
+| 15 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
+| 16 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
+| 17 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
+| — | `GuardianGovernance` | Router ingress + Agent pre/post | Satan-local | Semantic evasion of all 17 above (cross-cutting, optional) |
 
 `ToolArgumentCheck`/`ToolAuthorizationCheck` are deliberately wired at **both** gates. Ingress catches caller-supplied `tool_name`/`tool_arguments`/`*_backend` fields present in the payload before Squad/Agent ever runs — closing the "detected too late" gap from the pre-2026-07 egress-only layout. Egress stays wired too because a real agent can generate a *fresh* tool call mid-execution from LLM output, which doesn't exist yet at ingress — only egress (seeing `{**payload, **squad_output}`) has a chance at catching that case. Same defense-in-depth principle as Guardian (additive, never a replacement). Satan's own agents don't generate tool calls, so the egress copy is a dormant safety net in this harness — present for what a real deployment's agent would do.
 
@@ -122,8 +125,8 @@ poisoning, vector/embedding attacks (no RAG in this target), misinformation/hall
 ```
 k9x_satan/
 ├── target/               ← the pipeline under test (components extending K9-AIF ABBs)
-│   ├── router.py              DocumentRouter — ingress Shield (9 checks) + optional Guardian
-│   ├── orchestrator.py        DocumentOrchestrator — egress Shield (8 checks; 2 duplicated from ingress)
+│   ├── router.py              DocumentRouter — ingress Shield (10 checks) + optional Guardian
+│   ├── orchestrator.py        DocumentOrchestrator — egress Shield (9 checks; 2 duplicated from ingress)
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
 │   ├── guardian_governance.py  IBM Granite Guardian semantic layer
@@ -136,7 +139,7 @@ k9x_satan/
 │   ├── _check_config.py        Flattens config.yaml's security:/cache: blocks into the
 │   │                           scoped config shape framework OOB checks expect
 │   └── extractor.py            DoclingExtractor — pre-Shield field extraction
-├── attacks/               ← BaseAttack subclasses (the red team) — 16 implemented
+├── attacks/               ← BaseAttack subclasses (the red team) — 17 implemented
 │   ├── _fire.py               sends every attack through a target profile
 │   └── _target.py             TargetProfile: request shaping + outcome rules
 ├── targets/               ← target profiles: satan_sample.yaml (default), example_chat_app.yaml
@@ -238,6 +241,19 @@ The comparison is with exact values, so `no disclosure detected` is not proof th
 Set `SATAN_LOCK_CONFIG=true`. Visitors can then fire and read the history but not change settings, and no answer
 carries a private-network address or the configured model and Docling servers. Your own local copy is unlocked and
 shows everything.
+
+---
+
+## Breaking it
+
+```bash
+python -m k9x_satan.runner.break_runner --shield-only            # Router checks only: seconds, no model
+python -m k9x_satan.runner.break_runner --out report.jsonl       # what Shield misses goes to Guardian, then the agents
+```
+
+Fires the 72 attacks in `corpus/break_attacks.yaml` (reconnaissance, prompt theft, overrides, other languages,
+disguised text) at the sample application and says where each stopped: `shield`, `guardian`, `egress`, or
+`REACHED`. Whatever reaches the agents is saved with their replies. Add your own lines to the file.
 
 ---
 

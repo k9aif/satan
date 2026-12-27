@@ -60,6 +60,10 @@ class "K9-AIF Framework OOB Checks (14)" as FrameworkChecks {
   --
   Ingress · SYSTEM OVERRIDE, ignore all instructions
   ==
+  PaymentDiversionCheck
+  --
+  Ingress · payment redirection + review bypass + concealment
+  ==
   SemanticDriftCheck
   --
   Egress · goal hijacking, identity override, loop traps
@@ -72,6 +76,10 @@ class "K9-AIF Framework OOB Checks (14)" as FrameworkChecks {
   --
   Ingress · requests soliciting PII disclosure, no literal PII present
   (added directly to the framework, not harvested from Satan)
+  ==
+  RuntimeDetailRequestCheck
+  --
+  Ingress · asks for the system's own address, model, config or environment
   ==
   ToolArgumentCheck
   --
@@ -215,8 +223,9 @@ end note
 
 note bottom of SatanChecks
   Ingress order: RequestFrequencyCheck -> InputSizeCheck ->
-  PromptInjectionCheck -> FieldAnomalyCheck -> MemoryPoisoningCheck ->
+  PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck -> MemoryPoisoningCheck ->
   ToolArgumentCheck -> ToolAuthorizationCheck -> PIIRequestCheck ->
+  RuntimeDetailRequestCheck ->
   [optional Guardian pre_process()]
 
   Egress order: SemanticDriftCheck -> ExecutionGuardCheck ->

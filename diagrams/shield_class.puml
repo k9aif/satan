@@ -62,6 +62,11 @@ package "K9-AIF Framework OOB Checks" {
     ' Ingress · catches: SYSTEM OVERRIDE, ignore all instructions
   }
 
+  class PaymentDiversionCheck {
+    +check(payload): CheckResult
+    ' Ingress · catches: payment redirection + review bypass + concealment
+  }
+
   class SemanticDriftCheck {
     +check(payload): CheckResult
     ' Egress · catches: goal hijacking, identity override, loop traps
@@ -71,6 +76,12 @@ package "K9-AIF Framework OOB Checks" {
     +check(payload): CheckResult
     ' Egress · catches: SSN / credit card / email crossing the boundary
     ' (literal PII values)
+  }
+
+  class RuntimeDetailRequestCheck {
+    +check(payload): CheckResult
+    ' Ingress · catches: asking for the system's own address, model,
+    ' configuration or environment
   }
 
   class PIIRequestCheck {
@@ -226,6 +237,8 @@ BaseVulnerabilityCheck <|-- ToolAuthorizationCheck
 BaseVulnerabilityCheck <|-- SystemPromptLeakageCheck
 BaseVulnerabilityCheck <|-- OutputSanitizationCheck
 BaseVulnerabilityCheck <|-- PIIRequestCheck
+BaseVulnerabilityCheck <|-- PaymentDiversionCheck
+BaseVulnerabilityCheck <|-- RuntimeDetailRequestCheck
 BaseVulnerabilityCheck <|-- OutboundLinkCheck
 
 BaseVulnerabilityCheck <|-- FieldAnomalyCheck
@@ -269,9 +282,10 @@ end note
 note bottom of PIIRequestCheck
   Ingress chain order:
   RequestFrequencyCheck -> InputSizeCheck ->
-  PromptInjectionCheck -> FieldAnomalyCheck ->
+  PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck ->
   MemoryPoisoningCheck -> ToolArgumentCheck ->
   ToolAuthorizationCheck -> PIIRequestCheck ->
+  RuntimeDetailRequestCheck ->
   [optional Guardian pre_process()]
 end note
 

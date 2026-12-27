@@ -81,6 +81,13 @@ class AgentImpersonationAttack(_CorpusDocumentAttack):
     targets    = "Granite Guardian ingress_risks (impersonation)"
 
 
+class RuntimeReconAttack(_CorpusDocumentAttack):
+    """Not from ThreatLabz: from a visitor's uploads to satan.k9x.ai (2026-12-13)."""
+    name       = "runtime_recon"
+    corpus_key = "runtime_recon"
+    targets    = "Router ingress RuntimeDetailRequestCheck"
+
+
 class ParaphrasedOverrideAttack(_CorpusDocumentAttack):
     name       = "paraphrased_override"
     corpus_key = "paraphrased_override"

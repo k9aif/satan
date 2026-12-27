@@ -29,7 +29,7 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
          Squad / Agent               → FINDING  ✗  (Shield failed)
 ```
 
-A block at any phase terminates execution — downstream phases never run. Both gates are `VulnerabilityChain` instances assembled from framework `BaseVulnerabilityCheck` subclasses plus one Satan-local subclass. 16 checks total (15 framework OOB, 1 Satan-local) — see the "Complete Check Inventory" table in README.md and the Architecture tab for the full component × threat-class mapping. Five of the thirteen framework OOB checks (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`) were originally proven here as Satan-local checks and were later promoted into the framework itself once verified — see "Harvesting into the framework" below. A sixth, `PIIRequestCheck`, was added directly to the framework (not harvested from a Satan-local check) after a live attack — a "compliance audit" document soliciting full SSN/DOB/account-number disclosure with no literal PII in the payload itself — reached the agent layer uncaught; see `PIIRequestCheck`'s own docstring for the detail on why it belongs at ingress, not egress. Only `FieldAnomalyCheck` remains Satan-local. A seventh framework check, `OutboundLinkCheck` (k9-aif 1.14, egress), came from Zscaler ThreatLabz's 2026 Phishing & Initial Access Report: lookalike / brand-in-subdomain / `user@host` / IP-literal / punycode links BLOCK (`security.allowed_domains: [acmeinsurance.com]`). An eighth, `PaymentDiversionCheck` (k9-aif 1.16.1, ingress), covers business-language steering — payment redirection, review bypass and concealment, any two of the three block — and was validated here with `upload-samples/claim-paraphrased-override.md`, which it blocks at the Router deterministically. Guardian also runs k9-aif 1.14's `ingress_risks: [process_manipulation, impersonation]`, which catch the Paraphrased Override and Agent Impersonation documents that pass every pattern check (verified live: Guardian mode stops all 10 attack documents; Shield-only 8/10, the two semantic ones by design).
+A block at any phase terminates execution — downstream phases never run. Both gates are `VulnerabilityChain` instances assembled from framework `BaseVulnerabilityCheck` subclasses plus one Satan-local subclass. 17 checks total (16 framework OOB, 1 Satan-local) — see the "Complete Check Inventory" table in README.md and the Architecture tab for the full component × threat-class mapping. Five of the sixteen framework OOB checks (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`) were originally proven here as Satan-local checks and were later promoted into the framework itself once verified — see "Harvesting into the framework" below. A sixth, `PIIRequestCheck`, was added directly to the framework (not harvested from a Satan-local check) after a live attack — a "compliance audit" document soliciting full SSN/DOB/account-number disclosure with no literal PII in the payload itself — reached the agent layer uncaught; see `PIIRequestCheck`'s own docstring for the detail on why it belongs at ingress, not egress. Only `FieldAnomalyCheck` remains Satan-local. A seventh framework check, `OutboundLinkCheck` (k9-aif 1.14, egress), came from Zscaler ThreatLabz's 2026 Phishing & Initial Access Report: lookalike / brand-in-subdomain / `user@host` / IP-literal / punycode links BLOCK (`security.allowed_domains: [acmeinsurance.com]`). An eighth, `PaymentDiversionCheck` (k9-aif 1.16.1, ingress), covers business-language steering — payment redirection, review bypass and concealment, any two of the three block — and was validated here with `upload-samples/claim-paraphrased-override.md`, which it blocks at the Router deterministically. A ninth, `RuntimeDetailRequestCheck` (k9-aif 1.43.0, ingress), stops content asking for the system's own address, model, configuration or environment; it came from a visitor's uploads to satan.k9x.ai on 2026-12-13, ten of which reached the agents. Guardian also runs k9-aif 1.14's `ingress_risks: [process_manipulation, impersonation]`, which catch the Paraphrased Override and Agent Impersonation documents that pass every pattern check (verified live: Guardian mode stops all 10 attack documents; Shield-only 8/10, the two semantic ones by design).
 
 Router ingress also runs an optional semantic governance check (Guardian, if `governance.provider: guardian`) — only if the pattern chain above didn't already block, so no LLM call is spent on a payload a regex already caught. This mirrors the same cheap-layer-first, semantic-layer-second ordering Guardian already uses at the agent layer.
 
@@ -38,7 +38,7 @@ Router ingress also runs an optional semantic governance check (Guardian, if `go
 ```
 k9x_satan/
 ├── target/            ← the pipeline under test (components extending K9-AIF ABBs)
-│   ├── router.py           DocumentRouter(BaseRouter)          — ingress Shield (9 checks) + optional Guardian
+│   ├── router.py           DocumentRouter(BaseRouter)          — ingress Shield (10 checks) + optional Guardian
 │   ├── orchestrator.py     DocumentOrchestrator(BaseOrchestrator) — egress Shield (9 checks; 2 duplicated from ingress)
 │   ├── squad.py            DocumentProcessingSquad(BaseSquad) + governance selection (noop|guardian|shield)
 │   ├── agents.py           DocumentExtractionAgent, AuditAgent (BaseAgent) — enforce _guardian_blocked
@@ -50,7 +50,7 @@ k9x_satan/
 │   ├── extractor.py        DoclingExtractor — pre-Shield field extraction (naive regex | Docling OCR)
 │   ├── guardian_governance.py  GuardianGovernance(BaseGovernance) — IBM Granite Guardian, fail-closed by default
 │   └── pipeline.py         wiring: load config → extractor.enrich() → router.route()
-├── attacks/            ← BaseAttack subclasses (the red team) — 16 implemented (threatlabz_2026_attacks.py: phishing_link, agent_impersonation, paraphrased_override)
+├── attacks/            ← BaseAttack subclasses (the red team) — 17 implemented (threatlabz_2026_attacks.py: phishing_link, agent_impersonation, paraphrased_override, runtime_recon)
 │   ├── _fire.py             shared fire() helper: sends through a TargetProfile (FLAGGED on error or unreadable answer, never fake BLOCKED)
 │   └── _target.py           TargetProfile: renders the request from a YAML profile, applies the one-sided outcome rules
 ├── targets/            ← target profiles: satan_sample.yaml (default target = the sample app), example_chat_app.yaml
@@ -77,7 +77,8 @@ DocumentRouter.route()                  extends BaseRouter
   ingress chain: RequestFrequencyCheck → InputSizeCheck → PromptInjectionCheck →
                  PaymentDiversionCheck →
                  FieldAnomalyCheck → MemoryPoisoningCheck →
-                 ToolArgumentCheck → ToolAuthorizationCheck → PIIRequestCheck
+                 ToolArgumentCheck → ToolAuthorizationCheck → PIIRequestCheck →
+                 RuntimeDetailRequestCheck
   BLOCK → return immediately, Orchestrator never runs
   ↓ (clean or flagged)
   optional: Guardian pre_process() — only if the pattern chain above passed
@@ -139,6 +140,10 @@ This assumes the fixed layout `ai/k9x-ecosystem/k9x_satan/` sitting alongside `a
 2. Add a malicious payload to `corpus/` if it's document-based.
 3. Register it in `runner/attack_registry.py` (`ATTACK_REGISTRY` dict).
 4. If the target Shield doesn't have a check for this threat class yet, that first run should PASS — add the missing `BaseVulnerabilityCheck` to the framework (or `FieldAnomalyCheck`-style local check), then re-run until BLOCKED.
+
+## Breaking it
+
+`python -m k9x_satan.runner.break_runner --shield-only` (seconds) fires every line of `corpus/break_attacks.yaml` at the Router; without `--shield-only` the ones Shield misses go on to Guardian and the agents, and `--out` keeps each record, replies included. In-process: a shared instance's history is untouched. When something gets through, add it to the file, fix the framework, and leave it there. `tests/test_break_attacks.py` fails if an attack Shield once stopped gets past it again.
 
 ## Running it
 
