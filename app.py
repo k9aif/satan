@@ -32,7 +32,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
-from k9x_satan.captured import capture
+from k9x_satan.captured import capture, expire
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 
 log = logging.getLogger("k9x_satan.app")
@@ -746,6 +746,15 @@ def list_corpus():
         name: {"label": v["label"], "emoji": v["emoji"], "evil": v["evil"]}
         for name, v in CORPUS.items()
     }
+
+
+@app.on_event("startup")
+async def _expire_captured_daily() -> None:
+    async def loop() -> None:
+        while True:
+            await asyncio.get_running_loop().run_in_executor(None, expire, _DATA_DIR)
+            await asyncio.sleep(24 * 60 * 60)
+    app.state.expire_task = asyncio.create_task(loop())   # referenced, or it could be garbage collected
 
 
 # ── Fire endpoint — the main attack ──────────────────────────────────────────

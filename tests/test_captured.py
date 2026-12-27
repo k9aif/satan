@@ -3,34 +3,14 @@
 """An upload that reached the agents is kept in files_reached_agents, internally only."""
 
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
 
 from k9x_satan import app as satan
-from k9x_satan.captured import CapturedFiles, capture
-
-
-@pytest.fixture(autouse=True)
-def _own_database(monkeypatch):
-    """SQLite in tmp_path. To run these against PostgreSQL, point SATAN_TEST_POSTGRES_PORT at an EMPTY, throwaway
-    server on localhost (its k9x_satan schema is dropped)."""
-    port = os.environ.get("SATAN_TEST_POSTGRES_PORT")
-    if not port:
-        monkeypatch.delenv("POSTGRES_HOST", raising=False)
-        return
-    from sqlalchemy import text
-    from k9x_satan.captured import _storage
-    for key, value in {"HOST": "127.0.0.1", "PORT": port, "USER": "postgres", "PASSWORD": "test", "DB": "postgres",
-                       "SCHEMA": "k9x_satan"}.items():
-        monkeypatch.setenv(f"POSTGRES_{key}", value)
-    monkeypatch.delenv("K9_PG_PASSWORD", raising=False)
-    db = _storage("")
-    with db.engine.begin() as conn:
-        conn.execute(text("DROP SCHEMA k9x_satan CASCADE"))
-    db.close()
-
+from k9x_satan.captured import CapturedFiles, capture, expire
 
 REACHED = {"status": "completed", "squad_reached": True, "source": "upload:a.pdf", "username": "x", "timestamp": 5.0}
 
@@ -69,9 +49,35 @@ def test_full_or_off_keeps_nothing_new_and_deletes_nothing(tmp_path, monkeypatch
     assert len(CapturedFiles(str(tmp_path)).rows()) == 1
 
 
-def test_a_failure_to_save_does_not_raise(tmp_path, monkeypatch):
-    monkeypatch.setenv("POSTGRES_HOST", "127.0.0.1")
-    monkeypatch.setenv("POSTGRES_PORT", "1")
+def test_deleted_90_days_after_it_was_last_sent(tmp_path, monkeypatch):
+    now, day = time.time(), 86400
+    assert expire(str(tmp_path)) == 0 and os.listdir(tmp_path) == []      # nothing kept yet: no database made
+    capture(str(tmp_path), b"old", {**REACHED, "timestamp": now - 91 * day})
+    capture(str(tmp_path), b"recent", {**REACHED, "timestamp": now - 89 * day})
+    capture(str(tmp_path), b"sent again", {**REACHED, "timestamp": now - 200 * day})
+    capture(str(tmp_path), b"sent again", {**REACHED, "timestamp": now})
+    monkeypatch.setenv("SATAN_CAPTURE_DAYS", "0")
+    assert expire(str(tmp_path)) == 0
+    monkeypatch.delenv("SATAN_CAPTURE_DAYS")
+    assert expire(str(tmp_path)) == 1
+    files = CapturedFiles(str(tmp_path))
+    assert [files.content(r["id"]) for r in files.rows()] == [b"recent", b"sent again"]
+
+
+def test_the_server_deletes_old_files_when_it_starts(tmp_path, monkeypatch):
+    monkeypatch.setattr(satan, "_DATA_DIR", str(tmp_path))
+    capture(str(tmp_path), b"old", {**REACHED, "timestamp": time.time() - 91 * 86400})
+    with TestClient(satan.app):
+        for _ in range(50):
+            if not CapturedFiles(str(tmp_path)).rows():
+                return
+            time.sleep(0.05)
+    pytest.fail("the old file is still there")
+
+
+def test_a_failure_to_save_does_not_raise(tmp_path):
+    (tmp_path / "captured.db").write_text("not a database, but longer than one hundred bytes " * 5)
+    assert expire(str(tmp_path)) == 0
     assert capture(str(tmp_path), b"x", REACHED) is None
 
 

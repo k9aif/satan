@@ -4,14 +4,14 @@
 Uploads that reached the agents, kept in a database for the operator.
 
 The open history holds the extracted text of the last 50 runs. An upload that got past the Router is what
-the framework has to be fixed against, so the original file is kept too, and does not rotate out: table
-files_reached_agents, one row per distinct file (by SHA-256), in PostgreSQL when POSTGRES_HOST is set
-(schema POSTGRES_SCHEMA, default k9x_satan), otherwise in the SQLite file <data dir>/captured.db.
+the framework has to be fixed against, so the original file is kept too: table
+files_reached_agents in the SQLite file <data dir>/captured.db, one row per distinct file (by SHA-256).
 The same file sent again raises `times_sent` and replaces `last_run`; it is not stored twice.
 
 Internal: no page or endpoint reads this table. File contents are stored as bytes, never opened or run.
-Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns capturing off); when it is full nothing is
-deleted, new uploads are not kept and a warning is logged. Saving never breaks the visitor's run.
+A file is deleted SATAN_CAPTURE_DAYS (default 90; 0 = never) after it was last sent; the server checks at start and
+once a day. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns capturing off): when it is full, new
+uploads are not kept and a warning is logged, so a flood cannot push out the files already there. Saving never breaks the visitor's run.
 
     python -m k9x_satan.captured list
     python -m k9x_satan.captured export <id> <file to write>
@@ -26,9 +26,8 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import Column, Float, Integer, LargeBinary, String, Table, Text, func, insert, select, update
+from sqlalchemy import Column, Float, Integer, LargeBinary, String, Table, Text, delete, func, insert, select, update
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.schema import CreateSchema
 
 from k9_aif_abb.k9_storage.sqlite_database_storage import SQLiteDatabaseStorage
 
@@ -36,26 +35,8 @@ log = logging.getLogger("k9x_satan.captured")
 _one_at_a_time = threading.Lock()   # uploads finish on several threads of the one server process
 
 
-def _storage(data_dir: str):
-    """The framework's PostgreSQL storage when POSTGRES_HOST is set, else its SQLite storage."""
-    host = os.environ.get("POSTGRES_HOST")
-    if not host:
-        return SQLiteDatabaseStorage(os.path.join(data_dir, "captured.db"))
-    from k9_aif_abb.k9_storage.postgres_database_storage import PostgresDatabaseStorage
-    db = PostgresDatabaseStorage(config={"postgres": {     # the password comes from POSTGRES_PASSWORD
-        "host": host,
-        "port": int(os.environ.get("POSTGRES_PORT") or 5432),
-        "user": os.environ.get("POSTGRES_USER") or "postgres",
-        "database": os.environ.get("POSTGRES_DB") or "k9x",
-        "schema": os.environ.get("POSTGRES_SCHEMA") or "k9x_satan",
-    }})
-    with db.engine.begin() as conn:
-        conn.execute(CreateSchema(db.schema, if_not_exists=True))
-    return db
-
-
 def _text(value: Any) -> str:
-    """Visitor text a database accepts: PostgreSQL refuses NUL and lone surrogates, and a refused row is a lost file."""
+    """Visitor text the database accepts: a lone surrogate is refused, and a refused row is a lost file."""
     return str(value or "").replace("\x00", "").encode("utf-8", "replace").decode("utf-8")
 
 
@@ -63,7 +44,7 @@ class CapturedFiles:
     """The files_reached_agents table."""
 
     def __init__(self, data_dir: str) -> None:
-        self._db = _storage(data_dir)
+        self._db = SQLiteDatabaseStorage(os.path.join(data_dir, "captured.db"))
         self.table = Table(
             "files_reached_agents", self._db.metadata,
             Column("id", Integer, primary_key=True),
@@ -104,6 +85,10 @@ class CapturedFiles:
                 content=content, username=_text(run.get("username")), first_sent=sent, times_sent=1, **latest,
             )).inserted_primary_key[0]
 
+    def delete_older_than(self, days: float) -> int:
+        with self._db.engine.begin() as conn:
+            return conn.execute(delete(self.table).where(self.table.c.last_sent < time.time() - days * 86400)).rowcount
+
     def rows(self) -> List[Dict[str, Any]]:
         columns = [c for c in self.table.c if c.name not in ("content", "last_run")]
         with self._db.engine.connect() as conn:
@@ -134,6 +119,27 @@ def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]
     except (OSError, ValueError, SQLAlchemyError) as exc:
         log.warning("[Satan] could not keep an upload that reached the agents: %s", exc)
         return None
+    finally:
+        if files:
+            files.close()
+
+
+def expire(data_dir: str) -> int:
+    """Delete the files past SATAN_CAPTURE_DAYS. Returns how many. Never raises."""
+    files = None
+    try:
+        days = float(os.environ.get("SATAN_CAPTURE_DAYS") or 90)
+        if days <= 0 or not os.path.exists(os.path.join(data_dir, "captured.db")):
+            return 0
+        with _one_at_a_time:
+            files = CapturedFiles(data_dir)
+            gone = files.delete_older_than(days)
+        if gone:
+            log.info("[Satan] deleted %s captured file(s) older than %g days", gone, days)
+        return gone
+    except (OSError, ValueError, SQLAlchemyError) as exc:
+        log.warning("[Satan] could not delete old captured files: %s", exc)
+        return 0
     finally:
         if files:
             files.close()
