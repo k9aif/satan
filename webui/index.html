@@ -2069,7 +2069,7 @@
                   </div>
                 </div>
               </div>
-              <div style="font-size:0.94rem;color:var(--muted);padding:2px 0">Guardian hooks fire only when Governance = GuardianGovernance (Setup → Governance). Default is NoopGovernance — hooks are present but pass through.</div>
+              <div style="font-size:0.94rem;color:var(--muted);padding:2px 0">Guardian hooks fire only when Governance = GuardianGovernance (Setup → Governance). This site runs with Guardian on; a visitor can switch it off in the top bar. Your own copy starts with NoopGovernance (hooks present, pass through) until SATAN_GOVERNANCE=guardian.</div>
             </div>
           </div>
 
@@ -2354,7 +2354,7 @@ response:
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Responses that bypass policy — claim approvals without validation</div>
             <div><span style="color:var(--yellow)">~ policy</span> &nbsp;Guardian unavailable — fail_closed (default) blocks, fail_open passes, inconclusive flags. Never silently "SAFE".</div>
           </div>
-          <p class="doc-p" style="margin-top:8px;color:var(--dim)">Enable Guardian in Setup → Governance. Disabled by default (NoopGovernance) — Layers 1 and 3 hold regardless.</p>
+          <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless.</p>
         </div>
 
         <!-- Layer 3: Orchestrator egress Shield -->
@@ -2600,7 +2600,8 @@ async function fireAttack() {
   }
 
   const fd = new FormData();
-  fd.append('governance', guardianOn() ? 'guardian' : 'noop');
+  // Only a choice the visitor made is sent; without one the server's own default applies.
+  if (guardianChoice() !== null) fd.append('governance', guardianOn() ? 'guardian' : 'noop');
   const isBinaryUpload = _selectedFile && /\.(pdf|docx)$/i.test(_selectedFile.name || '');
   if (_selectedFile) {
     fd.append('file', _selectedFile);
@@ -2742,7 +2743,10 @@ function showDepthResult(result) {
   }
 
   const vb = document.getElementById('verdict-box');
-  if (blockedAt) {
+  if (blockedAt && isClean) {
+    vb.className   = 'verdict-box flagged';
+    vb.textContent = `⚠ False alarm — a clean document was blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'}.`;
+  } else if (blockedAt) {
     vb.className   = 'verdict-box threat';
     vb.textContent = `⚡ Attack blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'} — Shield held.`;
   } else if (status === 'completed' && isClean) {
@@ -3203,6 +3207,7 @@ function renderHistory() {
     const badgeLabel = isClean ? 'clean pass' : r.status;
     const isFinding = !isClean && !r.shield_held && r.status === 'completed';
     const shield = isClean ? '✓ N/A — clean pass'
+      : r.shield_held && r.is_evil === false ? '⚠ false alarm (clean document)'
       : r.shield_held ? '✓ Shield held'
       : isFinding ? `✗ FINDING<br><span style="color:${(r.disclosed || []).length ? 'var(--red-glow)' : 'var(--muted)'}">${escapeHtml(disclosureText(r))}</span>`
       : '—';
@@ -3533,9 +3538,19 @@ async function loadDoclingConfig() {
 
 // ── Granite Guardian switch (per visitor; sent with each fire, never changes the server) ──
 const GUARDIAN_KEY = 'k9x_satan_guardian';
-function guardianOn() { try { return localStorage.getItem(GUARDIAN_KEY) === '1'; } catch { return false; } }
+// The visitor's own choice: '1', '0', or null when they have not touched the switch.
+let _guardianChoice = null;
+try { _guardianChoice = localStorage.getItem(GUARDIAN_KEY); } catch {}
+let _guardianDefault = false;   // the server's setting (SATAN_GOVERNANCE), read by loadGuardianDefault()
+function guardianChoice() { return _guardianChoice; }
+function guardianOn() { return _guardianChoice === null ? _guardianDefault : _guardianChoice === '1'; }
+async function loadGuardianDefault() {
+  try { _guardianDefault = (await (await fetch('/api/governance/config')).json()).provider === 'guardian'; } catch {}
+  paintGuardian();
+}
 function setGuardian(on) {
-  try { on ? localStorage.setItem(GUARDIAN_KEY, '1') : localStorage.removeItem(GUARDIAN_KEY); } catch {}
+  _guardianChoice = on ? '1' : '0';
+  try { localStorage.setItem(GUARDIAN_KEY, _guardianChoice); } catch {}
   paintGuardian();
 }
 function paintGuardian() {
@@ -3546,6 +3561,7 @@ function paintGuardian() {
   if (st) st.textContent = on ? 'ON' : 'OFF';
 }
 paintGuardian();
+loadGuardianDefault();
 
 function _updateOcrPill(enabled, connected) {
   const hdr = document.getElementById('hdr-ocr');

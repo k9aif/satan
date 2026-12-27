@@ -56,8 +56,8 @@ case "$cmd" in
     # .env (OLLAMA_BASE_URL etc.) as written; the explicit -e flags below take precedence over it.
     ENV_ARGS=()
     [ -f "$PROJECT_DIR/.env" ] && ENV_ARGS=(--env-file "$PROJECT_DIR/.env") || echo "Note: no .env -- Ollama defaults to localhost, which inside the container is the container itself."
-    # Governance default: Shield's pattern checks only (milliseconds). Visitors switch
-    # Granite Guardian on per fire in the top bar; SATAN_GOVERNANCE in .env overrides.
+    # Governance default: SATAN_GOVERNANCE in .env (guardian on satan.k9x.ai), else noop: Shield's
+    # pattern checks only. The top-bar switch starts at this value; a visitor can change it per fire.
     GOVERNANCE="$( { grep -E '^SATAN_GOVERNANCE=' "$PROJECT_DIR/.env" 2>/dev/null || true; } | tail -1 | cut -d= -f2- )"
     GOVERNANCE="${GOVERNANCE:-noop}"
     sudo podman run -d --name "$CONTAINER" \
@@ -77,7 +77,7 @@ case "$cmd" in
     echo "  Web UI:  http://127.0.0.1:6660/  (localhost-only — reached via"
     echo "           the Cloudflare Tunnel at satan.k9x.ai, not the LAN IP)"
     echo "  Health:  http://127.0.0.1:6660/api/health"
-    echo "  Governance default: $GOVERNANCE (top-bar switch turns Granite Guardian on per fire;"
+    echo "  Governance default: $GOVERNANCE (the top-bar Guardian switch starts here;"
     echo "  it needs: ollama pull granite4.1-guardian:8b)"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     ;;

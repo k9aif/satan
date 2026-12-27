@@ -64,7 +64,10 @@ layer wrapping every agent's pre/post hooks — it catches paraphrased injection
 subtle goal hijacking, and disguised privilege escalation that survive the
 pattern layer. Neither replaces the other: Shield holds with Guardian disabled
 entirely (`NoopGovernance`, the default); Guardian only ever adds coverage on
-top.
+top. satan.k9x.ai runs with Guardian on, and a visitor can switch it off for their
+own fires. Your own copy starts with it off; set `SATAN_GOVERNANCE=guardian`
+once the model is installed. Guardian reads meaning, so it can also stop a clean
+document; the page marks that as a false alarm.
 
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
 silently treated as "SAFE" — it produces an explicit `UNAVAILABLE` verdict, and
