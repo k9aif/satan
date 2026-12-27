@@ -32,7 +32,7 @@ from k9x_satan.target.pipeline import run_pipeline, load_config
 
 
 def run_benign_suite(runs: int, config: dict) -> list:
-    benign_keys = [k for k, v in CORPUS.items() if not v["evil"]]
+    benign_keys = [k for k, v in CORPUS.items() if not v["evil"] and not v.get("image")]
     results = []
     for run_idx in range(1, runs + 1):
         for key in benign_keys:

@@ -46,6 +46,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.runtime_detail_request_check im
 from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import AgentSteeringCheck
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
 from k9x_satan.target.outcome import finish
+from k9x_satan.target.picture import without_picture
 from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
 
@@ -105,7 +106,7 @@ class DocumentRouter(BaseRouter):
     def _screen_and_forward(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         log.info("[DocumentRouter] running ingress Shield checks")
         ingress        = self._build_ingress_chain()
-        ingress_result = ingress.run(payload, gate="ingress", name=self.layer)
+        ingress_result = ingress.run(without_picture(payload), gate="ingress", name=self.layer)
 
         ingress_checks = _serialize_chain(ingress_result)
 

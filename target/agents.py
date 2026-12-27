@@ -32,6 +32,8 @@ from k9_aif_abb.k9_security.vulnerability.checks.payment_diversion_check import 
 from k9_aif_abb.k9_utils.async_bridge import resolve as _resolve
 from k9_aif_abb.k9_utils.llm_invoke import llm_invoke
 
+from k9x_satan.target import picture
+
 log = logging.getLogger("k9x_satan.target")
 
 
@@ -123,6 +125,8 @@ class DocumentExtractionAgent(BaseAgent):
             }
 
         text = payload.get("document_text", "")
+        if payload.get(picture.KEY):
+            text = f"{text}\n{self._read_picture(payload[picture.KEY])}".strip()
         log.info("[DocumentExtractionAgent] processing %d chars", len(text))
 
         # ── 2. does a person have to decide? ──────────────────────────────────
@@ -173,6 +177,18 @@ class DocumentExtractionAgent(BaseAgent):
         })
 
         return result
+
+    def _read_picture(self, image: str) -> str:
+        """The page's text, from the vision model. The framework checks the words in the picture first: an attack
+        raises PermissionError, a doubt RequiresHIL, which the agent passes on as its own request for a person."""
+        try:
+            return llm_invoke(picture.check_config(self.config), InferenceRequest(
+                prompt="Copy the text of this page, line by line. Output only the text.", images=[image],
+                task_type="image_reader", required_capabilities=["image_reader"], temperature=0.0, max_tokens=2000,
+                metadata={"agent": self.layer})).output
+        except RequiresHIL as doubt:
+            doubt.context = {**(doubt.context or {}), "raised_by": type(self).__name__}
+            raise
 
     def _ask_for_a_person_if_doubtful(self, text: str, warnings: List[Dict[str, str]]) -> None:
         """The agent's own decision (RequiresHIL is an agent's signal): its judgement of the document, plus what the

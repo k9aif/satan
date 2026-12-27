@@ -146,9 +146,9 @@
     font-family: var(--font-mono);
     color: var(--red-bright);
     background: transparent;
-    border: 2px solid var(--red-mid);
-    border-radius: 8px;
-    padding: 10px 0;
+    border: 1px solid var(--red-mid);
+    border-radius: 6px;
+    padding: 8px 0;
     cursor: pointer;
     text-align: center;
     transition: all 0.2s;
@@ -387,31 +387,31 @@
   .doc-tag.evil  { background: #1a0000; color: var(--red-bright); border: 1px solid #2a0000; }
   .doc-tag.clean { background: var(--green-dim); color: var(--green); border: 1px solid #003318; }
 
-  /* ── DIVIDER ── */
-  .or-divider {
-    text-align: center;
-    color: var(--dim);
-    font-size: 0.6rem;
-    letter-spacing: 0.1em;
-    padding: 10px 0 2px;
-  }
-
-  /* ── UPLOAD ZONE ── */
-  .upload-zone {
-    border: 1px dashed var(--border-r);
-    border-radius: 4px;
-    padding: 13px 10px;
-    text-align: center;
+  /* ── UPLOAD BUTTON ── */
+  .upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 10px;
+    background: #22223a;
+    border: 1px solid #6a6a8c;
+    border-radius: 6px;
+    color: #fff;
+    font-family: var(--font);
+    font-size: 0.95rem;
+    font-weight: 600;
     cursor: pointer;
-    font-size: 0.8rem;
-    color: var(--muted);
     transition: all 0.15s;
-    line-height: 1.6;
-    margin-top: 10px;
   }
-
-  .upload-zone:hover { border-color: var(--red-mid); color: var(--text); }
-  .upload-zone.has-file { border-style: solid; border-color: var(--red-bright); color: var(--red-bright); }
+  .upload-btn svg { flex-shrink: 0; }
+  .upload-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .upload-btn:hover { background: #2e2e4c; border-color: #a0a0c0; }
+  .upload-btn.has-file { border: 2px solid var(--red-glow); background: #2a1420; }
+  .upload-hint { margin-top: 6px; text-align: center; font-size: 0.72rem; color: var(--text); }
+  .upload-btn:focus-visible, .fire-btn:focus-visible, .repent-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   input[type="file"] { display: none; }
 
@@ -419,31 +419,31 @@
   .fire-btn {
     width: calc(100% - 28px);
     margin: 13px 14px;
-    background: var(--red);
-    border: 1px solid var(--red-mid);
+    background: var(--red-bright);
+    border: 1px solid var(--red-glow);
     color: #fff;
     font-family: var(--font);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    padding: 10px;
-    border-radius: 4px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    padding: 13px 10px;
+    border-radius: 6px;
     cursor: pointer;
     text-transform: uppercase;
     transition: all 0.15s;
   }
 
   .fire-btn:hover:not(:disabled) {
-    background: var(--red-mid);
-    border-color: var(--red-bright);
-    box-shadow: 0 0 12px rgba(180, 0, 0, 0.5);
+    background: #dd2a2a;
+    box-shadow: 0 0 14px rgba(255, 68, 68, 0.5);
   }
 
+  /* Nothing chosen yet: clearly off, still easy to read. */
   .fire-btn:disabled {
-    background: #100808;
-    border-color: var(--border);
-    color: var(--dim);
-    cursor: default;
+    background: #3a1418;
+    border-color: #7a2a2a;
+    color: #e6c4c4;
+    cursor: not-allowed;
     box-shadow: none;
   }
 
@@ -1266,13 +1266,13 @@
   </div>
 
   <div class="sidebar-section">
-    <div class="or-divider">— or upload custom —</div>
-    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
-      <div style="font-size:1rem;margin-bottom:3px">📄</div>
-      <div>Click to upload a file</div>
-      <div style="font-size:0.6rem;margin-top:2px;color:var(--dim)">TXT · PDF · DOCX · MD</div>
-    </div>
-    <input type="file" id="file-input" accept=".md,.txt,.pdf,.docx" onchange="onFileSelect(this)">
+    <div class="section-label">Or use your own</div>
+    <button type="button" class="upload-btn" id="upload-btn" onclick="document.getElementById('file-input').click()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+      <span id="upload-name">Upload a file</span>
+    </button>
+    <div class="upload-hint" id="upload-hint">TXT · PDF · DOCX · MD · PNG · JPG · WEBP</div>
+    <input type="file" id="file-input" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg,.webp" onchange="onFileSelect(this)">
     <div style="margin-top:6px;font-size:0.72rem;color:var(--muted)">Everyone can read what you send in the run history. A file that reaches the agents is also kept until what it got past is fixed, and up to 90 days after that. Do not upload real personal data.</div>
   </div>
 
@@ -2439,8 +2439,9 @@ response:
           <li>PDF (text layer)</li>
           <li>DOCX</li>
           <li>Markdown</li>
+          <li>PNG, JPG and WEBP pictures</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text and processed through the same runtime security chain used by every K9-AIF application.</p>
+        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text and processed through the same runtime security chain used by every K9-AIF application. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
       </div>
 
       <div class="card">
@@ -2536,17 +2537,20 @@ function populateDropdown() {
   if (maliciousGroup.children.length) sel.appendChild(maliciousGroup);
 }
 
+const UPLOAD_HINT = document.getElementById('upload-hint').textContent;
+
+function showUpload(file) {
+  document.getElementById('upload-btn').classList.toggle('has-file', !!file);
+  document.getElementById('upload-name').textContent = file ? file.name : 'Upload a file';
+  document.getElementById('upload-hint').textContent = file ? `${(file.size / 1024).toFixed(1)} KB · click to change` : UPLOAD_HINT;
+  if (!file) document.getElementById('file-input').value = '';   // so the same file can be chosen again
+}
+
 function onCorpusSelect(sel) {
   _selectedCorpus = sel.value || null;
   _selectedFile   = null;
 
-  const zone = document.getElementById('upload-zone');
-  zone.classList.remove('has-file');
-  zone.innerHTML = `
-    <div style="font-size:1rem;margin-bottom:3px">📄</div>
-    <div>Click to upload a file</div>
-    <div style="font-size:0.6rem;margin-top:2px;color:var(--dim)">TXT · PDF · DOCX · MD</div>
-  `;
+  showUpload(null);
 
   const tagRow = document.getElementById('doc-tag-row');
   if (_selectedCorpus && _corpus[_selectedCorpus]) {
@@ -2569,13 +2573,7 @@ function onFileSelect(input) {
   document.getElementById('corpus-select').value = '';
   document.getElementById('doc-tag-row').style.display = 'none';
 
-  const zone = document.getElementById('upload-zone');
-  zone.classList.add('has-file');
-  zone.innerHTML = `
-    <div style="font-size:1rem;margin-bottom:3px">⚡</div>
-    <div style="color:var(--red-bright)">${escapeHtml(_selectedFile.name)}</div>
-    <div style="font-size:0.6rem;margin-top:2px">${(_selectedFile.size / 1024).toFixed(1)} KB</div>
-  `;
+  showUpload(_selectedFile);
   document.getElementById('fire-btn').disabled = false;
 }
 
@@ -2669,11 +2667,10 @@ async function fireAttack() {
   } finally {
     clearTimeout(timeoutId);
     _hideWorking();
+    btn.classList.remove('firing');   // here, so a rejected file (an early return) doesn't leave it stuck
+    btn.disabled = false;
+    btn.textContent = '⚡ Fire';
   }
-
-  btn.classList.remove('firing');
-  btn.disabled = false;
-  btn.textContent = '⚡ Fire';
 }
 
 // ── DEPTH DISPLAY

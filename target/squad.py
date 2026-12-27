@@ -14,8 +14,18 @@ _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
+from k9_aif_abb.k9_governance.guardian_governance import GuardianGovernance
 from k9_aif_abb.k9_squad.base_squad import BaseSquad
 from k9x_satan.target.agents import DocumentExtractionAgent, AuditAgent
+from k9x_satan.target.picture import for_governance
+
+
+class DocumentGuardian(GuardianGovernance):
+    """Guardian, not asked about a picture's run labels alone (picture.for_governance)."""
+
+    def pre_process(self, payload, ctx=None):
+        super().pre_process(for_governance(payload), ctx)
+        return payload
 
 
 def _make_governance(config: dict):
@@ -42,8 +52,7 @@ def _make_governance(config: dict):
     """
     provider = config.get("governance", {}).get("provider", "noop")
     if provider == "guardian":
-        from k9_aif_abb.k9_governance.guardian_governance import GuardianGovernance
-        return GuardianGovernance(config=config)
+        return DocumentGuardian(config=config)
     if provider == "shield":
         from k9_aif_abb.k9_security.vulnerability.shield_governance import ShieldGovernance
         return ShieldGovernance(config=config)

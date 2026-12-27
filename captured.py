@@ -140,6 +140,8 @@ def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]
     """Keep the uploaded file when its run reached the agents. Returns its row id, or None. Never raises."""
     if not run.get("squad_reached") or run.get("status") == "requires_hil":   # held for a person: already handled
         return None
+    if run.get("status") == "blocked" and str(run.get("document_text") or "").startswith("[picture, "):
+        return None   # a picture's words can only be checked at the agent: stopped there is stopped
     files = None
     try:
         limit = int(float(os.environ.get("SATAN_CAPTURE_MAX_MB") or 200) * 1024 * 1024)

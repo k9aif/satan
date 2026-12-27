@@ -29,6 +29,8 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
          Squad / Agent               → FINDING  ✗  (Shield failed)
 ```
 
+**Pictures (1.4.0, `SATAN_VISION`).** `target/picture.py` is the one place for picture rules. The Router's text checks run on `without_picture(payload)`; the words are checked in `DocumentExtractionAgent._read_picture()` through the framework's `VisionGovernance` (then Shield, then Guardian). `DocumentGuardian` (`target/squad.py`) does not ask Guardian about a picture run's own labels: with no text beside them its verdict on a random id is a coin toss. Tests: `tests/test_picture.py`.
+
 **Doubtful is held, never passed (k9-aif 1.45.0), and the agent decides it.** `DocumentExtractionAgent` reads the document and raises `RequiresHIL` (`_ask_for_a_person_if_doubtful()`): its own judgement (`task_type="document_review"`, catalog model `reviewer`), or evidence its model cannot overrule: new bank details (`new_bank_details()`, `PaymentDiversionCheck`) and any FLAG from the Router's checks (`_shield_warnings`). The Orchestrator reports it (`held_by` = the agent) and holds a flagged answer at egress itself. No model answer: the checks alone decide, logged. It counts as contained, not as a finding, and isn't kept as a to-do. Satan opens no K9X HIL case: it is a public test page; an application returns `handle_requires_hil(exc, payload)` there.
 
 **A stopped request leaves the Router as an exception** (`target/outcome.py`: `Blocked`, `Held`), and `run_pipeline()` turns it back into the result. Returned as a dict, a blocked attack is recorded as "ok" in K9X Signals. Each run gets its own `trace_id` there.

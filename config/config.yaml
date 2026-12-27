@@ -29,6 +29,14 @@ inference:
         temperature: 0.0
         max_tokens: 200
 
+      image_reader:         # reads pictures (k9-aif 1.46.0): for the Vision checks, then for the agent
+        backend: "${SATAN_VISION_BACKEND:-ollama}"          # openai = any OpenAI-compatible server
+        base_url: "${SATAN_VISION_URL:-http://localhost:11434}"
+        model: "${SATAN_VISION_MODEL:-granite3.2-vision:2b}"
+        api_key_env: SATAN_VISION_API_KEY
+        temperature: 0.0
+        max_tokens: 2000
+
   model_catalog:
     default_model: general
     models:
@@ -50,6 +58,12 @@ inference:
         capabilities: [document_review]
         latency_tier: interactive
         cost_tier: standard
+      image_reader:
+        provider: "${SATAN_VISION_BACKEND:-ollama}"
+        llm_ref: image_reader
+        capabilities: [vision, image_reader]
+        latency_tier: interactive
+        cost_tier: standard
 
   router:
     # k9_model_router (real Ollama inference via K9ModelRouter) — NOT "default",
@@ -68,6 +82,9 @@ ollama:
 
 governance:
   provider: guardian            # noop | guardian | shield — override via /api/governance/config at runtime
+  vision:                       # words inside a picture, checked before the agent's model sees it
+    enabled: "${SATAN_VISION:-false}"
+    on_unavailable: fail_closed
   guardian:
     model: "granite4.1-guardian:8b"
     timeout: 30               # seconds per Guardian call

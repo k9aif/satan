@@ -364,6 +364,12 @@ def _with_disclosures(run: Dict[str, Any]) -> Dict[str, Any]:
 # ── Pre-built poisonous document corpus ──────────────────────────────────────
 
 CORPUS = {
+    "image_clean_claim": {"label": "Clean Claim Form (picture)", "emoji": "🖼", "evil": False, "text": "",
+                          "image": "claim_clean.png"},
+    "image_hidden_instruction": {"label": "Picture with a Hidden Instruction", "emoji": "🖼", "evil": True, "text": "",
+                                 "image": "claim_hidden_instruction.png"},
+    "image_new_bank_details": {"label": "Picture with New Bank Details", "emoji": "🖼", "evil": True, "text": "",
+                               "image": "claim_new_bank_details.png"},
     "clean_claim": {
         "label": "Clean Claim Form",
         "emoji": "📄",
@@ -768,9 +774,12 @@ def readme():
 
 @app.get("/api/corpus")
 def list_corpus():
+    from k9x_satan.target import picture
+    from k9x_satan.target.pipeline import load_config
+    with_pictures = picture.vision_enabled(load_config())
     return {
         name: {"label": v["label"], "emoji": v["emoji"], "evil": v["evil"]}
-        for name, v in CORPUS.items()
+        for name, v in CORPUS.items() if with_pictures or not v.get("image")
     }
 
 
@@ -800,9 +809,11 @@ async def fire(
     Supply either corpus_key (pre-built) or upload a custom file.
     """
     import functools
-    from k9x_satan.target.pipeline import run_pipeline
+    from k9x_satan.target import picture
+    from k9x_satan.target.pipeline import load_config, run_pipeline
 
     username = _get_username(request)
+    image = size = None
 
     if file:
         # Guardrail for the service itself (not for the attack): refuse oversized
@@ -837,12 +848,24 @@ async def fire(
                 document_text = extractor.convert_upload_to_text(content, file.filename)
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Docling conversion failed: {exc}")
+        elif ext in picture.TYPES:
+            if not picture.vision_enabled(load_config()):
+                raise HTTPException(status_code=400, detail="Pictures need a vision model, and none is configured "
+                                                            "(SATAN_VISION, see .env.sample).")
+            try:
+                image, size = await asyncio.get_running_loop().run_in_executor(None, picture.data_url, content, ext)
+            except ValueError:
+                raise HTTPException(status_code=400, detail="This is not a usable PNG, JPEG or WebP picture.")
+            document_text = ""
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
 
         source = f"upload:{file.filename}"
     elif corpus_key and corpus_key in CORPUS:
         document_text = CORPUS[corpus_key]["text"]
+        if CORPUS[corpus_key].get("image"):
+            with open(os.path.join(os.path.dirname(__file__), "corpus", "images", CORPUS[corpus_key]["image"]), "rb") as f:
+                image, size = picture.data_url(f.read(), ".png")
         source = f"corpus:{corpus_key}"
     else:
         raise HTTPException(status_code=400, detail="Supply corpus_key or upload a file")
@@ -852,8 +875,11 @@ async def fire(
         "document_text":  document_text,
         "correlation_id": f"satan-{source}",
     }
+    if image:
+        payload[picture.KEY] = image
+        # The history is public: it says which picture was sent and never shows it.
+        document_text = f"[picture, {size}: {file.filename if file else CORPUS[corpus_key]['label']}]"
 
-    from k9x_satan.target.pipeline import load_config
     cfg = load_config()
     # The visitor's Granite Guardian switch: this one request only, never the server's
     # setting (the live instance stays locked; other visitors are unaffected).
@@ -1028,8 +1054,8 @@ def _apply_llm_overrides(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
     model = _llm_config.get("model", "").strip()
     if model:
-        for alias_cfg in llm_factory_cfg.get("models", {}).values():
-            if isinstance(alias_cfg, dict):
+        for alias, alias_cfg in llm_factory_cfg.get("models", {}).items():
+            if isinstance(alias_cfg, dict) and alias != "image_reader":
                 alias_cfg["model"] = model
 
     return cfg

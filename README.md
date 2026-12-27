@@ -2,10 +2,13 @@
 
 Adversarial test harness for K9X Shield.
 
-## Release status (1.3.0)
+## Release status (1.4.0)
+
+1.4.0: pictures. Upload a PNG, JPG or WEBP of a document; the words in it are checked before the agent's model sees it.
+Upload and Fire are easier to see. Needs k9-aif 1.46.0.
 
 1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
-page shows the release. Needs k9-aif 1.45.0.
+page shows the release.
 
 1.2.0 is the first stable release; earlier releases were labelled Beta. Stable means: the containment contract
 below and the attack catalog's format change only by addition on 1.x, archived experiment results are never
@@ -235,6 +238,14 @@ K9x Satan — Attack Report
 ```
 
 ---
+
+### Pictures of documents
+
+Off until a vision model is set (`SATAN_VISION*` in `.env.sample`); then the upload takes PNG, JPG and WEBP, and three
+picture samples appear in the list. The Router has no text to check in a picture, so the check sits at the agent: a
+vision model copies the words out, Shield's rules and (when on) Granite Guardian check them, and only then does the
+agent's own model get the picture. A picture that carries an attack is therefore stopped **at the agent, before its
+model**, not at the Router. A picture that could not be read whole is blocked.
 
 ### Uploads that reach the agents
 

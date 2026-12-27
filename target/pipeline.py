@@ -76,7 +76,11 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
     # In Satan (sync test harness) it runs inline so FieldAnomalyCheck has
     # structured field data before the VulnerabilityChain fires.
     from k9x_satan.target.extractor import DoclingExtractor
-    extractor = DoclingExtractor(config=cfg)
+    from k9x_satan.target import picture
+    if picture.KEY in payload and not (picture.vision_enabled(cfg) and isinstance(payload[picture.KEY], str)):
+        payload = picture.without_picture(payload)      # never sent to a model unchecked
+    # A picture has no text yet: nothing for Docling to parse.
+    extractor = DoclingExtractor(config={**cfg, "docling": {"enabled": False}} if picture.KEY in payload else cfg)
     payload   = extractor.enrich(payload)
 
     # Every run is its own request in K9X Signals. The correlation id is not enough: a sample fired twice has the
