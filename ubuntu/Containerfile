@@ -57,7 +57,7 @@ RUN echo "K9-AIF cache version: ${K9AIF_CACHE_VERSION}" \
     && git clone --depth 1 \
         https://github.com/k9aif/k9-aif-framework.git \
         /tmp/k9-aif-framework \
-    && python -m pip install --no-cache-dir "/tmp/k9-aif-framework[kafka,vision]" \
+    && python -m pip install --no-cache-dir "/tmp/k9-aif-framework[kafka,openai,vision]" \
     && rm -rf /tmp/k9-aif-framework
 
 # Copy SATAN after installing dependencies (into a directory still named
