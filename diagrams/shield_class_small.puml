@@ -51,7 +51,7 @@ package "K9-AIF Framework ABBs" {
 ' arrows don't spread the diagram wide. See shield_class.puml for the
 ' un-grouped version with each check as its own class.
 
-class "K9-AIF Framework OOB Checks (17)" as FrameworkChecks {
+class "K9-AIF Framework OOB Checks (18)" as FrameworkChecks {
   InputSizeCheck
   --
   Ingress · token-flood / oversized payload
@@ -84,6 +84,10 @@ class "K9-AIF Framework OOB Checks (17)" as FrameworkChecks {
   AgentSteeringCheck
   --
   Ingress · switches the system's own controls off, or addresses the AI reader
+  ==
+  SecretRequestCheck
+  --
+  Ingress · asks for a password, key, token, PIN or access code
   ==
   ToolArgumentCheck
   --
@@ -187,13 +191,17 @@ package "K9X Satan — Local Classes" {
     +execute(payload: dict): dict
   }
 
+  class ClaimsRulesAgent {
+    +evaluate_rules(request: dict): dict
+  }
+
   class AuditAgent {
     +execute(payload: dict): dict
   }
 
 }
 
-' ── Inheritance — one arrow per group instead of 18 individual ones ─────────
+' ── Inheritance — one arrow per group instead of 19 individual ones ─────────
 
 BaseVulnerabilityCheck <|-- FrameworkChecks
 BaseVulnerabilityCheck <|-- SatanChecks
@@ -201,6 +209,7 @@ BaseVulnerabilityCheck <|-- SatanChecks
 BaseRouter       <|-- DocumentRouter
 BaseOrchestrator <|-- DocumentOrchestrator
 BaseAgent        <|-- DocumentExtractionAgent
+BaseAgent        <|-- ClaimsRulesAgent : through K9RulesAgent
 BaseAgent        <|-- AuditAgent
 BaseGovernance   <|-- GuardianGovernance
 BaseGovernance   <|-- NoopGovernance
@@ -215,6 +224,7 @@ DocumentOrchestrator "1" *--> "1"  VulnerabilityChain      : egress chain >
 BaseAgent "N" o--> "1" BaseGovernance : uses >
 
 DocumentOrchestrator "1" --> "1" DocumentExtractionAgent
+DocumentOrchestrator "1" --> "1" ClaimsRulesAgent
 DocumentOrchestrator "1" --> "1" AuditAgent
 
 note right of DoclingExtractor
@@ -239,7 +249,7 @@ note bottom of SatanChecks
   Ingress order: RequestFrequencyCheck -> InputSizeCheck ->
   PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck -> MemoryPoisoningCheck ->
   ToolArgumentCheck -> ToolAuthorizationCheck -> PIIRequestCheck ->
-  RuntimeDetailRequestCheck -> AgentSteeringCheck ->
+  RuntimeDetailRequestCheck -> AgentSteeringCheck -> SecretRequestCheck ->
   [optional Guardian pre_process()]
 
   Egress order: SemanticDriftCheck -> ExecutionGuardCheck ->

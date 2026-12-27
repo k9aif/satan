@@ -105,7 +105,7 @@ def html(url: str) -> str:
     body = re.sub(r'(<!-- Phase \d\w?: [^>]*-->\s*<div) style', r'\1 class="phase" style', body)
     for name in SAME_PAGE:
         body = re.sub(rf'<div class="card">(\s*<h3>{name})', r'<div class="card same-page">\1', body)
-    for name, extra in {"Open-Closed": "fitter", "Shared Resp": "fit", "The Hardening": "fit", "ABB — Framework": "fit",
+    for name, extra in {"Open-Closed": "fitter", "Shared Resp": "fit", "The Hardening": "fit", "Check Execution": "fit", "ABB — Framework": "fit",
                         "ABB / Satan-local Class": "wide"}.items():
         body = re.sub(rf'<div class="card( same-page)?">(\s*<h3>{name})', rf'<div class="card\1 {extra}">\2', body)
     body = re.sub(r'(<!-- left spine -->\s*<div) style', r'\1 class="spine" style', body)

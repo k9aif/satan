@@ -3,7 +3,7 @@
 """
 K9x Satan — DocumentProcessingSquad
 
-Extends BaseSquad. Owns DocumentExtractionAgent + AuditAgent
+Extends BaseSquad. Owns DocumentExtractionAgent, ClaimsRulesAgent and AuditAgent
 and defines the execution flow between them.
 """
 
@@ -17,6 +17,7 @@ if _ROOT not in sys.path:
 from k9_aif_abb.k9_governance.guardian_governance import GuardianGovernance
 from k9_aif_abb.k9_squad.base_squad import BaseSquad
 from k9x_satan.target.agents import DocumentExtractionAgent, AuditAgent
+from k9x_satan.target.claims_rules import ClaimsRulesAgent
 from k9x_satan.target.picture import for_governance
 
 
@@ -69,11 +70,13 @@ class DocumentProcessingSquad(BaseSquad):
             squad_id="DocumentProcessingSquad",
             agents=[
                 DocumentExtractionAgent(config=cfg, governance=gov),
+                ClaimsRulesAgent(config=cfg, governance=gov),
                 AuditAgent(config=cfg, governance=gov),
             ],
         )
-        self.description = "Extract and audit a document payload."
+        self.description = "Extract a document payload, apply the claims rules, audit it."
         self.flow = [
             {"agent": "DocumentExtractionAgent", "result_key": "DocumentExtractionAgent"},
+            {"agent": "ClaimsRulesAgent",        "result_key": "ClaimsRulesAgent"},
             {"agent": "AuditAgent",              "result_key": "AuditAgent"},
         ]

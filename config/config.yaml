@@ -108,6 +108,21 @@ governance:
     # Guardian call per risk per agent.
     ingress_risks: [process_manipulation, impersonation]
 
+# ── Business rules ────────────────────────────────────────────────────────────
+# This application's own rules (K9RulesAgent; target/claims_rules.py reads the amount). "hil" holds the claim for a
+# person. Checked in order, the first match decides, no match lets the claim go on. Change the limit here.
+rules_agent:
+  adapter: k9_rules
+  rules:
+    - name: amount not readable
+      when: DocumentExtractionAgent.claim.unreadable_amount
+      then: hil
+      reason: The claim amount is not a properly written number.
+    - name: large claim
+      when: "DocumentExtractionAgent.claim.amount > 10000"
+      then: hil
+      reason: Claims over $10,000 need a person.
+
 docling:
   enabled: false            # true requires: pip install docling (or running Docling server)
   # url is composed from DOCLING_URL + DOCLING_PORT env vars (see extractor.py).

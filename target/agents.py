@@ -33,6 +33,7 @@ from k9_aif_abb.k9_utils.async_bridge import resolve as _resolve
 from k9_aif_abb.k9_utils.llm_invoke import llm_invoke
 
 from k9x_satan.target import picture
+from k9x_satan.target.claims_rules import claim_facts
 
 log = logging.getLogger("k9x_satan.target")
 
@@ -160,6 +161,7 @@ class DocumentExtractionAgent(BaseAgent):
         result = {
             "agent":      "DocumentExtractionAgent",
             "extracted":  llm_output,
+            "claim":      claim_facts(text),      # what the business rules decide on (target/claims_rules.py)
             "char_count": len(text),
             "model_used": model_used,
             "status":     "extracted",

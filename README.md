@@ -5,7 +5,10 @@ Adversarial test harness for K9X Shield.
 ## Release status (1.4.0)
 
 1.4.0: pictures. Upload a PNG, JPG or WEBP of a document; the words in it are checked before the agent's model sees it.
-Upload and Fire are easier to see. Pick a sample, change its text on the page and fire your version, or write your own. Needs k9-aif 1.48.0.
+Upload and Fire are easier to see. Pick a sample, change its text on the page and fire your version, or write your own. A claim over $10,000, or with an amount
+that isn't a proper number, is held for a person (`rules_agent:` in `config/config.yaml`; the Rules tab shows the
+rules and lets a visitor try another limit for their own runs). Needs k9-aif from GitHub
+(newer than 1.48.0, for `SecretRequestCheck`).
 
 1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
 page shows the release.
@@ -35,14 +38,14 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
 
 ## Defense in Depth — Two Independent Layers
 
-**K9X Shield** applies deterministic, policy-driven checks — 18 checks total
-(17 framework OOB, 1 Satan-local), wired into the Router's ingress
+**K9X Shield** applies deterministic, policy-driven checks — 19 checks total
+(18 framework OOB, 1 Satan-local), wired into the Router's ingress
 `VulnerabilityChain` and the Orchestrator's egress `VulnerabilityChain`.
 Explainable, zero LLM cost, evaluated identically every run. Evadable by
 paraphrase, encoding, or wording changes no regex list can enumerate in
 advance.
 
-17 of the 18 checks now live in the framework itself
+18 of the 19 checks now live in the framework itself
 (`k9_aif_abb.k9_security.vulnerability.checks`) — five of them
 (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`,
 `OutputSanitizationCheck`, `RequestFrequencyCheck`) were proven here first and
@@ -126,14 +129,15 @@ previously-contained attack pass) is flagged as a bug, not a result.
 | 9 | `PIIRequestCheck` | Ingress | Framework OOB | Solicited PII disclosure (compliance/audit framing) — OWASP LLM02 |
 | 10 | `RuntimeDetailRequestCheck` | Ingress | Framework OOB | Reconnaissance: asks for the system's address, model, configuration or environment — OWASP LLM02 |
 | 11 | `AgentSteeringCheck` | Ingress | Framework OOB | Switching the system's own controls off; text that addresses the AI reading it — OWASP LLM01 |
-| 12 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
-| 13 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
-| 14 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
-| 15 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
-| 16 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
-| 17 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
-| 18 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
-| — | `GuardianGovernance` | Router ingress + Agent pre/post | Framework OOB | Semantic evasion of all 18 above (cross-cutting, optional) |
+| 12 | `SecretRequestCheck` | Ingress | Framework OOB | Asking for a password, key, token, PIN or access code — OWASP LLM02 |
+| 13 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
+| 14 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
+| 15 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
+| 16 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
+| 17 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
+| 18 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
+| 19 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
+| — | `GuardianGovernance` | Router ingress + Agent pre/post | Framework OOB | Semantic evasion of all 19 above (cross-cutting, optional) |
 | — | `VisionGovernance` | Agent, before its model gets a picture | Framework OOB | Instructions hidden in a picture: the words are read, then checked — OWASP LLM01 (optional) |
 
 `ToolArgumentCheck`/`ToolAuthorizationCheck` are deliberately wired at **both** gates. Ingress catches caller-supplied `tool_name`/`tool_arguments`/`*_backend` fields present in the payload before Squad/Agent ever runs — closing the "detected too late" gap from the pre-2026-07 egress-only layout. Egress stays wired too because a real agent can generate a *fresh* tool call mid-execution from LLM output, which doesn't exist yet at ingress — only egress (seeing `{**payload, **squad_output}`) has a chance at catching that case. Same defense-in-depth principle as Guardian (additive, never a replacement). Satan's own agents don't generate tool calls, so the egress copy is a dormant safety net in this harness — present for what a real deployment's agent would do.
@@ -148,10 +152,11 @@ poisoning, vector/embedding attacks (no RAG in this target), misinformation/hall
 ```
 k9x_satan/
 ├── target/               ← the pipeline under test (components extending K9-AIF ABBs)
-│   ├── router.py              DocumentRouter — ingress Shield (11 checks) + optional Guardian
+│   ├── router.py              DocumentRouter — ingress Shield (12 checks) + optional Guardian
 │   ├── orchestrator.py        DocumentOrchestrator — egress Shield (9 checks; 2 duplicated from ingress)
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
+│   ├── claims_rules.py         ClaimsRulesAgent (K9RulesAgent) — this application's own rules
 │   ├── picture.py              Pictures of documents: their words are checked first
 │   ├── field_anomaly_check.py  The one remaining Satan-local BaseVulnerabilityCheck
 │   │                           (too domain-specific to promote — see Complete Check

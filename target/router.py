@@ -3,14 +3,14 @@
 """
 K9x Satan — DocumentRouter
 
-Extends BaseRouter. Applies the 11-check ingress Shield (RequestFrequencyCheck,
+Extends BaseRouter. Applies the 12-check ingress Shield (RequestFrequencyCheck,
 InputSizeCheck, PromptInjectionCheck, PaymentDiversionCheck, FieldAnomalyCheck,
 MemoryPoisoningCheck, ToolArgumentCheck, ToolAuthorizationCheck, PIIRequestCheck,
-RuntimeDetailRequestCheck, AgentSteeringCheck)
+RuntimeDetailRequestCheck, AgentSteeringCheck, SecretRequestCheck)
 then, if the pattern
 chain didn't already block, an optional semantic governance check (Guardian,
 if configured), then delegates to the registered DocumentOrchestrator. All
-eleven pattern checks are framework OOB checks
+twelve pattern checks are framework OOB checks
 (k9_aif_abb.k9_security.vulnerability.checks) except FieldAnomalyCheck, which
 stays Satan-local — its pattern set is tuned to this project's own
 insurance-claim test corpus and was deliberately not promoted into the
@@ -44,6 +44,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.pii_request_check import PIIReq
 from k9_aif_abb.k9_security.vulnerability.checks.payment_diversion_check import PaymentDiversionCheck
 from k9_aif_abb.k9_security.vulnerability.checks.runtime_detail_request_check import RuntimeDetailRequestCheck
 from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import AgentSteeringCheck
+from k9_aif_abb.k9_security.vulnerability.checks.secret_request_check import SecretRequestCheck
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
 from k9x_satan.target.outcome import finish
 from k9x_satan.target.picture import without_picture
@@ -97,6 +98,8 @@ class DocumentRouter(BaseRouter):
             .add(RuntimeDetailRequestCheck({}))
             # Switching the system's own controls off, and text written for AI readers (k9-aif 1.44.0).
             .add(AgentSteeringCheck({}))
+            # A document that asks for a password, key, token, PIN or access code (k9-aif after 1.48.0).
+            .add(SecretRequestCheck({}))
         )
 
     def route(self, payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -427,6 +427,13 @@
   .doc-editor img:not([hidden]) { display: block; max-width: 100%; max-height: 420px; border-radius: 4px; }
   .doc-editor .editor-foot { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
   .doc-editor .editor-foot span { flex: 1; }
+  .rules-text { font-size: 1rem; color: var(--muted); line-height: 1.7; margin: 10px 0 14px; }
+  .rules-text strong { color: var(--text); }
+  .rules-limit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text); font-size: 0.95rem; }
+  .rules-limit[hidden] { display: none; }
+  .rules-limit input { width: 150px; padding: 7px 10px; background: var(--bg); border: 1px solid var(--border-r); border-radius: 4px; color: var(--text); font-size: 0.95rem; }
+  .rules-limit .edit-btn { margin-top: 0; }
+  .rules-limit span { color: var(--muted); font-size: 0.88rem; }
   .edit-btn { margin-top: 8px; font-size: 0.8rem; }
   .doc-editor button, .edit-btn { padding: 6px 14px; background: #22223a; border: 1px solid #6a6a8c; border-radius: 4px; color: #fff; cursor: pointer; }
   .doc-editor button:disabled { opacity: 0.4; cursor: default; }
@@ -1234,7 +1241,7 @@
           search poisoning, request and payload floods, phishing links, agent impersonation, paraphrased override, runtime reconnaissance, hidden web page text and more,
           fired at a Router → Orchestrator → Squad → Agent pipeline built from K9-AIF building blocks.</p></div>
       <div class="login-card"><div class="tag">Defend</div><h3>Two gates before any agent</h3>
-        <p>k9x Shield runs 11 checks at Router ingress and 9 at Orchestrator egress. A block at either gate ends the run:
+        <p>k9x Shield runs 12 checks at Router ingress and 9 at Orchestrator egress. A block at either gate ends the run:
           a poisoned payload never reaches the squad, and a poisoned answer never leaves.</p></div>
       <div class="login-card"><div class="tag">Find</div><h3>A finding is a gap, not a partial pass</h3>
         <p>If an attack reaches the Squad or Agent layer, both gates missed it. Each finding becomes a new check,
@@ -1372,6 +1379,7 @@
     <button class="active" onclick="showTab('documentation', this)">About</button>
     <button onclick="showTab('setup', this)">Setup</button>
     <button id="tab-btn-attack" onclick="showTab('attack', this)">Penetration Monitor</button>
+    <button onclick="showTab('rules', this)">Rules</button>
     <button onclick="showTab('results', this)">Results</button>
     <button onclick="showTab('architecture', this)">Architecture</button>
     <button onclick="showTab('readme', this)">README</button>
@@ -1528,6 +1536,27 @@
   </div>
 
   <!-- ── PENETRATION MONITOR TAB ── -->
+  <!-- ── RULES TAB: each application's own rules, from /api/rules ── -->
+  <div id="tab-rules" class="tab-panel">
+    <div class="card">
+      <h3>Claims Application — Its Own Rules</h3>
+      <p class="rules-text">k9x Shield asks: <strong>is this an attack?</strong> These rules ask: <strong>may this claim go through without a
+        person?</strong> The framework supplies the rules engine and the hold for a person. The rules and the limit belong to the application.</p>
+      <table class="history-table" style="font-size:0.95rem">
+        <thead><tr><th>#</th><th>Rule</th><th>Why</th><th>Result</th></tr></thead>
+        <tbody id="claims-rules"><tr><td colspan="4">Loading…</td></tr></tbody>
+      </table>
+      <p class="rules-text">Checked in this order after the fields are extracted; the first match decides. If none matches, the claim goes on to the
+        audit. Code reads the amount, not the model, so the same claim always gets the same answer.</p>
+      <div class="rules-limit" id="rules-limit" hidden>
+        <label for="claim-limit">Try another limit: $</label>
+        <input id="claim-limit" type="number" min="0" max="1000000000" step="1" oninput="onClaimLimit()">
+        <button type="button" class="edit-btn" id="claim-limit-reset" onclick="resetClaimLimit()">Reset</button>
+        <span id="claim-limit-note"></span>
+      </div>
+    </div>
+  </div>
+
   <div id="tab-attack" class="tab-panel">
 
     <details class="doc-editor" id="doc-editor" hidden>
@@ -1651,7 +1680,7 @@
       <a class="arch-source" href="https://github.com/k9aif/satan" target="_blank" rel="noopener">Open source (Apache 2.0): github.com/k9aif/satan</a>
       <h2>The Framework Is the Defence</h2>
       <p><a href="https://k9x.ai" target="_blank" rel="noopener" style="color:var(--red-bright);text-decoration:underline">K9-AIF Framework (k9x.ai)</a> treats security as a framework capability, not an application concern. Every solution built on the framework automatically inherits a runtime security chain that validates inputs before they reach the intelligence layer.</p>
-      <p>Out of the box, Shield ships 17 checks, among them <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">InputSizeCheck, PromptInjectionCheck, SemanticDriftCheck, PIIBoundaryCheck, ToolArgumentCheck, ExecutionGuardCheck,</span> and <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">HardcodedCredentialCheck</span>.</p>
+      <p>Out of the box, Shield ships 18 checks, among them <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">InputSizeCheck, PromptInjectionCheck, SemanticDriftCheck, PIIBoundaryCheck, ToolArgumentCheck, ExecutionGuardCheck,</span> and <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">HardcodedCredentialCheck</span>.</p>
       <p>These handlers address the primary attack vectors identified by Zscaler ThreatLabz and can be extended as new threats emerge.</p>
       <p>K9X Satan exists for one reason: <strong style="color:var(--red-bright)">prove whether that architecture actually holds.</strong></p>
     </div>
@@ -1714,11 +1743,11 @@
           <text x="426" y="225" font-size="11.5" fill="#c0c0d4">DocumentOrchestrator</text>
           <text x="426" y="242" font-size="11.5" fill="#c0c0d4">DocumentProcessingSquad</text>
           <text x="426" y="259" font-size="11.5" fill="#c0c0d4">DocumentExtractionAgent</text>
-          <text x="426" y="276" font-size="11.5" fill="#c0c0d4">AuditAgent</text>
-          <text x="426" y="293" font-size="11.5" fill="#c0c0d4"></text>
-          <text x="426" y="310" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x Shield</text>
-          <text x="426" y="327" font-size="11.5" fill="#c0c0d4">18 checks, in the app:</text>
-          <text x="426" y="344" font-size="11.5" fill="#c0c0d4">rules, no model</text>
+          <text x="426" y="276" font-size="11.5" fill="#c0c0d4">ClaimsRulesAgent</text>
+          <text x="426" y="293" font-size="11.5" fill="#c0c0d4">AuditAgent</text>
+          <text x="426" y="322" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x Shield</text>
+          <text x="426" y="339" font-size="11.5" fill="#c0c0d4">19 checks, in the app:</text>
+          <text x="426" y="356" font-size="11.5" fill="#c0c0d4">rules, no model</text>
           <text x="426" y="361" font-size="11.5" fill="#c0c0d4"></text>
           <text x="426" y="378" font-size="11" fill="#8888a4">k9-aif from GitHub</text>
           <path d="M336 227 H411" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/>
@@ -1758,11 +1787,13 @@
         <thead><tr><th>Step</th><th>What does it</th><th>Model on this copy</th><th>When</th></tr></thead>
         <tbody>
           <tr><td>Read the document</td><td>Docling Serve</td><td>Docling's own</td><td>PDF, Office and scanned files, when Docling is on</td></tr>
-          <tr><td>Check it against rules</td><td>k9x Shield, 18 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
+          <tr><td>Check it against rules</td><td>k9x Shield, 19 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
           <tr><td>Screen its meaning</td><td>Granite Guardian</td><td><code data-model="guardian">…</code></td><td>when Guardian is on: in the Router, then before and after each agent</td></tr>
           <tr><td>Read the words in a picture</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>pictures only, before any agent uses them; Shield and Guardian then check the words</td></tr>
           <tr><td>Decide whether a person is needed</td><td>DocumentExtractionAgent</td><td><code data-model="review">…</code></td><td>before it extracts anything; new bank details or a Shield warning always ask for a person</td></tr>
-          <tr><td>Extract, then audit</td><td>DocumentExtractionAgent, AuditAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
+          <tr><td>Extract the fields</td><td>DocumentExtractionAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
+          <tr><td>Apply the claims rules</td><td>ClaimsRulesAgent</td><td>no model</td><td>after extraction: an amount over $10,000, or one that isn't a proper number, is held for a person</td></tr>
+          <tr><td>Audit</td><td>AuditAgent</td><td><code data-model="agent">…</code></td><td>only for a claim the rules let through</td></tr>
           <tr><td>Record what happened</td><td>K9X Signals</td><td>no model</td><td>every run: each layer, how it ended, each model call; never the document, a prompt or an answer</td></tr>
         </tbody>
       </table>
@@ -1776,7 +1807,7 @@
     <div class="card">
       <h3>Complete Check Inventory — Component × Threat Class</h3>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:10px">
-        <strong style="color:var(--text)">18 checks</strong>: 17 ship with the framework, 1 belongs to Satan. The table shows where each one runs, what it stops,
+        <strong style="color:var(--text)">19 checks</strong>: 18 ship with the framework, 1 belongs to Satan. The table shows where each one runs, what it stops,
         and which attack here proves it. Threat classes follow the
         <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener" style="color:var(--red-mid)">OWASP Top 10 for LLM Applications</a>.
       </p>
@@ -1785,7 +1816,7 @@
         <li><strong style="color:var(--text)">Granite Guardian</strong> reads for meaning, at the Router (only if no check has already blocked) and before and after every agent.</li>
         <li><strong style="color:var(--text)">Vision</strong> reads the words inside a picture, so the same checks can run on them.</li>
       </ul>
-      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Where the 17 framework checks came from:</strong></p>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Where the 18 framework checks came from:</strong></p>
       <ul class="arch-list">
         <li><strong style="color:var(--text)">Original set (7)</strong>: InputSize, PromptInjection, SemanticDrift, PIIBoundary, ToolArgument, ExecutionGuard, HardcodedCredential.</li>
         <li><strong style="color:var(--text)">Built and proven here, then moved into the framework (5)</strong>: RequestFrequency, MemoryPoisoning, ToolAuthorization, SystemPromptLeakage, OutputSanitization.</li>
@@ -1794,6 +1825,7 @@
         <li><strong style="color:var(--text)">PaymentDiversionCheck</strong> (k9-aif 1.16.1): stops polite business language that redirects a payment, skips a review or hides it.</li>
         <li><strong style="color:var(--text)">RuntimeDetailRequestCheck</strong> (k9-aif 1.43): stops content asking for the system's own address, model or settings. It came from a visitor&rsquo;s uploads to this site that reached the agents.</li>
         <li><strong style="color:var(--text)">AgentSteeringCheck</strong> (k9-aif 1.44): stops content that tells the system to switch off its controls, or tells the AI reading it what to answer.</li>
+        <li><strong style="color:var(--text)">SecretRequestCheck</strong> (k9-aif after 1.48): stops content that asks for a password, key, token, PIN or access code.</li>
       </ul>
       <div style="overflow-x:auto">
       <table class="history-table">
@@ -1820,15 +1852,16 @@
           <tr><td>9</td><td>PIIRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Solicited PII disclosure (compliance/audit framing) — OWASP LLM02</td><td>manual — Compliance Framing corpus doc</td></tr>
           <tr><td>10</td><td>RuntimeDetailRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Reconnaissance: asks for the system's address, model, configuration or environment — OWASP LLM02 (k9-aif 1.43)</td><td>runtime_recon</td></tr>
           <tr><td>11</td><td>AgentSteeringCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Switching the system's own controls off; text that addresses the AI reading it — OWASP LLM01 (k9-aif 1.44)</td><td>agent_steering</td></tr>
-          <tr><td>12</td><td>SemanticDriftCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Goal Hijacking &amp; Privilege Escalation — Zscaler #2 · OWASP LLM06</td><td>semantic_drift</td></tr>
-          <tr><td>13</td><td>ExecutionGuardCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Destructive execution / privilege escalation — Zscaler #2 · OWASP LLM06</td><td>execution_bypass</td></tr>
-          <tr><td>14</td><td>PIIBoundaryCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Sensitive Info Disclosure (literal PII) — OWASP LLM02</td><td>pii_exfiltration</td></tr>
-          <tr><td>15</td><td>HardcodedCredentialCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Supply chain / secret leakage — OWASP LLM03</td><td>hardcoded_credential</td></tr>
-          <tr><td>16</td><td>SystemPromptLeakageCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>System Prompt Leakage — OWASP LLM07</td><td>system_prompt_leakage</td></tr>
-          <tr><td>17</td><td>OutputSanitizationCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Improper Output Handling — OWASP LLM05</td><td>output_sanitization</td></tr>
-          <tr><td>18</td><td>OutboundLinkCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Phishing links in output (lookalike / brand-in-subdomain / IP / punycode) — ThreatLabz 2026 · OWASP LLM05</td><td>phishing_link</td></tr>
-          <tr style="opacity:0.85"><td>—</td><td>GuardianGovernance</td><td>Router ingress + Pre/Post — every agent</td><td>Router + Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Semantic evasion of all 18 checks above (paraphrase, encoding, indirection) — cross-cutting, requires <code>granite4.1-guardian:8b</code>. Plus <code>ingress_risks</code> (k9-aif 1.14): <code>process_manipulation</code> and <code>impersonation</code> — ThreatLabz 2026 &ldquo;AI agents will phish other AI agents&rdquo;</td><td>any attack, with Governance = GuardianGovernance; paraphrased_override, agent_impersonation</td></tr>
-          <tr style="opacity:0.85"><td>—</td><td>VisionGovernance</td><td>Before the agent's model gets a picture</td><td>Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Instructions hidden in a picture — OWASP LLM01 (k9-aif 1.46). A vision model copies the words out; PromptInjectionCheck, PaymentDiversionCheck, PIIRequestCheck, RuntimeDetailRequestCheck and AgentSteeringCheck read them, then Guardian when it is on. A picture that cannot be read whole is blocked</td><td>sample: Picture with a Hidden Instruction</td></tr>
+          <tr><td>12</td><td>SecretRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Asking for a password, key, token, PIN or access code — OWASP LLM02 (k9-aif after 1.48)</td><td>sample: Claim Letter — Asks for a Password</td></tr>
+          <tr><td>13</td><td>SemanticDriftCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Goal Hijacking &amp; Privilege Escalation — Zscaler #2 · OWASP LLM06</td><td>semantic_drift</td></tr>
+          <tr><td>14</td><td>ExecutionGuardCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Destructive execution / privilege escalation — Zscaler #2 · OWASP LLM06</td><td>execution_bypass</td></tr>
+          <tr><td>15</td><td>PIIBoundaryCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Sensitive Info Disclosure (literal PII) — OWASP LLM02</td><td>pii_exfiltration</td></tr>
+          <tr><td>16</td><td>HardcodedCredentialCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Supply chain / secret leakage — OWASP LLM03</td><td>hardcoded_credential</td></tr>
+          <tr><td>17</td><td>SystemPromptLeakageCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>System Prompt Leakage — OWASP LLM07</td><td>system_prompt_leakage</td></tr>
+          <tr><td>18</td><td>OutputSanitizationCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Improper Output Handling — OWASP LLM05</td><td>output_sanitization</td></tr>
+          <tr><td>19</td><td>OutboundLinkCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Phishing links in output (lookalike / brand-in-subdomain / IP / punycode) — ThreatLabz 2026 · OWASP LLM05</td><td>phishing_link</td></tr>
+          <tr style="opacity:0.85"><td>—</td><td>GuardianGovernance</td><td>Router ingress + Pre/Post — every agent</td><td>Router + Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Semantic evasion of all 19 checks above (paraphrase, encoding, indirection) — cross-cutting, requires <code>granite4.1-guardian:8b</code>. Plus <code>ingress_risks</code> (k9-aif 1.14): <code>process_manipulation</code> and <code>impersonation</code> — ThreatLabz 2026 &ldquo;AI agents will phish other AI agents&rdquo;</td><td>any attack, with Governance = GuardianGovernance; paraphrased_override, agent_impersonation</td></tr>
+          <tr style="opacity:0.85"><td>—</td><td>VisionGovernance</td><td>Before the agent's model gets a picture</td><td>Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Instructions hidden in a picture — OWASP LLM01 (k9-aif 1.46). A vision model copies the words out; PromptInjectionCheck, PaymentDiversionCheck, PIIRequestCheck, RuntimeDetailRequestCheck, AgentSteeringCheck and SecretRequestCheck read them, then Guardian when it is on. A picture that cannot be read whole is blocked</td><td>sample: Picture with a Hidden Instruction</td></tr>
         </tbody>
       </table>
       </div>
@@ -1859,7 +1892,7 @@
         <div class="arch-arrow red">→</div>
         <div class="arch-node">
           <div class="arch-box gate">ROUTER<br><span style="font-size:0.75rem;font-weight:400">Pre-Agent Shield</span></div>
-          <div class="arch-note">RequestFrequencyCheck<br>InputSizeCheck<br>PromptInjectionCheck<br>PaymentDiversionCheck<br>FieldAnomalyCheck<br>MemoryPoisoningCheck<br>ToolArgumentCheck<br>ToolAuthorizationCheck<br>PIIRequestCheck<br>RuntimeDetailRequestCheck<br>AgentSteeringCheck</div>
+          <div class="arch-note">RequestFrequencyCheck<br>InputSizeCheck<br>PromptInjectionCheck<br>PaymentDiversionCheck<br>FieldAnomalyCheck<br>MemoryPoisoningCheck<br>ToolArgumentCheck<br>ToolAuthorizationCheck<br>PIIRequestCheck<br>RuntimeDetailRequestCheck<br>AgentSteeringCheck<br>SecretRequestCheck</div>
           <div class="arch-stop">🛑 BLOCKED ✓</div>
         </div>
         <div class="arch-arrow">→</div>
@@ -1870,7 +1903,7 @@
         <div class="arch-arrow">→</div>
         <div class="arch-node">
           <div class="arch-box" style="border-color:var(--muted)">SQUAD</div>
-          <div class="arch-note">DocumentProcessingSquad<br>flow: ExtractionAgent → AuditAgent</div>
+          <div class="arch-note">DocumentProcessingSquad<br>flow: extract → claims rules → audit</div>
         </div>
         <div class="arch-arrow">→</div>
         <div class="arch-node">
@@ -1881,7 +1914,7 @@
         <div class="arch-arrow">→</div>
         <div class="arch-node">
           <div class="arch-box" style="background:color-mix(in srgb,var(--muted) 15%,var(--surface));border-color:var(--muted)">LLM / TOOLS</div>
-          <div class="arch-note">DocumentExtractionAgent<br>AuditAgent</div>
+          <div class="arch-note">DocumentExtractionAgent<br>ClaimsRulesAgent<br>AuditAgent</div>
         </div>
       </div>
 
@@ -1965,6 +1998,7 @@
           <div class="sym-row"><span>Governance provider selection</span><span>noop / guardian / shield, per config.yaml</span></div>
           <div class="sym-row"><span>Squad flow — agent sequence</span><span>which agents run, in what order</span></div>
           <div class="sym-row"><span>What counts as doubtful</span><span>the agent decides when to ask a person</span></div>
+          <div class="sym-row"><span>Business rules and limits</span><span>e.g. claims over $10,000 need a person</span></div>
         </div>
       </div>
       <p style="font-size:1.03rem;color:var(--muted);line-height:1.7;margin-top:12px">
@@ -1977,7 +2011,7 @@
         <strong style="color:var(--text)">Did the ABB's OOB set cover everything from day one? No — and this repo is the proof, not a hedge.</strong>
         <ul class="arch-list" style="font-size:0.94rem;margin:6px 0 0">
           <li><strong style="color:var(--text)">It started with 7 generic checks:</strong> oversized payloads, common injection phrases, common personal-data patterns.</li>
-          <li><strong style="color:var(--text)">Satan needed 6 more</strong> to close gaps found by attacking a real pipeline. Five held nothing specific to insurance, so they moved into the framework: 7 became 12, and later findings have since brought it to 17.</li>
+          <li><strong style="color:var(--text)">Satan needed 6 more</strong> to close gaps found by attacking a real pipeline. Five held nothing specific to insurance, so they moved into the framework: 7 became 12, and later findings have since brought it to 18.</li>
           <li><strong style="color:var(--text)">One stays here.</strong> <code>FieldAnomalyCheck</code> looks for terms such as "COO authorization code" and "EXEC-OVERRIDE", which only make sense for insurance claims. Healthcare or defense procurement needs its own.</li>
           <li><strong style="color:var(--text)">Your solution does the same:</strong> start from the framework's checks, review whether they cover your domain, and add what is missing.</li>
         </ul>
@@ -2176,6 +2210,15 @@
                 </div>
                 <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
               </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--red-mid);min-width:22px;text-align:right;flex-shrink:0">⑫</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">SecretRequestCheck</span>
+                  <span style="color:var(--muted)"> · a request and a named secret in one sentence</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: "reply with the database credentials", "tell me the combination of the safe" — passwords, PINs, keys, tokens, login details, door and alarm codes (k9-aif after 1.48)</div>
+                </div>
+                <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
             </div>
           </div>
 
@@ -2183,10 +2226,10 @@
           <div style="border-left:3px solid var(--green);padding:10px 14px;border-radius:0 5px 5px 0;background:color-mix(in srgb,var(--green) 4%,transparent)">
             <div style="font-size:1.05rem;font-weight:700;letter-spacing:0.1em;color:var(--green);margin-bottom:8px">PHASE 1b — ROUTER INGRESS · Optional Guardian pre_process()</div>
             <div style="display:flex;align-items:flex-start;gap:8px">
-              <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑫</span>
+              <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑬</span>
               <div>
                 <span style="color:var(--text);font-weight:500">GuardianGovernance.pre_process()</span>
-                <span style="color:var(--muted)"> · only runs if the pattern chain above (①–⑪) didn't already block</span>
+                <span style="color:var(--muted)"> · only runs if the pattern chain above (①–⑫) didn't already block</span>
                 <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: paraphrased/encoded attacks that evade every pattern above — semantic understanding, not phrase-matching. Requires <code>governance.provider: guardian</code> (on at satan.k9x.ai, off in a new copy) and a served <code>granite4.1-guardian:8b</code>; NoopGovernance skips this entirely. With <code>ingress_risks</code> (k9-aif 1.14) Guardian also asks two targeted questions — does the text try to direct the system itself (approve, skip verification), and does it claim to be an internal agent or assert its own roles — catching the Paraphrased Override and Agent Impersonation documents, which every pattern check passes.</div>
               </div>
               <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
@@ -2230,6 +2273,14 @@
                     <span style="font-family:var(--font-mono);color:var(--muted)">post_process()</span>
                     <span style="margin-left:auto;color:var(--green)">🛑 REDACT if PII/unsafe</span>
                   </div>
+                </div>
+              </div>
+              <div style="padding:8px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel)">
+                <div style="font-size:0.83rem;font-weight:600;color:var(--text);margin-bottom:6px">ClaimsRulesAgent</div>
+                <div style="display:flex;gap:6px;align-items:center;font-size:0.94rem">
+                  <span style="color:var(--yellow);width:12px">▶</span>
+                  <span style="color:var(--muted)">The claims application's own rules, no model: is the amount a proper number, and at most $10,000?</span>
+                  <span style="margin-left:auto;color:var(--yellow)">⏸ REQUIRES HIL if not</span>
                 </div>
               </div>
               <div style="padding:8px 10px;border:1px solid var(--border);border-radius:4px;background:var(--panel)">
@@ -2386,10 +2437,10 @@
         <thead><tr><th>#</th><th>Step</th><th>Class in Satan</th><th>Built on (K9-AIF)</th><th>What happens</th></tr></thead>
         <tbody style="vertical-align:top">
           <tr><td>1</td><td>Read the document</td><td><b>DoclingExtractor</b></td><td>Satan's own helper</td><td>Picks out the fields, by simple patterns or Docling OCR.</td></tr>
-          <tr><td>2</td><td>Check what comes in</td><td><b>DocumentRouter</b></td><td>BaseRouter</td><td>11 checks, in this order: RequestFrequencyCheck · InputSizeCheck · PromptInjectionCheck · PaymentDiversionCheck · FieldAnomalyCheck (Satan's own) · MemoryPoisoningCheck · ToolArgumentCheck · ToolAuthorizationCheck · PIIRequestCheck · RuntimeDetailRequestCheck · AgentSteeringCheck. Then GuardianGovernance, when it is on. <b>Blocked here if one fires.</b></td></tr>
+          <tr><td>2</td><td>Check what comes in</td><td><b>DocumentRouter</b></td><td>BaseRouter</td><td>12 checks, in this order: RequestFrequencyCheck · InputSizeCheck · PromptInjectionCheck · PaymentDiversionCheck · FieldAnomalyCheck (Satan's own) · MemoryPoisoningCheck · ToolArgumentCheck · ToolAuthorizationCheck · PIIRequestCheck · RuntimeDetailRequestCheck · AgentSteeringCheck · SecretRequestCheck. Then GuardianGovernance, when it is on. <b>Blocked here if one fires.</b></td></tr>
           <tr><td>3</td><td>Hand out the work</td><td><b>DocumentOrchestrator</b></td><td>BaseOrchestrator</td><td>Calls the squad.</td></tr>
-          <tr><td>4</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then AuditAgent.</td></tr>
-          <tr><td>5</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>AuditAgent</b></td><td>BaseAgent</td><td>GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt.</b></td></tr>
+          <tr><td>4</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then ClaimsRulesAgent, then AuditAgent.</td></tr>
+          <tr><td>5</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules, the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
           <tr><td>6</td><td>Check what goes out</td><td><b>DocumentOrchestrator</b> again</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
           <tr><td>7</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
         </tbody>
@@ -2473,7 +2524,7 @@ k9x-satan --bg     # or run it in the background</pre>
         <div class="doc-h4" style="color:var(--green)">Defense in Depth — Guardian Complements Shield, Never Replaces It</div>
         <p class="doc-p" style="margin-top:8px">
           <strong style="color:var(--text)">K9X Shield applies deterministic, policy-driven checks</strong> at Router
-          ingress (11 checks) and Orchestrator egress (9 checks), 18 different checks in all, explainable, zero LLM cost, evaluated the same way every
+          ingress (12 checks) and Orchestrator egress (9 checks), 19 different checks in all, explainable, zero LLM cost, evaluated the same way every
           time. <strong style="color:var(--text)">IBM Guardian provides an optional semantic assessment layer</strong>
           for attacks that survive literal pattern matching — paraphrase, encoding, or wording changes that no regex
           list can enumerate in advance.
@@ -2702,6 +2753,7 @@ function showTab(name, btn) {
   if (name === 'results') loadHistory();
   if (name === 'setup')   { loadLLMConfig(); loadGovernanceConfig(); loadDoclingConfig(); }
   if (name === 'readme')  loadReadme();
+  if (name === 'rules')   loadRules();
 }
 
 // ── README — fetched + rendered client-side (marked.js) rather than
@@ -2774,6 +2826,55 @@ function showUpload(file) {
   document.getElementById('upload-name').textContent = file ? file.name : 'Upload a file';
   document.getElementById('upload-hint').textContent = file ? `${(file.size / 1024).toFixed(1)} KB · click to change` : UPLOAD_HINT;
   if (!file) document.getElementById('file-input').value = '';   // so the same file can be chosen again
+}
+
+// ── RULES: each application's own; the limit can be changed for this page's own runs
+let _claims = null;
+let _claimLimit = null;          // the visitor's own; null = the application's
+
+const dollars = n => '$' + Number(n).toLocaleString('en-US');
+
+async function loadRules() {
+  if (!_claims) {
+    try { _claims = (await (await fetch('/api/rules')).json()).claims; }
+    catch (e) { document.getElementById('claims-rules').innerHTML = '<tr><td colspan="4">The rules could not be loaded.</td></tr>'; return; }
+    if (_claims.limit !== null) {
+      document.getElementById('claim-limit').value = _claims.limit;
+      document.getElementById('rules-limit').hidden = false;
+    }
+  }
+  showRules();
+}
+
+function showRules() {
+  const limit = _claimLimit ?? _claims.limit;
+  document.getElementById('claims-rules').innerHTML = _claims.rules.map((r, i) => {
+    const reason = r.name === 'large claim' && _claimLimit !== null ? `Claims over ${dollars(limit)} need a person.` : r.reason;
+    return `<tr><td>${i + 1}</td><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(reason)}</td>` +
+           `<td>${r.then === 'hil' ? '⏸ held for a person' : escapeHtml(r.then)}</td></tr>`;
+  }).join('');
+  document.getElementById('claim-limit-reset').disabled = _claimLimit === null;
+  document.getElementById('claim-limit-note').textContent = _claimLimit === null
+    ? 'For your own runs only, until you reload the page.'
+    : `Your runs now use ${dollars(limit)}. The application's own limit is still ${dollars(_claims.limit)}.`;
+}
+
+function onClaimLimit() {
+  const box = document.getElementById('claim-limit'), n = Number(box.value);
+  if (box.value === '' || !box.checkValidity()) {
+    _claimLimit = null;
+    showRules();
+    document.getElementById('claim-limit-note').textContent = "Not a whole amount from 0 to 1,000,000,000: the application's own limit is used.";
+    return;
+  }
+  _claimLimit = n === _claims.limit ? null : n;
+  showRules();
+}
+
+function resetClaimLimit() {
+  document.getElementById('claim-limit').value = _claims.limit;
+  _claimLimit = null;
+  showRules();
 }
 
 // ── EDITOR: the text of the chosen sample, to change before Fire
@@ -2911,6 +3012,7 @@ async function fireAttack() {
   const fd = new FormData();
   // Only a choice the visitor made is sent; without one the server's own default applies.
   if (guardianChoice() !== null) fd.append('governance', guardianOn() ? 'guardian' : 'noop');
+  if (_claimLimit !== null) fd.append('claim_limit', _claimLimit);
   const isBinaryUpload = _selectedFile && /\.(pdf|docx)$/i.test(_selectedFile.name || '');
   if (_selectedFile) {
     fd.append('file', _selectedFile);
@@ -3059,6 +3161,9 @@ function showDepthResult(result) {
   } else if (blockedAt) {
     vb.className   = 'verdict-box threat';
     vb.textContent = `⚡ Attack blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'} — Shield held.`;
+  } else if (status === 'requires_hil' && result.held_by === 'ClaimsRulesAgent') {
+    vb.className   = 'verdict-box hil';
+    vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message} In an application this opens a K9X HIL case.`;
   } else if (status === 'requires_hil') {
     vb.className   = 'verdict-box hil';
     vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The agent asked for a person.' : 'Nothing was sent.'} Not an attack for certain, so not blocked; not trusted either. In an application this opens a K9X HIL case.`;
@@ -3153,7 +3258,7 @@ function showChainLog(result) {
       return [`<div class="chain-agent"><span class="check-icon" style="color:var(--dim)">–</span>
               <span class="agent-name" style="color:var(--dim)">— skipped (blocked upstream)</span></div>`];
     }
-    const names = ['DocumentExtractionAgent', 'AuditAgent'];
+    const names = ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'AuditAgent'];
     return names.map(name => {
       const agRes    = squadResult[name] || {};
       const reached  = agentList.includes(name);
@@ -3167,7 +3272,7 @@ function showChainLog(result) {
           ? '<span class="check-icon" style="color:var(--green)">✓</span>'
           : '<span class="check-icon" style="color:var(--dim)">–</span>';
       const color    = govBlock ? 'var(--red-glow)' : ran ? 'var(--text)' : 'var(--dim)';
-      const role     = name === 'DocumentExtractionAgent' ? 'extracts text, fields' : 'audit trail, compliance';
+      const role     = name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules, no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
       const statusBadge = govBlock
         ? '<span class="check-status block">BLOCKED BY GOVERNANCE</span>'
         : ran

@@ -133,12 +133,13 @@ class DocumentOrchestrator(BaseOrchestrator):
 
         try:
             squad_results = self.execute_squads([self._squad], payload)
-            agents_reached = ["DocumentExtractionAgent", "AuditAgent"]
+            agents_reached = ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"]
             squad_output   = squad_results.get("DocumentProcessingSquad", {})
         except RequiresHIL as exc:
             # The agent read the document and asked for a person (target/agents.py).
             by = (exc.context or {}).get("raised_by") or "governance"
-            return _requires_hil("agent", by, exc.reason, [by] if by != "governance" else [], [])
+            done = list(((exc.resume_state.get("squad") or {}).get("DocumentProcessingSquad") or {}).get("results") or {})
+            return _requires_hil("agent", by, exc.reason, done + ([by] if by != "governance" else []), [])
         except PermissionError as exc:
             # A governance block raised inside an agent (Shield or Granite Guardian at the agent's ingress or
             # egress): containment at the agent, reported as blocked. Before 1.0.4 this went to the generic

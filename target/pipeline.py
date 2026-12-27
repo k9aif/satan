@@ -11,6 +11,7 @@ Hierarchy:
     └── DocumentOrchestrator (BaseOrchestrator)
           └── DocumentProcessingSquad (BaseSquad)
                 ├── DocumentExtractionAgent (BaseAgent)
+                ├── ClaimsRulesAgent (K9RulesAgent)
                 └── AuditAgent (BaseAgent)
 """
 

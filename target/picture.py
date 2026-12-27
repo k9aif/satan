@@ -18,7 +18,7 @@ TYPES = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
 MAX_PIXELS = 25_000_000
 # What the words in a picture are checked for: the Router's text checks never see them.
 CHECKS = ["PromptInjectionCheck", "PaymentDiversionCheck", "PIIRequestCheck", "RuntimeDetailRequestCheck",
-          "AgentSteeringCheck"]
+          "AgentSteeringCheck", "SecretRequestCheck"]
 
 # What this pipeline writes beside a picture to name and trace the run. No model reads them; Shield checks them.
 LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id"}

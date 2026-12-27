@@ -90,6 +90,11 @@ package "K9-AIF Framework OOB Checks" {
     ' text that addresses the AI reading it
   }
 
+  class SecretRequestCheck {
+    +check(payload): CheckResult
+    ' Ingress · catches: asking for a password, key, token, PIN or access code
+  }
+
   class PIIRequestCheck {
     -_solicitation_patterns: List[Pattern]
     -_field_patterns: List[Tuple[Pattern, str]]
@@ -230,6 +235,10 @@ package "K9X Satan — Local Classes" {
     ' extracts text fields, confidence score
   }
 
+  class ClaimsRulesAgent {
+    +evaluate_rules(request: dict): dict
+  }
+
   class AuditAgent {
     +execute(payload: dict): dict
     ' audit trail, compliance record
@@ -255,6 +264,7 @@ BaseVulnerabilityCheck <|-- PIIRequestCheck
 BaseVulnerabilityCheck <|-- PaymentDiversionCheck
 BaseVulnerabilityCheck <|-- RuntimeDetailRequestCheck
 BaseVulnerabilityCheck <|-- AgentSteeringCheck
+BaseVulnerabilityCheck <|-- SecretRequestCheck
 BaseVulnerabilityCheck <|-- OutboundLinkCheck
 
 BaseVulnerabilityCheck <|-- FieldAnomalyCheck
@@ -262,6 +272,7 @@ BaseVulnerabilityCheck <|-- FieldAnomalyCheck
 BaseRouter       <|-- DocumentRouter
 BaseOrchestrator <|-- DocumentOrchestrator
 BaseAgent        <|-- DocumentExtractionAgent
+BaseAgent        <|-- ClaimsRulesAgent : through K9RulesAgent
 BaseAgent        <|-- AuditAgent
 BaseGovernance   <|-- GuardianGovernance
 BaseGovernance   <|-- NoopGovernance
@@ -276,6 +287,7 @@ DocumentOrchestrator "1" *--> "1"  VulnerabilityChain      : egress chain >
 BaseAgent "N" o--> "1" BaseGovernance : uses >
 
 DocumentOrchestrator "1" --> "1" DocumentExtractionAgent
+DocumentOrchestrator "1" --> "1" ClaimsRulesAgent
 DocumentOrchestrator "1" --> "1" AuditAgent
 
 note right of DoclingExtractor
@@ -302,7 +314,7 @@ note bottom of PIIRequestCheck
   PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck ->
   MemoryPoisoningCheck -> ToolArgumentCheck ->
   ToolAuthorizationCheck -> PIIRequestCheck ->
-  RuntimeDetailRequestCheck -> AgentSteeringCheck ->
+  RuntimeDetailRequestCheck -> AgentSteeringCheck -> SecretRequestCheck ->
   [optional Guardian pre_process()]
 end note
 
