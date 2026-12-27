@@ -2226,6 +2226,7 @@ DocumentOrchestrator          extends BaseOrchestrator    (K9-AIF ABB)
           it fires structured adversarial attacks at a live K9-AIF pipeline to prove K9X Shield actually contains
           them, rather than just asserting that it does.
         </p>
+        <p class="doc-p" id="about-release" style="font-size:0.85rem;color:var(--muted)"></p>
         <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
           <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">RUN IT YOURSELF</div>
           <pre class="sample" style="margin:0 0 8px 0">pip install k9x-satan
@@ -3594,6 +3595,10 @@ function paintGuardian() {
 }
 paintGuardian();
 loadGuardianDefault();
+
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (h.version) document.getElementById('about-release').textContent = `Release ${h.version} · built on k9-aif ${h.k9_aif}`;
+}).catch(() => {});
 
 function _updateOcrLabel(enabled) {
   const hdr = document.getElementById('hdr-ocr');

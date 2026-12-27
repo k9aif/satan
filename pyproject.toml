@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "k9x-satan"
-version = "1.2.0"
+dynamic = ["version"]
 description = "K9X Satan — adversarial red-team harness for K9-AIF. Fires structured attacks at a live K9-AIF pipeline and proves K9X Shield containment."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -32,6 +32,9 @@ k9x-satan = "k9x_satan.cli:main"
 # directly here). package-dir maps the package name back onto ".", and
 # packages is listed explicitly rather than relying on find() to guess the
 # self-referential layout correctly.
+[tool.setuptools.dynamic]
+version = { attr = "k9x_satan.__version__" }
+
 [tool.setuptools]
 include-package-data = true
 packages = [

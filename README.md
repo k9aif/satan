@@ -2,7 +2,10 @@
 
 Adversarial test harness for K9X Shield.
 
-## Release status (1.2.0)
+## Release status (1.3.0)
+
+1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
+page shows the release. Needs k9-aif 1.45.0.
 
 1.2.0 is the first stable release; earlier releases were labelled Beta. Stable means: the containment contract
 below and the attack catalog's format change only by addition on 1.x, archived experiment results are never

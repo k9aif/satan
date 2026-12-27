@@ -37,7 +37,9 @@ from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 
 log = logging.getLogger("k9x_satan.app")
 
-app = FastAPI(title="K9x Satan", version="1.2.0")
+from k9x_satan import __version__
+
+app = FastAPI(title="K9x Satan", version=__version__)
 
 _DIAGRAMS_DIR = os.path.join(os.path.dirname(__file__), "diagrams")
 if os.path.isdir(_DIAGRAMS_DIR):
@@ -948,7 +950,8 @@ def history():
 
 @app.get("/api/health")
 def health():
-    return {"status": "running", "corpus_size": len(CORPUS)}
+    from importlib.metadata import version
+    return {"status": "running", "corpus_size": len(CORPUS), "version": __version__, "k9_aif": version("k9-aif")}
 
 
 # ── LLM Config API ────────────────────────────────────────────────────────────
