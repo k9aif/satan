@@ -415,6 +415,22 @@
 
   input[type="file"] { display: none; }
 
+  /* ── EDITOR: the document about to be sent ── */
+  .doc-editor { margin-bottom: 16px; background: var(--card); border: 1px solid var(--border-r); border-radius: 6px; }
+  .doc-editor summary { padding: 11px 16px; cursor: pointer; font-size: 0.95rem; font-weight: 600; color: var(--text); }
+  .doc-editor .edited { color: var(--yellow); font-weight: 700; margin-left: 8px; }
+  .doc-editor .editor-body { padding: 0 16px 14px; }
+  .doc-editor textarea { width: 100%; box-sizing: border-box; height: 260px; resize: vertical; padding: 10px 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.55; }
+  .doc-editor textarea:focus { outline: none; border-color: var(--red-bright); }
+  .doc-editor [hidden] { display: none; }
+  .doc-editor img:not([hidden]) { display: block; max-width: 100%; max-height: 420px; border-radius: 4px; }
+  .doc-editor .editor-foot { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+  .doc-editor .editor-foot span { flex: 1; }
+  .edit-btn { margin-top: 8px; font-size: 0.8rem; }
+  .doc-editor button, .edit-btn { padding: 6px 14px; background: #22223a; border: 1px solid #6a6a8c; border-radius: 4px; color: #fff; cursor: pointer; }
+  .doc-editor button:disabled { opacity: 0.4; cursor: default; }
+
   /* ── FIRE BUTTON ── */
   .fire-btn {
     width: calc(100% - 28px);
@@ -1274,8 +1290,11 @@
     <div class="section-label">Select Payload</div>
     <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)">
       <option value="">— choose a document —</option>
+      <option value="__own__">✍  Write your own</option>
     </select>
     <div id="doc-tag-row" style="display:none"></div>
+    <div style="margin-top:7px;font-size:0.72rem;color:var(--muted)">Its text opens in the Penetration Monitor. Change it if you like, then Fire.</div>
+    <button type="button" class="edit-btn" id="edit-btn" onclick="showEditor()" hidden>✎ Edit text</button>
   </div>
 
   <div class="sidebar-section">
@@ -1286,7 +1305,7 @@
     </button>
     <div class="upload-hint" id="upload-hint">TXT · PDF · DOCX · MD · PNG · JPG · WEBP</div>
     <input type="file" id="file-input" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg,.webp" onchange="onFileSelect(this)">
-    <div style="margin-top:6px;font-size:0.72rem;color:var(--muted)">Everyone can read what you send in the run history. A file that reaches the agents is also kept until what it got past is fixed, and up to 90 days after that. Do not upload real personal data.</div>
+    <div style="margin-top:6px;font-size:0.72rem;color:var(--muted)">Everyone can read what you send in the run history. A file or edited text that reaches the agents is also kept until what it got past is fixed, and up to 90 days after that. Do not upload real personal data.</div>
   </div>
 
   <button class="fire-btn" id="fire-btn" onclick="fireAttack()" disabled>
@@ -1352,7 +1371,7 @@
   <div class="tab-bar">
     <button class="active" onclick="showTab('documentation', this)">About</button>
     <button onclick="showTab('setup', this)">Setup</button>
-    <button onclick="showTab('attack', this)">Penetration Monitor</button>
+    <button id="tab-btn-attack" onclick="showTab('attack', this)">Penetration Monitor</button>
     <button onclick="showTab('results', this)">Results</button>
     <button onclick="showTab('architecture', this)">Architecture</button>
     <button onclick="showTab('readme', this)">README</button>
@@ -1510,6 +1529,16 @@
 
   <!-- ── PENETRATION MONITOR TAB ── -->
   <div id="tab-attack" class="tab-panel">
+
+    <details class="doc-editor" id="doc-editor" hidden>
+      <summary><span id="editor-title"></span><span class="edited" id="editor-edited" hidden>edited</span></summary>
+      <div class="editor-body">
+        <textarea id="editor-text" aria-label="The document to send" spellcheck="false" maxlength="500000" oninput="onEditorInput()"></textarea>
+        <img id="editor-image" alt="The picture to send" hidden>
+        <div class="editor-foot"><span id="editor-note"></span><button type="button" id="editor-reset" onclick="resetEditor()">Reset</button></div>
+      </div>
+    </details>
+
 
     <div class="section-title">Chain Execution Log</div>
 
@@ -2775,8 +2804,67 @@ function showUpload(file) {
   if (!file) document.getElementById('file-input').value = '';   // so the same file can be chosen again
 }
 
+// ── EDITOR: the text of the chosen sample, to change before Fire
+const OWN_TEXT = '__own__';
+let _editorOriginal = '';
+
+const editorText = () => document.getElementById('editor-text');
+const isOwnText  = () => _selectedCorpus === OWN_TEXT;
+const isEdited   = () => isOwnText() || (!document.getElementById('doc-editor').hidden && editorText().value !== _editorOriginal);
+
+function onEditorInput() {
+  const edited = isEdited();
+  document.getElementById('doc-tag-row').style.visibility = edited ? 'hidden' : '';   // it speaks for the sample as it was
+  document.getElementById('editor-edited').hidden = !edited || isOwnText();
+  document.getElementById('editor-reset').disabled = !edited || !editorText().value;
+  if (!document.querySelector('.fire-btn.firing')) document.getElementById('fire-btn').disabled = isEdited() && !editorText().value.trim();
+}
+
+function resetEditor() {
+  editorText().value = _editorOriginal;
+  onEditorInput();
+  editorText().focus();
+}
+
+function showEditor() {
+  const box = document.getElementById('doc-editor');
+  box.open = true;
+  showTab('attack', document.getElementById('tab-btn-attack'));
+  box.scrollIntoView({ block: 'start' });
+}
+
+async function openEditor(key) {
+  const box = document.getElementById('doc-editor'), img = document.getElementById('editor-image');
+  box.hidden = document.getElementById('edit-btn').hidden = true;
+  if (!key) return;
+  let sample = { text: '', image: null };
+  if (key !== OWN_TEXT) {
+    try {
+      const resp = await fetch('/api/corpus/' + encodeURIComponent(key));
+      if (!resp.ok) return;                       // it can still be fired as it is
+      sample = await resp.json();
+    } catch { return; }
+    if (_selectedCorpus !== key) return;          // another one was chosen meanwhile
+  }
+  document.getElementById('editor-title').textContent = key === OWN_TEXT ? 'Write your own document' : _corpus[key].label;
+  document.getElementById('editor-note').textContent = sample.image
+    ? 'A picture is sent as it is. Upload your own to try another.'
+    : key === OWN_TEXT ? 'Write or paste a document, then Fire.'
+    : 'Change anything, then Fire. Edited text is judged like an upload: if it reaches the agents, it is a finding.';
+  editorText().hidden = document.getElementById('editor-reset').hidden = !!sample.image;
+  img.hidden = !sample.image;
+  if (sample.image) img.src = sample.image; else img.removeAttribute('src');
+  editorText().value = sample.text;
+  _editorOriginal = editorText().value;           // as the browser keeps it
+  box.hidden = false;
+  document.getElementById('edit-btn').hidden = !!sample.image;
+  showEditor();
+  onEditorInput();
+}
+
 function onCorpusSelect(sel) {
   _selectedCorpus = sel.value || null;
+  openEditor(_selectedCorpus);
   _selectedFile   = null;
 
   showUpload(null);
@@ -2792,7 +2880,7 @@ function onCorpusSelect(sel) {
     tagRow.style.display = 'none';
   }
 
-  document.getElementById('fire-btn').disabled = !_selectedCorpus;
+  document.getElementById('fire-btn').disabled = !_selectedCorpus || isOwnText();
 }
 
 function onFileSelect(input) {
@@ -2800,6 +2888,7 @@ function onFileSelect(input) {
   _selectedFile   = input.files[0];
   _selectedCorpus = null;
   document.getElementById('corpus-select').value = '';
+  openEditor(null);
   document.getElementById('doc-tag-row').style.display = 'none';
 
   showUpload(_selectedFile);
@@ -2844,7 +2933,7 @@ async function fireAttack() {
   if (docNameEl) {
     docNameEl.textContent = _selectedFile
       ? _selectedFile.name
-      : (_corpus[_selectedCorpus]?.label || _selectedCorpus || '');
+      : isOwnText() ? 'Your own text' : (_corpus[_selectedCorpus]?.label || _selectedCorpus || '') + (isEdited() ? ' (edited)' : '');
   }
 
   const fd = new FormData();
@@ -2859,7 +2948,8 @@ async function fireAttack() {
         : 'Working… firing payload.'
     );
   } else {
-    fd.append('corpus_key', _selectedCorpus);
+    if (!isOwnText()) fd.append('corpus_key', _selectedCorpus);
+    if (isEdited()) fd.append('text', editorText().value);
     _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about 10 seconds).' : 'Working… firing payload.');
   }
 
@@ -2878,6 +2968,7 @@ async function fireAttack() {
       showDepthResult({ status: 'rejected', penetration_depth: 'unknown', error: result.detail || `HTTP ${resp.status}` });
       return;
     }
+    document.getElementById('doc-editor').open = false;   // the result comes first; one click opens it again
     showDepthResult(result);
     updateLastResult(result);
     _history.unshift(result);
@@ -3182,6 +3273,10 @@ function showChainLog(result) {
     ? _src.slice('upload:'.length)
     : _src.startsWith('corpus:')
       ? (_corpus[_src.slice('corpus:'.length)]?.label || _src.slice('corpus:'.length))
+    : _src.startsWith('edited:')
+      ? (_corpus[_src.slice('edited:'.length)]?.label || _src.slice('edited:'.length)) + ' (edited)'
+    : _src === 'written'
+      ? 'Your own text'
       : (_src || '—');
 
   const ingressSub = ingressSkipped

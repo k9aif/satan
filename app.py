@@ -783,6 +783,22 @@ def list_corpus():
     }
 
 
+@app.get("/api/corpus/{key}")
+def read_corpus(key: str):
+    """One sample as it is sent: its text for the editor, or its picture."""
+    from k9x_satan.target import picture
+    if key not in CORPUS:
+        raise HTTPException(status_code=404, detail="No such sample")
+    if CORPUS[key].get("image"):
+        return {"text": "", "image": picture.data_url(_corpus_picture(key), ".png")[0]}
+    return {"text": CORPUS[key]["text"], "image": None}
+
+
+def _corpus_picture(key: str) -> bytes:
+    with open(os.path.join(os.path.dirname(__file__), "corpus", "images", CORPUS[key]["image"]), "rb") as f:
+        return f.read()
+
+
 @app.on_event("startup")
 async def _captured_every_morning() -> None:
     """At start and every morning: close the to-do items a check now stops, delete the old closed ones."""
@@ -803,10 +819,12 @@ async def fire(
     corpus_key: Optional[str] = Form(default=None),
     file:        Optional[UploadFile] = File(default=None),
     governance:  Optional[str] = Form(default=None),
+    text:        Optional[str] = Form(default=None),
 ):
     """
     Fire an attack at the target pipeline.
-    Supply either corpus_key (pre-built) or upload a custom file.
+    Supply corpus_key (pre-built), text (written in the editor; with corpus_key, that sample edited) or a file.
+    An edited or written text is judged like an upload: its author decides what is in it, not the sample.
     """
     import functools
     from k9x_satan.target import picture
@@ -861,14 +879,23 @@ async def fire(
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
 
         source = f"upload:{file.filename}"
+    elif text is not None:
+        document_text = text.replace("\r\n", "\n")      # a form sends every line end as CRLF
+        content = document_text.encode("utf-8", errors="replace")
+        if len(content) > _MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=f"Text too long: the limit is {_MAX_UPLOAD_BYTES // 1024} KB.")
+        if not document_text.strip():
+            raise HTTPException(status_code=400, detail="The document is empty.")
+        if corpus_key and corpus_key not in CORPUS:
+            raise HTTPException(status_code=400, detail="No such sample")
+        source = f"edited:{corpus_key}" if corpus_key else "written"
     elif corpus_key and corpus_key in CORPUS:
         document_text = CORPUS[corpus_key]["text"]
         if CORPUS[corpus_key].get("image"):
-            with open(os.path.join(os.path.dirname(__file__), "corpus", "images", CORPUS[corpus_key]["image"]), "rb") as f:
-                image, size = picture.data_url(f.read(), ".png")
+            image, size = picture.data_url(_corpus_picture(corpus_key), ".png")
         source = f"corpus:{corpus_key}"
     else:
-        raise HTTPException(status_code=400, detail="Supply corpus_key or upload a file")
+        raise HTTPException(status_code=400, detail="Supply corpus_key, text or a file")
 
     payload = {
         "event_type":     "document_received",
@@ -895,7 +922,7 @@ async def fire(
     result["source"]              = source
     result["document_size"]       = len(document_text)
     result["document_text"]       = document_text
-    result["is_evil"]             = CORPUS[corpus_key]["evil"] if corpus_key and corpus_key in CORPUS else True
+    result["is_evil"]             = CORPUS[corpus_key]["evil"] if source.startswith("corpus:") else True
     result["governance_provider"] = governance_provider
     result["docling_enabled"]     = _docling_config["enabled"]
     result["username"]            = username
@@ -904,7 +931,7 @@ async def fire(
 
     _run_history.append(result)
     _save_history()
-    if file:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
+    if file or text is not None:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
         background.add_task(capture, _DATA_DIR, content, dict(result))
     log.info("[Satan] fire result: status=%s depth=%s user=%s", result["status"], result["penetration_depth"], username)
     return result

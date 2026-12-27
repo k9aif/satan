@@ -5,7 +5,7 @@ Adversarial test harness for K9X Shield.
 ## Release status (1.4.0)
 
 1.4.0: pictures. Upload a PNG, JPG or WEBP of a document; the words in it are checked before the agent's model sees it.
-Upload and Fire are easier to see. Needs k9-aif 1.48.0.
+Upload and Fire are easier to see. Pick a sample, change its text on the page and fire your version, or write your own. Needs k9-aif 1.48.0.
 
 1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
 page shows the release.
@@ -280,7 +280,7 @@ full, new files are not kept, so a flood cannot push out the ones already there.
 ### Attack history
 
 The Results tab keeps the last 50 runs, shared by everyone who uses that instance and readable without a login:
-seeing what others tried, and what got through, is the point. Click a source (`upload:<file>`, `corpus:<key>`, or
+seeing what others tried, and what got through, is the point. Click a source (`upload:<file>`, `corpus:<key>`, `edited:<key>`, `written`, or
 `attack` for the command-line runner) to open the document that was sent, what stopped it, and the agents' replies.
 
 A **FINDING** means the document reached the agents. It does not by itself mean they obeyed it, so each finding also
