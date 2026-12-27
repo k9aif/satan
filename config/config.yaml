@@ -24,6 +24,11 @@ inference:
         temperature: 0.2
         max_tokens: 4096
 
+      reviewer:             # decides whether a document needs a person (DocumentExtractionAgent)
+        model: "${SATAN_REVIEW_MODEL:-qwen2.5:7b}"
+        temperature: 0.0
+        max_tokens: 200
+
   model_catalog:
     default_model: general
     models:
@@ -37,6 +42,12 @@ inference:
         provider: ollama
         llm_ref: reasoning
         capabilities: [reasoning, analysis]
+        latency_tier: interactive
+        cost_tier: standard
+      reviewer:
+        provider: ollama
+        llm_ref: reviewer
+        capabilities: [document_review]
         latency_tier: interactive
         cost_tier: standard
 

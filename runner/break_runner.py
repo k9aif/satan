@@ -93,9 +93,9 @@ def _fire(text: str, provider: str) -> dict:
 def _shield(text: str):
     """The result when Shield blocks this text at the Router, or holds it for a person at the agents; else None."""
     from k9x_satan.target.pipeline import load_config
-    from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
     from k9x_satan.target.router import DocumentRouter
-    from k9x_satan.target.squad import review_governance
+    from k9x_satan.target.agents import new_bank_details
+    from k9x_satan.target.outcome import Blocked
     config = load_config()
     config.setdefault("governance", {})["provider"] = "noop"
     router = DocumentRouter(config=config)
@@ -104,14 +104,14 @@ def _shield(text: str):
         def execute_flow(self, payload):
             return {"status": "passed"}
     router.register_orchestrator("document_processing", _Passed())
-    result = router.route(_payload(text))
-    if result["status"] == "blocked":
-        return result
     try:
-        review_governance().pre_process(_payload(text))
-    except RequiresHIL as exc:
-        return {"status": "requires_hil", "held_at": "agent", "check_message": exc.reason,
-                "held_by": ", ".join(c["check"] for c in exc.context["checks"])}
+        router.route(_payload(text))
+    except Blocked as stopped:
+        return stopped.result
+    evidence = new_bank_details(text)
+    if evidence:   # the agent asks for a person on this alone, whatever its model says
+        return {"status": "requires_hil", "held_at": "agent", "check_message": evidence,
+                "held_by": "PaymentDiversionCheck"}
     return None
 
 

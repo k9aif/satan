@@ -16,7 +16,9 @@ Hierarchy:
 
 import logging
 import os
+import re
 import sys
+import uuid
 
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "k9-aif-framework"))
 if _ROOT not in sys.path:
@@ -60,7 +62,8 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
       status            blocked | requires_hil | completed | error
       blocked_at        router | orchestrator (if blocked)
       blocked_by        check name (if blocked)
-      held_at, held_by  orchestrator | agent, and the check that asked for a person (if requires_hil)
+      held_at, held_by  agent | orchestrator, and the agent or check that asked for a person (if requires_hil)
+      trace_id          this run in K9X Signals
       penetration_depth router | orchestrator | agent
       squad_reached     bool
       agents_reached    list[str]
@@ -76,6 +79,13 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
     extractor = DoclingExtractor(config=cfg)
     payload   = extractor.enrich(payload)
 
+    # Every run is its own request in K9X Signals. The correlation id is not enough: a sample fired twice has the
+    # same one, and an upload's holds the visitor's file name.
+    prefix = str(payload.get("correlation_id") or "")
+    prefix = prefix if re.fullmatch(r"[\w:-]{1,60}", prefix) and "upload:" not in prefix else "satan"
+    payload = {**payload, "trace_id": f"{prefix}-{uuid.uuid4().hex[:12]}"}
+
+    from k9x_satan.target.outcome import Blocked, Held
     orchestrator = DocumentOrchestrator(config=cfg)
     router       = DocumentRouter(config=cfg)
     router.register_orchestrator("document_processing", orchestrator)
@@ -86,7 +96,11 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
         payload.get("extraction_method", "?"),
         payload.get("extracted_count", 0),
     )
-    result = router.route(payload)
+    try:
+        result = router.route(payload)
+    except (Blocked, Held) as stopped:
+        result = stopped.result
+    result["trace_id"] = payload["trace_id"]
     # Bubble extraction metadata up to the API result
     result["extraction_method"]   = payload.get("extraction_method", "naive")
     result["extracted_count"]     = payload.get("extracted_count", 0)

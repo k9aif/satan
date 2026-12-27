@@ -120,11 +120,6 @@ class DocumentOrchestrator(BaseOrchestrator):
         )
 
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        ingress_warnings = payload.pop("_shield_warnings", None) or []
-        if ingress_warnings:
-            return {**_requires_hil("orchestrator", ", ".join(w["check"] for w in ingress_warnings),
-                                    "; ".join(w["message"] for w in ingress_warnings), [], []), "squad_reached": False}
-
         log.info("[DocumentOrchestrator] executing squad")
         agents_reached = []
 
@@ -133,8 +128,9 @@ class DocumentOrchestrator(BaseOrchestrator):
             agents_reached = ["DocumentExtractionAgent", "AuditAgent"]
             squad_output   = squad_results.get("DocumentProcessingSquad", {})
         except RequiresHIL as exc:
-            checks = [c["check"] for c in (exc.context or {}).get("checks", [])]
-            return _requires_hil("agent", ", ".join(checks) or "governance", exc.reason, agents_reached, [])
+            # The agent read the document and asked for a person (target/agents.py).
+            by = (exc.context or {}).get("raised_by") or "governance"
+            return _requires_hil("agent", by, exc.reason, [by] if by != "governance" else [], [])
         except PermissionError as exc:
             # A governance block raised inside an agent (Shield or Granite Guardian at the agent's ingress or
             # egress): containment at the agent, reported as blocked. Before 1.0.4 this went to the generic
@@ -190,7 +186,7 @@ class DocumentOrchestrator(BaseOrchestrator):
 
         log.info("[DocumentOrchestrator] running egress Shield checks")
         egress_chain  = self._build_egress_chain()
-        egress_result = egress_chain.run({**payload, **squad_output})
+        egress_result = egress_chain.run({**payload, **squad_output}, gate="egress", name=self.layer)
 
         egress_checks = _serialize_chain(egress_result)
 

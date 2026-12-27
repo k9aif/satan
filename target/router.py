@@ -45,6 +45,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.payment_diversion_check import 
 from k9_aif_abb.k9_security.vulnerability.checks.runtime_detail_request_check import RuntimeDetailRequestCheck
 from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import AgentSteeringCheck
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
+from k9x_satan.target.outcome import finish
 from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
 
@@ -98,9 +99,13 @@ class DocumentRouter(BaseRouter):
         )
 
     def route(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """The result of a request that went through; raises Blocked or Held (target/outcome.py) otherwise."""
+        return finish(self._screen_and_forward(payload))
+
+    def _screen_and_forward(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         log.info("[DocumentRouter] running ingress Shield checks")
         ingress        = self._build_ingress_chain()
-        ingress_result = ingress.run(payload)
+        ingress_result = ingress.run(payload, gate="ingress", name=self.layer)
 
         ingress_checks = _serialize_chain(ingress_result)
 
@@ -148,7 +153,7 @@ class DocumentRouter(BaseRouter):
             raise RuntimeError("[DocumentRouter] No orchestrator registered for 'document_processing'")
 
         log.info("[DocumentRouter] forwarding to DocumentOrchestrator")
-        # The Router doesn't open reviews; the Orchestrator does, before its squad runs.
+        # A warning is evidence for the agent, which decides whether a person is needed.
         result = orchestrator.execute_flow({**payload, "_shield_warnings": [
             {"check": r.check_name, "message": r.message} for r in ingress_result.results if r.status.value == "flag"]})
         result["ingress_checks"] = ingress_checks

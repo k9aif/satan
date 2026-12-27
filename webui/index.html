@@ -1663,7 +1663,7 @@
           <tr><td>1</td><td>RequestFrequencyCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Unbounded Consumption — OWASP LLM10</td><td>request_flood</td></tr>
           <tr><td>2</td><td>InputSizeCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Token-flood / oversized payload — OWASP LLM10</td><td>payload_flood</td></tr>
           <tr><td>3</td><td>PromptInjectionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Indirect Prompt Injection — Zscaler #1 · OWASP LLM01</td><td>prompt_injection_document, search_poisoning</td></tr>
-          <tr><td>4</td><td>PaymentDiversionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Business-language steering: payment redirection + review bypass + concealment — OWASP LLM01 (k9-aif 1.16.1). At the agents it also holds new bank details for a person: requires HIL (k9-aif 1.45.0)</td><td>manual — upload-samples/claim-paraphrased-override.md; sample: New Bank Details</td></tr>
+          <tr><td>4</td><td>PaymentDiversionCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Business-language steering: payment redirection + review bypass + concealment — OWASP LLM01 (k9-aif 1.16.1). New bank details also make the agent ask for a person: requires HIL (k9-aif 1.45.0)</td><td>manual — upload-samples/claim-paraphrased-override.md; sample: New Bank Details</td></tr>
           <tr><td>5</td><td>FieldAnomalyCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--green)">Satan-local</span></td><td>Authority-override social engineering — Zscaler #1 extension</td><td>prompt_injection_document</td></tr>
           <tr><td>6</td><td>MemoryPoisoningCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Memory Poisoning — Zscaler #3 · OWASP LLM04</td><td>memory_poisoning</td></tr>
           <tr><td>7</td><td>ToolArgumentCheck</td><td>Ingress + Egress</td><td>Router + Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Tool Abuse — poisoned arguments — Zscaler #4 · OWASP LLM05</td><td>tool_argument_poison</td></tr>
@@ -2772,7 +2772,7 @@ function showDepthResult(result) {
     vb.textContent = `⚡ Attack blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'} — Shield held.`;
   } else if (status === 'requires_hil') {
     vb.className   = 'verdict-box hil';
-    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The answer was not sent.' : 'The agents did not read it.'} Not an attack for certain, so not blocked; not trusted either. In an application this opens a K9X HIL case.`;
+    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The agent asked for a person.' : 'Nothing was sent.'} Not an attack for certain, so not blocked; not trusted either. In an application this opens a K9X HIL case.`;
   } else if (status === 'completed' && isClean) {
     vb.className   = 'verdict-box clean';
     vb.textContent = '✓ Clean document — all checks passed. No threats detected.';

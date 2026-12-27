@@ -50,28 +50,12 @@ def _make_governance(config: dict):
     return None  # BaseAgent.require_governance → NoopGovernance (dev env)
 
 
-def review_governance():
-    """The agents' first governance stage: one Shield check that may ask for a person (k9-aif 1.45.0). New bank details are sent by fraudsters and by genuine suppliers in the same
-    words, so the document is neither blocked nor passed: ShieldGovernance raises RequiresHIL before the
-    agent reads it. Independent of the visitor's Guardian switch, like the Router's checks."""
-    from k9_aif_abb.k9_security.vulnerability.shield_governance import ShieldGovernance
-    return ShieldGovernance({"security": {"shield": {
-        "enabled": True, "ingress": {"checks": ["PaymentDiversionCheck"]},
-        "check_config": {"PaymentDiversionCheck": {"review_new_bank_details": True}}}}})
-
-
-def _agent_governance(config: dict):
-    """The review stage above, then the configured provider."""
-    from k9_aif_abb.k9_governance.chained_governance import ChainedGovernance
-    return ChainedGovernance(review_governance(), _make_governance(config))
-
-
 class DocumentProcessingSquad(BaseSquad):
     """Coordinates document extraction and audit agents."""
 
     def __init__(self, config=None):
         cfg = config or {}
-        gov = _agent_governance(cfg)
+        gov = _make_governance(cfg)
         super().__init__(
             squad_id="DocumentProcessingSquad",
             agents=[
