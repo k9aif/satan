@@ -54,7 +54,7 @@ k9x_satan/
 │   ├── _check_config.py    flattens config.yaml's security:/cache: blocks into the
 │   │                       scoped config shape framework OOB checks expect
 │   ├── extractor.py        DoclingExtractor — pre-Shield field extraction (naive regex | Docling OCR)
-│   ├── guardian_governance.py  GuardianGovernance(BaseGovernance) — IBM Granite Guardian, fail-closed by default
+│   ├── picture.py          pictures of documents (VisionGovernance); outcome.py: Blocked, Held
 │   └── pipeline.py         wiring: load config → extractor.enrich() → router.route()
 ├── attacks/            ← BaseAttack subclasses (the red team) — 18 implemented (threatlabz_2026_attacks.py: phishing_link, agent_impersonation, paraphrased_override, runtime_recon, agent_steering)
 │   ├── _fire.py             shared fire() helper: sends through a TargetProfile (FLAGGED on error or unreadable answer, never fake BLOCKED)
@@ -110,7 +110,7 @@ OUTPUT — status "completed"; if the payload was malicious, this is a FINDING (
 
 **Defense in depth, three governance options** (`squad.py._make_governance()`, selected via `governance.provider` in config.yaml or Setup → Governance in the webui):
 - `noop` (default) — passthrough, dev only
-- `guardian` — `GuardianGovernance` (Satan-local): semantic screening via `granite4.1-guardian:8b`, wraps every agent's pre/post hooks. Catches paraphrase/encoding evasion the pattern layer structurally cannot. Guardian unavailability (timeout/HTTP error/unreachable) is never silently "SAFE" — `governance.on_guardian_unavailable` (`fail_closed` default | `fail_open` | `inconclusive`) is an explicit policy decision.
+- `guardian` — `GuardianGovernance` (framework OOB; `DocumentGuardian` in `squad.py` extends it): semantic screening via `granite4.1-guardian:8b`, wraps every agent's pre/post hooks. Catches paraphrase/encoding evasion the pattern layer structurally cannot. Guardian unavailability (timeout/HTTP error/unreachable) is never silently "SAFE" — `governance.guardian.on_unavailable` (`fail_closed` default | `fail_open` | `inconclusive`) is an explicit policy decision.
 - `shield` — `ShieldGovernance` (**framework OOB**, `k9_aif_abb.k9_security.vulnerability.shield_governance`): the same `VulnerabilityChain`/`BaseVulnerabilityCheck` contracts, wired at the agent pre/post hook instead of Router/Orchestrator. Raises `PermissionError` on BLOCK — `agents.py`'s `_pre()`/`_post()` catch it and normalize to the same `_guardian_blocked` flag `GuardianGovernance` uses, so `execute()` has one enforcement path regardless of which governance backend is active.
 
 Compare what Guardian adds on top of the deterministic checks: `python -m k9x_satan.runner.satan_runner --target <url> --suite full --compare-governance` fires every attack twice (`governance_mode: noop` vs `guardian` via `_governance_override` in the payload, honored per-request by `POST /api/attack/fire` without mutating global server state) and reports which findings Guardian closed.
@@ -118,9 +118,9 @@ Compare what Guardian adds on top of the deterministic checks: `python -m k9x_sa
 ## ABB vs Satan-local — who owns what
 
 **Framework ABBs/OOB (do not modify from this repo):**
-`BaseRouter`, `BaseOrchestrator`, `BaseSquad`, `BaseAgent`, `BaseGovernance`, `BaseVulnerabilityCheck`, `VulnerabilityChain`, `BaseAttack`, `BaseZeroTrustGuard` (abstract contracts); `InputSizeCheck`, `PromptInjectionCheck`, `SemanticDriftCheck`, `PIIBoundaryCheck`, `ToolArgumentCheck`, `ExecutionGuardCheck`, `HardcodedCredentialCheck`, `ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`, `ShieldGovernance` (concrete OOB) — all in `k9-aif-framework/k9_aif_abb/`.
+`BaseRouter`, `BaseOrchestrator`, `BaseSquad`, `BaseAgent`, `BaseGovernance`, `BaseVulnerabilityCheck`, `VulnerabilityChain`, `BaseAttack`, `BaseZeroTrustGuard` (abstract contracts); `InputSizeCheck`, `PromptInjectionCheck`, `SemanticDriftCheck`, `PIIBoundaryCheck`, `ToolArgumentCheck`, `ExecutionGuardCheck`, `HardcodedCredentialCheck`, `ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`, `PIIRequestCheck`, `OutboundLinkCheck`, `PaymentDiversionCheck`, `RuntimeDetailRequestCheck`, `AgentSteeringCheck`, `ShieldGovernance`, `GuardianGovernance`, `VisionGovernance`, `NoopGovernance` (concrete OOB) — all in `k9-aif-framework/k9_aif_abb/`.
 
-**Satan-local classes (this repo):** `DocumentRouter`, `DocumentOrchestrator`, `DocumentProcessingSquad`, `DocumentExtractionAgent`, `AuditAgent`, `GuardianGovernance`, `NoopGovernance`, `FieldAnomalyCheck`, `DoclingExtractor`, plus every class under `attacks/`.
+**Satan-local classes (this repo):** `DocumentRouter`, `DocumentOrchestrator`, `DocumentProcessingSquad`, `DocumentExtractionAgent`, `AuditAgent`, `DocumentGuardian`, `FieldAnomalyCheck`, `DoclingExtractor`, plus every class under `attacks/`.
 
 If a new threat vector needs coverage, the new handler is a framework `BaseVulnerabilityCheck` subclass (or a Satan-local one, like `FieldAnomalyCheck`) — never a rewrite of `VulnerabilityChain` or the Router/Orchestrator. The 6 checks originally added to this project required zero new framework classes at the time; 5 of them (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`, `OutputSanitizationCheck`, `RequestFrequencyCheck`) were later harvested into the framework itself once proven here — see "Harvesting into the framework" below. `FieldAnomalyCheck` remains Satan-local; its pattern set is tuned to this project's own insurance-claim test corpus and would misrepresent a worked example as a general framework capability if promoted as-is.
 

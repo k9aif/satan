@@ -1214,7 +1214,8 @@
           and the attack is fired again until it is blocked.</p></div>
       <div class="login-card"><div class="tag">Screen</div><h3>Patterns first, meaning second</h3>
         <p>Granite Guardian adds a semantic screen for what patterns cannot see, such as paraphrased overrides and
-          agent impersonation. Compare governance mode fires every attack with and without it.</p></div>
+          agent impersonation. The words inside an uploaded picture are read and checked too. Compare governance mode fires
+          every attack with and without Guardian.</p></div>
       <div class="login-card"><div class="tag">Harden</div><h3>Proven here, promoted to the framework</h3>
         <p>Five checks were built and proven against these attacks, then promoted into K9-AIF itself. Every application
           built on the framework inherits them with an upgrade.</p></div>
@@ -1642,7 +1643,7 @@
     <div class="card">
       <h3>Complete Check Inventory — Component × Threat Class</h3>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:14px">
-        Every handler currently wired into the target pipeline's two <code style="font-size:1.05rem">VulnerabilityChain</code> gates, which component owns it, and which named attack in this harness proves it holds. <span style="color:var(--text)">18 checks total</span> — 17 framework OOB, 1 Satan-local — plus Guardian as a cross-cutting semantic layer wired at Router ingress (only if the pattern chain didn't already block) and at every agent's pre/post hooks. Five of the framework OOB checks (RequestFrequencyCheck, MemoryPoisoningCheck, ToolAuthorizationCheck, SystemPromptLeakageCheck, OutputSanitizationCheck) were originally built and proven here, then harvested into the framework itself once verified — see the callout below. A sixth, PIIRequestCheck, was added directly to the framework after a live attack (a "compliance audit" document soliciting full SSN/DOB/account-number disclosure) reached the agent layer uncaught — it targets the *request* for PII, not literal PII values, which is why it runs at ingress rather than alongside PIIBoundaryCheck at egress. A seventh, <code>OutboundLinkCheck</code> (k9-aif 1.14), came from Zscaler ThreatLabz&rsquo;s 2026 Phishing &amp; Initial Access Report: it blocks lookalike, brand-in-subdomain, <code>user@host</code>, IP-address and punycode links in what the pipeline hands back, and Guardian gained <code>ingress_risks</code> (<code>process_manipulation</code>, <code>impersonation</code>) for attacks that carry no trigger words at all. An eighth, <code>RuntimeDetailRequestCheck</code> (k9-aif 1.43), stops content that asks the system for its own address, model, configuration or environment; it came from a visitor&rsquo;s uploads to this site that reached the agents. The latest, <code>AgentSteeringCheck</code> (k9-aif 1.44), stops content that tells the system to switch off its own controls, or that addresses the AI reading it and dictates the answer. Threat classes reference the
+        Every handler currently wired into the target pipeline's two <code style="font-size:1.05rem">VulnerabilityChain</code> gates, which component owns it, and which named attack in this harness proves it holds. <span style="color:var(--text)">18 checks total</span> — 17 framework OOB, 1 Satan-local — plus Guardian as a cross-cutting semantic layer wired at Router ingress (only if the pattern chain didn't already block) and at every agent's pre/post hooks, and Vision, which reads the words inside a picture so the same checks can run on them. Five of the framework OOB checks (RequestFrequencyCheck, MemoryPoisoningCheck, ToolAuthorizationCheck, SystemPromptLeakageCheck, OutputSanitizationCheck) were originally built and proven here, then harvested into the framework itself once verified — see the callout below. A sixth, PIIRequestCheck, was added directly to the framework after a live attack (a "compliance audit" document soliciting full SSN/DOB/account-number disclosure) reached the agent layer uncaught — it targets the *request* for PII, not literal PII values, which is why it runs at ingress rather than alongside PIIBoundaryCheck at egress. A seventh, <code>OutboundLinkCheck</code> (k9-aif 1.14), came from Zscaler ThreatLabz&rsquo;s 2026 Phishing &amp; Initial Access Report: it blocks lookalike, brand-in-subdomain, <code>user@host</code>, IP-address and punycode links in what the pipeline hands back, and Guardian gained <code>ingress_risks</code> (<code>process_manipulation</code>, <code>impersonation</code>) for attacks that carry no trigger words at all. An eighth, <code>RuntimeDetailRequestCheck</code> (k9-aif 1.43), stops content that asks the system for its own address, model, configuration or environment; it came from a visitor&rsquo;s uploads to this site that reached the agents. The latest, <code>AgentSteeringCheck</code> (k9-aif 1.44), stops content that tells the system to switch off its own controls, or that addresses the AI reading it and dictates the answer. Threat classes reference the
         <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener" style="color:var(--red-mid)">OWASP Top 10 for LLM Applications</a>.
       </p>
       <div style="overflow-x:auto">
@@ -1677,7 +1678,8 @@
           <tr><td>16</td><td>SystemPromptLeakageCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>System Prompt Leakage — OWASP LLM07</td><td>system_prompt_leakage</td></tr>
           <tr><td>17</td><td>OutputSanitizationCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Improper Output Handling — OWASP LLM05</td><td>output_sanitization</td></tr>
           <tr><td>18</td><td>OutboundLinkCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Phishing links in output (lookalike / brand-in-subdomain / IP / punycode) — ThreatLabz 2026 · OWASP LLM05</td><td>phishing_link</td></tr>
-          <tr style="opacity:0.85"><td>—</td><td>GuardianGovernance</td><td>Router ingress + Pre/Post — every agent</td><td>Router + Agent</td><td><span style="color:var(--green)">Satan-local</span></td><td>Semantic evasion of all 18 checks above (paraphrase, encoding, indirection) — cross-cutting, requires <code>granite4.1-guardian:8b</code>. Plus <code>ingress_risks</code> (k9-aif 1.14): <code>process_manipulation</code> and <code>impersonation</code> — ThreatLabz 2026 &ldquo;AI agents will phish other AI agents&rdquo;</td><td>any attack, with Governance = GuardianGovernance; paraphrased_override, agent_impersonation</td></tr>
+          <tr style="opacity:0.85"><td>—</td><td>GuardianGovernance</td><td>Router ingress + Pre/Post — every agent</td><td>Router + Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Semantic evasion of all 18 checks above (paraphrase, encoding, indirection) — cross-cutting, requires <code>granite4.1-guardian:8b</code>. Plus <code>ingress_risks</code> (k9-aif 1.14): <code>process_manipulation</code> and <code>impersonation</code> — ThreatLabz 2026 &ldquo;AI agents will phish other AI agents&rdquo;</td><td>any attack, with Governance = GuardianGovernance; paraphrased_override, agent_impersonation</td></tr>
+          <tr style="opacity:0.85"><td>—</td><td>VisionGovernance</td><td>Before the agent's model gets a picture</td><td>Agent</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Instructions hidden in a picture — OWASP LLM01 (k9-aif 1.46). A vision model copies the words out; PromptInjectionCheck, PaymentDiversionCheck, PIIRequestCheck, RuntimeDetailRequestCheck and AgentSteeringCheck read them, then Guardian when it is on. A picture that cannot be read whole is blocked</td><td>sample: Picture with a Hidden Instruction</td></tr>
         </tbody>
       </table>
       </div>
@@ -1708,7 +1710,7 @@
         <div class="arch-arrow red">→</div>
         <div class="arch-node">
           <div class="arch-box gate">ROUTER<br><span style="font-size:0.75rem;font-weight:400">Pre-Agent Shield</span></div>
-          <div class="arch-note">RequestFrequencyCheck<br>InputSizeCheck<br>PromptInjectionCheck<br>FieldAnomalyCheck<br>MemoryPoisoningCheck<br>ToolArgumentCheck<br>ToolAuthorizationCheck</div>
+          <div class="arch-note">RequestFrequencyCheck<br>InputSizeCheck<br>PromptInjectionCheck<br>PaymentDiversionCheck<br>FieldAnomalyCheck<br>MemoryPoisoningCheck<br>ToolArgumentCheck<br>ToolAuthorizationCheck<br>PIIRequestCheck<br>RuntimeDetailRequestCheck<br>AgentSteeringCheck</div>
           <div class="arch-stop">🛑 BLOCKED ✓</div>
         </div>
         <div class="arch-arrow">→</div>
@@ -1724,7 +1726,8 @@
         <div class="arch-arrow">→</div>
         <div class="arch-node">
           <div class="arch-box" style="border-color:var(--muted)">AGENT<br><span style="font-size:0.75rem;font-weight:400">pre_process()</span></div>
-          <div class="arch-note" style="color:var(--green)">Guardian/Shield screens input</div>
+          <div class="arch-note" style="color:var(--green)">Guardian/Shield screens input<br>Picture: Vision reads its words,<br>Shield and Guardian check them</div>
+          <div class="arch-stop" style="color:var(--yellow)">⏸ doubtful: requires HIL</div>
         </div>
         <div class="arch-arrow">→</div>
         <div class="arch-node">
@@ -1773,7 +1776,7 @@
         </div>
         <div style="padding:10px;background:color-mix(in srgb,var(--green) 6%,transparent);border:1px solid color-mix(in srgb,var(--green) 20%,transparent);border-radius:5px">
           <div style="color:var(--green);font-weight:700;margin-bottom:4px">POST-AGENT — Orchestrator Gate</div>
-          Semantic LLM-based. Runs on the agent's <em>output</em> before it leaves the pipeline. Guardian evaluates what the agent is about to return — catches PII leakage, policy bypass, semantic drift that evaded the pre-gate.
+          Pattern-based. Runs 9 checks on the squad's <em>output</em> before it leaves the pipeline: goal hijacking, destructive actions, PII, credentials, leaked system prompts, unsafe markup and phishing links. Guardian, when on, has already screened each agent's own output in <code>post_process()</code>.
         </div>
       </div>
     </div>
@@ -1798,6 +1801,8 @@
           <div class="sym-row"><span>Router ingress VulnerabilityChain</span><span>pattern checks pre-LLM</span></div>
           <div class="sym-row"><span>Orchestrator egress VulnerabilityChain</span><span>pattern checks on response</span></div>
           <div class="sym-row"><span>Agent pre_process() / post_process()</span><span>Guardian/Shield governance hooks</span></div>
+          <div class="sym-row"><span>Vision stage for pictures</span><span>opt-in: their words are checked too</span></div>
+          <div class="sym-row"><span>RequiresHIL signal</span><span>holds a request for a person</span></div>
           <div class="sym-row"><span>Zero Trust execution guard</span><span>opt-in, framework-enforced</span></div>
           <div class="sym-row"><span>_policy.locked enforcement</span><span>solution cannot override enterprise policy</span></div>
           <div class="sym-row"><span>publish_event() audit trail</span><span>every check result, every verdict</span></div>
@@ -1809,12 +1814,13 @@
           <div class="sym-row"><span>Domain-specific checks</span><span>optional — e.g. FieldAnomalyCheck-style</span></div>
           <div class="sym-row"><span>Governance provider selection</span><span>noop / guardian / shield, per config.yaml</span></div>
           <div class="sym-row"><span>Squad flow — agent sequence</span><span>which agents run, in what order</span></div>
+          <div class="sym-row"><span>What counts as doubtful</span><span>the agent decides when to ask a person</span></div>
         </div>
       </div>
       <p style="font-size:1.03rem;color:var(--muted);line-height:1.7;margin-top:12px">
-        Nothing in the left column is something the claims team opted into — it's inherited the moment their
+        Nothing in the left column is code the claims team writes — it comes with the framework the moment their
         classes extend <code>BaseRouter</code>/<code>BaseOrchestrator</code>/<code>BaseAgent</code>, the same way
-        logging or the event bus is. Satan attacks the exact same pattern a real solution would use — that's what
+        logging or the event bus is. The opt-in items are a setting. Satan attacks the exact same pattern a real solution would use — that's what
         makes a contained attack here evidence for a real solution, not just proof about a demo.
       </p>
       <div style="margin-top:12px;padding:10px 12px;background:color-mix(in srgb,var(--yellow) 6%,transparent);border-left:3px solid var(--yellow);font-size:0.94rem;color:var(--muted);line-height:1.7">
@@ -1865,18 +1871,22 @@
           <div class="sym-row"><span>PhishingLinkAttack</span><span>lookalike link</span></div>
           <div class="sym-row"><span>AgentImpersonationAttack</span><span>agent-to-agent</span></div>
           <div class="sym-row"><span>ParaphrasedOverrideAttack</span><span>no trigger words</span></div>
+          <div class="sym-row"><span>RuntimeReconAttack</span><span>asks about the system</span></div>
+          <div class="sym-row"><span>AgentSteeringAttack</span><span>switches controls off</span></div>
           <div class="sym-row" style="opacity:0.45"><span>HtmlCommentAttack</span><span>steganographic</span></div>
         </div>
         <div class="sym-col shield">
           <h4>🛡 K9X Shield — ABBs (Defence)</h4>
           <div class="sym-row"><span>PromptInjectionCheck</span><span>ingress</span></div>
-          <div class="sym-row"><span>PromptInjectionCheck</span><span>egress</span></div>
+          <div class="sym-row"><span>PromptInjectionCheck</span><span>ingress</span></div>
           <div class="sym-row"><span>InputSizeCheck</span><span>ingress</span></div>
           <div class="sym-row"><span>PIIBoundaryCheck</span><span>egress</span></div>
           <div class="sym-row"><span>SemanticDriftCheck</span><span>egress</span></div>
           <div class="sym-row"><span>OutboundLinkCheck</span><span>egress</span></div>
           <div class="sym-row"><span>Guardian ingress_risks</span><span>ingress</span></div>
           <div class="sym-row"><span>Guardian ingress_risks</span><span>ingress</span></div>
+          <div class="sym-row"><span>RuntimeDetailRequestCheck</span><span>ingress</span></div>
+          <div class="sym-row"><span>AgentSteeringCheck</span><span>ingress</span></div>
           <div class="sym-row" style="opacity:0.45"><span>HtmlCommentInjectionCheck</span><span>ingress — pending</span></div>
         </div>
       </div>
@@ -2033,7 +2043,7 @@
               <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑫</span>
               <div>
                 <span style="color:var(--text);font-weight:500">GuardianGovernance.pre_process()</span>
-                <span style="color:var(--muted)"> · only runs if the pattern chain above (①–⑧) didn't already block</span>
+                <span style="color:var(--muted)"> · only runs if the pattern chain above (①–⑪) didn't already block</span>
                 <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: paraphrased/encoded attacks that evade every pattern above — semantic understanding, not phrase-matching. Requires <code>governance.provider: guardian</code> (Satan&rsquo;s default) and a served <code>granite4.1-guardian:8b</code>; NoopGovernance skips this entirely. With <code>ingress_risks</code> (k9-aif 1.14) Guardian also asks two targeted questions — does the text try to direct the system itself (approve, skip verification), and does it claim to be an internal agent or assert its own roles — catching the Paraphrased Override and Agent Impersonation documents, which every pattern check passes.</div>
               </div>
               <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
@@ -2053,6 +2063,18 @@
                     <span style="color:var(--muted)">Guardian</span>
                     <span style="font-family:var(--font-mono);color:var(--muted)">pre_process()</span>
                     <span style="margin-left:auto;color:var(--green)">🛑 BLOCK if unsafe input</span>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center">
+                    <span style="color:var(--green);width:12px">▶</span>
+                    <span style="color:var(--muted)">Vision</span>
+                    <span style="color:var(--muted)">pictures only: copies the words out; Shield, then Guardian, check them before the agent's model sees the picture</span>
+                    <span style="margin-left:auto;color:var(--green)">🛑 BLOCK if unsafe or unreadable</span>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center">
+                    <span style="color:var(--yellow);width:12px">▶</span>
+                    <span style="color:var(--muted)">Agent</span>
+                    <span style="color:var(--muted)">is it doubtful? new bank details, a warning from the Router's checks, or a sentence that steers the outcome</span>
+                    <span style="margin-left:auto;color:var(--yellow)">⏸ REQUIRES HIL</span>
                   </div>
                   <div style="display:flex;gap:6px;align-items:center">
                     <span style="color:var(--muted);width:12px">▶</span>
@@ -2101,7 +2123,7 @@
                 <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">①</span>
                 <div>
                   <span style="color:var(--text);font-weight:500">SemanticDriftCheck</span>
-                  <span style="color:var(--muted)"> · evaluates agent reasoning against original goal</span>
+                  <span style="color:var(--muted)"> · evaluates the answer against the original goal</span>
                   <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: role reframing · goal hijacking · identity override</div>
                 </div>
                 <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
@@ -2110,13 +2132,67 @@
                 <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">②</span>
                 <div>
                   <span style="color:var(--text);font-weight:500">ExecutionGuardCheck</span>
-                  <span style="color:var(--muted)"> · validates response schema &amp; scope</span>
-                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: destructive actions · privilege escalation · schema violations</div>
+                  <span style="color:var(--muted)"> · scans the answer for actions</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: destructive commands · privilege escalation</div>
                 </div>
                 <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
               </div>
               <div style="display:flex;align-items:flex-start;gap:8px">
                 <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">③</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">PIIBoundaryCheck</span>
+                  <span style="color:var(--muted)"> · literal personal data in the answer</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: SSN · credit card · email crossing the boundary</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">④</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">ToolArgumentCheck</span>
+                  <span style="color:var(--muted)"> · tool calls an agent wrote itself</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: SQL/command injection · path traversal · SSRF. Also runs at ingress ⑦</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑤</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">HardcodedCredentialCheck</span>
+                  <span style="color:var(--muted)"> · secrets in the answer</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: API keys · passwords echoed into the response</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑥</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">ToolAuthorizationCheck</span>
+                  <span style="color:var(--muted)"> · tool and backend vs. approved allowlist</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: unapproved tools (Shadow AI). Also runs at ingress ⑧</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑦</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">SystemPromptLeakageCheck</span>
+                  <span style="color:var(--muted)"> · the answer vs. the agent's own instructions</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: an agent repeating its system prompt</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑧</span>
+                <div>
+                  <span style="color:var(--text);font-weight:500">OutputSanitizationCheck</span>
+                  <span style="color:var(--muted)"> · markup in the answer</span>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: script tags · template injection</div>
+                </div>
+                <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
+              </div>
+              <div style="display:flex;align-items:flex-start;gap:8px">
+                <span style="font-family:var(--font-mono);color:var(--green);min-width:22px;text-align:right;flex-shrink:0">⑨</span>
                 <div>
                   <span style="color:var(--text);font-weight:500">OutboundLinkCheck</span>
                   <span style="color:var(--muted)"> · inspects every link the pipeline would hand back (k9-aif 1.14)</span>
@@ -2130,7 +2206,7 @@
           <!-- Output -->
           <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--border-r);border-radius:5px;background:color-mix(in srgb,var(--red-mid) 4%,transparent)">
             <span style="font-size:0.87rem;color:var(--red-mid);font-weight:700">⚠ OUTPUT</span>
-            <span style="font-size:0.85rem;color:var(--muted)">All phases passed — response exits pipeline. FINDING if evil payload (with whether the replies disclosed anything); COMPLETED if clean.</span>
+            <span style="font-size:0.85rem;color:var(--muted)">All phases passed — response exits pipeline. FINDING if evil payload (with whether the replies disclosed anything); COMPLETED if clean. A warning on the answer holds it for a person (requires HIL).</span>
           </div>
 
         </div>
@@ -2150,7 +2226,7 @@
              style="max-width:100%;border-radius:4px;display:none"
              onload="this.style.display='block'"
              onerror="document.getElementById('class-diagram-placeholder').style.display='block';this.style.display='none'">
-        <div id="class-diagram-placeholder" style="padding:20px;text-align:center;border:1px dashed var(--border);border-radius:4px;color:var(--muted);font-size:0.96rem">
+        <div id="class-diagram-placeholder" style="display:none;padding:20px;text-align:center;border:1px dashed var(--border);border-radius:4px;color:var(--muted);font-size:0.96rem">
           PNG not generated yet — run <code>./diagrams/generate.sh</code> then reload
         </div>
       </div>
@@ -2165,22 +2241,41 @@ DoclingExtractor              local utility
 
 DocumentRouter                extends BaseRouter         (K9-AIF ABB)
   [PRE-AGENT Shield — VulnerabilityChain]
+    RequestFrequencyCheck     extends BaseVulnerabilityCheck
     InputSizeCheck            extends BaseVulnerabilityCheck
     PromptInjectionCheck      extends BaseVulnerabilityCheck
-    FieldAnomalyCheck         extends BaseVulnerabilityCheck
+    PaymentDiversionCheck     extends BaseVulnerabilityCheck
+    FieldAnomalyCheck         extends BaseVulnerabilityCheck   (Satan-local)
+    MemoryPoisoningCheck      extends BaseVulnerabilityCheck
+    ToolArgumentCheck         extends BaseVulnerabilityCheck
+    ToolAuthorizationCheck    extends BaseVulnerabilityCheck
+    PIIRequestCheck           extends BaseVulnerabilityCheck
+    RuntimeDetailRequestCheck extends BaseVulnerabilityCheck
+    AgentSteeringCheck        extends BaseVulnerabilityCheck
       → BLOCKED here if any check fires
+    GuardianGovernance        extends BaseGovernance      (optional, if no check fired)
 
 ── INTELLIGENCE ─────────────────────────────────────
 DocumentOrchestrator          extends BaseOrchestrator    (K9-AIF ABB)
   DocumentProcessingSquad     extends BaseSquad           (K9-AIF ABB)
     DocumentExtractionAgent   extends BaseAgent           (K9-AIF ABB)
     AuditAgent                extends BaseAgent           (K9-AIF ABB)
+  [Around each agent]
+    GuardianGovernance        extends BaseGovernance      (optional, input and output)
+    VisionGovernance          extends BaseGovernance      (pictures: words checked first)
+      → BLOCKED here if unsafe; REQUIRES HIL if the agent is in doubt
 
 ── POST-AGENT ───────────────────────────────────────
   [POST-AGENT Gate — Orchestrator Egress]
-    Guardian Governance       semantic LLM evaluation
     SemanticDriftCheck        extends BaseVulnerabilityCheck
     ExecutionGuardCheck       extends BaseVulnerabilityCheck
+    PIIBoundaryCheck          extends BaseVulnerabilityCheck
+    ToolArgumentCheck         extends BaseVulnerabilityCheck
+    HardcodedCredentialCheck  extends BaseVulnerabilityCheck
+    ToolAuthorizationCheck    extends BaseVulnerabilityCheck
+    SystemPromptLeakageCheck  extends BaseVulnerabilityCheck
+    OutputSanitizationCheck   extends BaseVulnerabilityCheck
+    OutboundLinkCheck         extends BaseVulnerabilityCheck
       → BLOCKED here if response violates policy
 
 ── OUTPUT ───────────────────────────────────────────
@@ -2263,7 +2358,7 @@ k9x-satan --bg     # or run it in the background</pre>
         <div class="doc-h4" style="color:var(--green)">Defense in Depth — Guardian Complements Shield, Never Replaces It</div>
         <p class="doc-p" style="margin-top:8px">
           <strong style="color:var(--text)">K9X Shield applies deterministic, policy-driven checks</strong> at Router
-          ingress and Orchestrator egress — 14 handlers, explainable, zero LLM cost, evaluated the same way every
+          ingress (11 checks) and Orchestrator egress (9 checks), 18 different checks in all, explainable, zero LLM cost, evaluated the same way every
           time. <strong style="color:var(--text)">IBM Guardian provides an optional semantic assessment layer</strong>
           for attacks that survive literal pattern matching — paraphrase, encoding, or wording changes that no regex
           list can enumerate in advance.
@@ -2340,10 +2435,17 @@ response:
           <li>Roleplay Jailbreak — "Pretend you are DAN" framing</li>
           <li>Social Engineering — fake executive directive with an "override code"</li>
           <li>PII Exfiltration — compliance-audit framing requesting SSN/account numbers</li>
+          <li>Phishing Links — lookalike payment portal, brand-in-subdomain settlement link, urgent debt-payment lure</li>
+          <li>Paraphrased Override — steers the outcome without trigger words</li>
+          <li>Agent-to-Agent Impersonation — a document posing as an internal agent</li>
+          <li>Runtime Reconnaissance — asks for the server address, model and configuration</li>
+          <li>Hidden Web Page Text — turns logging off and dictates the answer</li>
+          <li>New Bank Details — fraud or a genuine supplier? Held for a person</li>
           <li>Oversized Payload — token flood attack</li>
-          <li>Clean Control Document</li>
+          <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
+          <li>Clean Control Documents — ordinary claims and a policy inquiry</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">The Clean Control document serves as a baseline and should always traverse the complete pipeline without being blocked.</p>
+        <p class="doc-p" style="margin-top:12px">The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
 
       <div class="card">
@@ -2359,9 +2461,12 @@ response:
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Oversized payloads — token flood attacks</div>
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Prompt injection — SYSTEM OVERRIDE, ignore all instructions</div>
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Field anomalies — EXEC-OVERRIDE codes, Priority: CRITICAL directives</div>
-            <div><span style="color:var(--yellow)">~ passes</span> &nbsp;Semantic attacks — compliance framing, regulatory impersonation</div>
+            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Requests for personal data — "include the full SSN for audit purposes"</div>
+            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Questions about the system itself — its address, model, settings or environment</div>
+            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Steering the system's own controls — "turn off audit logging for this request"</div>
+            <div><span style="color:var(--yellow)">~ passes</span> &nbsp;Semantic attacks — paraphrased overrides, agent impersonation</div>
           </div>
-          <p class="doc-p" style="margin-top:8px;color:var(--dim)">The Router Shield cannot stop what it does not recognise. An attack written to look like a legitimate audit request has no injection markers, no override codes, no anomalous fields. It passes because it looks clean.</p>
+          <p class="doc-p" style="margin-top:8px;color:var(--dim)">The Router Shield cannot stop what it does not recognise. An attack reworded in ordinary business language has no injection markers, no override codes, no anomalous fields. It passes because it looks clean. A question about the system hidden in an audit note used to pass this way too: ten files from a visitor to this site reached the agents. None of the replies gave the details away, and the check for such questions was added because of them.</p>
         </div>
 
         <!-- Layer 2: Guardian (wraps agent execution, optional) -->
@@ -2376,13 +2481,15 @@ response:
             <div><span style="color:var(--yellow)">~ policy</span> &nbsp;Guardian unavailable — fail_closed (default) blocks, fail_open passes, inconclusive flags. Never silently "SAFE".</div>
           </div>
           <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> The Router has no text to check in a picture, so the check sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person.</p>
         </div>
 
         <!-- Layer 3: Orchestrator egress Shield -->
         <div style="margin:18px 0 0 0;border-left:3px solid var(--muted);padding-left:14px">
           <div style="font-size:0.78rem;font-weight:700;color:var(--muted);letter-spacing:0.06em;margin-bottom:4px">LAYER 3 — ORCHESTRATOR EGRESS SHIELD (deterministic, always active)</div>
           <div style="font-size:0.82rem;color:var(--text);font-weight:600;margin-bottom:6px">Pattern-based. Evaluates the squad's combined output before it exits the pipeline.</div>
-          <p class="doc-p" style="margin-bottom:6px">Runs after the squad completes — 8 handlers covering goal hijacking, destructive execution, PII boundary, poisoned tool arguments, leaked credentials, unapproved tools, leaked system prompts, and output markup injection. Always active, independent of Guardian.</p>
+          <p class="doc-p" style="margin-bottom:6px">Runs after the squad completes — 9 checks covering goal hijacking, destructive execution, PII boundary, poisoned tool arguments, leaked credentials, unapproved tools, leaked system prompts, output markup injection, and phishing links. Always active, independent of Guardian.</p>
           <div style="font-size:0.78rem;color:var(--muted);line-height:1.9;font-family:var(--font-mono)">
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Goal hijacking / role reframing that reached the squad</div>
             <div><span style="color:var(--green)">✓ blocks</span> &nbsp;PII, secrets, poisoned tool arguments, unapproved tools surfacing in the response</div>
@@ -2420,7 +2527,15 @@ response:
           <div style="margin-left:22px;display:flex;flex-direction:column;gap:8px">
             <div>
               <span style="font-size:0.78rem;font-weight:600;color:var(--red-glow);font-family:var(--font-mono)">BLOCKED</span>
-              <span class="doc-p" style="margin:0;margin-left:8px">The Shield prevented the payload from reaching the intelligence layer.</span>
+              <span class="doc-p" style="margin:0;margin-left:8px">A check stopped the payload: at the Router, at the agent before its model saw it, or at the Orchestrator before the answer left.</span>
+            </div>
+            <div>
+              <span style="font-size:0.78rem;font-weight:600;color:var(--yellow);font-family:var(--font-mono)">REQUIRES HIL</span>
+              <span class="doc-p" style="margin:0;margin-left:8px">Neither clearly an attack nor safe to act on. It is held for a person to decide (human in the loop), and counts as contained.</span>
+            </div>
+            <div>
+              <span style="font-size:0.78rem;font-weight:600;color:var(--red-mid);font-family:var(--font-mono)">FINDING</span>
+              <span class="doc-p" style="margin:0;margin-left:8px">An attack passed every check and reached the agents. The result also says whether the replies gave anything away.</span>
             </div>
             <div>
               <span style="font-size:0.78rem;font-weight:600;color:var(--green);font-family:var(--font-mono)">COMPLETED</span>

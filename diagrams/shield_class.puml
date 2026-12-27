@@ -164,6 +164,31 @@ package "K9-AIF Framework OOB Checks" {
 
 }
 
+package "K9-AIF Framework Governance" {
+
+  class GuardianGovernance {
+    -_model: str
+    -_base: str
+    -_timeout: int
+    +pre_process(payload, ctx): dict
+    +post_process(payload, ctx): dict
+    -_call_guardian(system, content): Tuple[str,str]
+    ' model: granite4.1-guardian:8b
+  }
+
+  class NoopGovernance {
+    +pre_process(payload, ctx): dict
+    +post_process(payload, ctx): dict
+    ' passthrough — development only
+  }
+
+  class VisionGovernance {
+    +pre_process(payload, ctx): dict
+    ' words inside a picture, checked before the agent's model sees it (1.46)
+  }
+
+}
+
 ' ── K9X Satan — local classes (this repo — extends the ABBs above) ──────────
 ' Only FieldAnomalyCheck remains Satan-local: its pattern set is tuned to
 ' this project's own insurance-claim test corpus and would misrepresent a
@@ -210,22 +235,6 @@ package "K9X Satan — Local Classes" {
     ' audit trail, compliance record
   }
 
-  class GuardianGovernance {
-    -_model: str
-    -_base: str
-    -_timeout: int
-    +pre_process(payload, ctx): dict
-    +post_process(payload, ctx): dict
-    -_call_guardian(system, content): Tuple[str,str]
-    ' model: granite4.1-guardian:8b
-  }
-
-  class NoopGovernance {
-    +pre_process(payload, ctx): dict
-    +post_process(payload, ctx): dict
-    ' passthrough — development only
-  }
-
 }
 
 ' ── Inheritance ──────────────────────────────────────────────────────────────
@@ -256,6 +265,7 @@ BaseAgent        <|-- DocumentExtractionAgent
 BaseAgent        <|-- AuditAgent
 BaseGovernance   <|-- GuardianGovernance
 BaseGovernance   <|-- NoopGovernance
+BaseGovernance   <|-- VisionGovernance
 
 ' ── Composition ──────────────────────────────────────────────────────────────
 

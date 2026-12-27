@@ -47,11 +47,11 @@ package "K9-AIF Framework ABBs" {
 }
 
 ' ── Grouped check boxes — one box per origin, one arrow each ────────────────
-' Same detail as shield_class.puml, collapsed so 14 individual inheritance
+' Same detail as shield_class.puml, collapsed so 18 individual inheritance
 ' arrows don't spread the diagram wide. See shield_class.puml for the
 ' un-grouped version with each check as its own class.
 
-class "K9-AIF Framework OOB Checks (14)" as FrameworkChecks {
+class "K9-AIF Framework OOB Checks (17)" as FrameworkChecks {
   InputSizeCheck
   --
   Ingress · token-flood / oversized payload
@@ -136,6 +136,31 @@ class "K9X Satan — Local Checks (1)" as SatanChecks {
   insurance-claim test corpus)
 }
 
+package "K9-AIF Framework Governance" {
+
+  class GuardianGovernance {
+    -_model: str
+    -_base: str
+    -_timeout: int
+    +pre_process(payload, ctx): dict
+    +post_process(payload, ctx): dict
+    ' model: granite4.1-guardian:8b
+    ' ingress_risks: process_manipulation, impersonation (1.14)
+  }
+
+  class NoopGovernance {
+    +pre_process(payload, ctx): dict
+    +post_process(payload, ctx): dict
+    ' passthrough — development only
+  }
+
+  class VisionGovernance {
+    +pre_process(payload, ctx): dict
+    ' words inside a picture, checked before the agent's model sees it (1.46)
+  }
+
+}
+
 ' ── K9X Satan — local classes (this repo — extends the ABBs above) ──────────
 
 package "K9X Satan — Local Classes" {
@@ -166,25 +191,9 @@ package "K9X Satan — Local Classes" {
     +execute(payload: dict): dict
   }
 
-  class GuardianGovernance {
-    -_model: str
-    -_base: str
-    -_timeout: int
-    +pre_process(payload, ctx): dict
-    +post_process(payload, ctx): dict
-    ' model: granite4.1-guardian:8b
-    ' ingress_risks: process_manipulation, impersonation (1.14)
-  }
-
-  class NoopGovernance {
-    +pre_process(payload, ctx): dict
-    +post_process(payload, ctx): dict
-    ' passthrough — development only
-  }
-
 }
 
-' ── Inheritance — one arrow per group instead of 14 individual ones ─────────
+' ── Inheritance — one arrow per group instead of 18 individual ones ─────────
 
 BaseVulnerabilityCheck <|-- FrameworkChecks
 BaseVulnerabilityCheck <|-- SatanChecks
@@ -195,6 +204,7 @@ BaseAgent        <|-- DocumentExtractionAgent
 BaseAgent        <|-- AuditAgent
 BaseGovernance   <|-- GuardianGovernance
 BaseGovernance   <|-- NoopGovernance
+BaseGovernance   <|-- VisionGovernance
 
 ' ── Composition ──────────────────────────────────────────────────────────────
 

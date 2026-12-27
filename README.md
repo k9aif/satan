@@ -35,8 +35,8 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
 
 ## Defense in Depth — Two Independent Layers
 
-**K9X Shield** applies deterministic, policy-driven checks — 14 handlers total
-(13 framework OOB, 1 Satan-local), wired into the Router's ingress
+**K9X Shield** applies deterministic, policy-driven checks — 18 checks total
+(17 framework OOB, 1 Satan-local), wired into the Router's ingress
 `VulnerabilityChain` and the Orchestrator's egress `VulnerabilityChain`.
 Explainable, zero LLM cost, evaluated identically every run. Evadable by
 paraphrase, encoding, or wording changes no regex list can enumerate in
@@ -86,7 +86,7 @@ Try the "New Bank Details" sample.
 
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
 silently treated as "SAFE" — it produces an explicit `UNAVAILABLE` verdict, and
-`governance.on_guardian_unavailable` in `config/config.yaml` decides the policy:
+`governance.guardian.on_unavailable` in `config/config.yaml` decides the policy:
 `fail_closed` (default — blocks/redacts), `fail_open` (documented risk), or
 `inconclusive` (flags without blocking).
 
@@ -130,7 +130,8 @@ previously-contained attack pass) is flagged as a bug, not a result.
 | 16 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
 | 17 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
 | 18 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
-| — | `GuardianGovernance` | Router ingress + Agent pre/post | Satan-local | Semantic evasion of all 18 above (cross-cutting, optional) |
+| — | `GuardianGovernance` | Router ingress + Agent pre/post | Framework OOB | Semantic evasion of all 18 above (cross-cutting, optional) |
+| — | `VisionGovernance` | Agent, before its model gets a picture | Framework OOB | Instructions hidden in a picture: the words are read, then checked — OWASP LLM01 (optional) |
 
 `ToolArgumentCheck`/`ToolAuthorizationCheck` are deliberately wired at **both** gates. Ingress catches caller-supplied `tool_name`/`tool_arguments`/`*_backend` fields present in the payload before Squad/Agent ever runs — closing the "detected too late" gap from the pre-2026-07 egress-only layout. Egress stays wired too because a real agent can generate a *fresh* tool call mid-execution from LLM output, which doesn't exist yet at ingress — only egress (seeing `{**payload, **squad_output}`) has a chance at catching that case. Same defense-in-depth principle as Guardian (additive, never a replacement). Satan's own agents don't generate tool calls, so the egress copy is a dormant safety net in this harness — present for what a real deployment's agent would do.
 
@@ -148,7 +149,7 @@ k9x_satan/
 │   ├── orchestrator.py        DocumentOrchestrator — egress Shield (9 checks; 2 duplicated from ingress)
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
-│   ├── guardian_governance.py  IBM Granite Guardian semantic layer
+│   ├── picture.py              Pictures of documents: their words are checked first
 │   ├── field_anomaly_check.py  The one remaining Satan-local BaseVulnerabilityCheck
 │   │                           (too domain-specific to promote — see Complete Check
 │   │                            Inventory above). The other 5 that used to live here
