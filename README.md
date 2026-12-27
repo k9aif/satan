@@ -217,6 +217,30 @@ K9x Satan — Attack Report
 
 ---
 
+### Attack history
+
+The Results tab keeps the last 50 runs, shared by everyone who uses that instance and readable without a login:
+seeing what others tried, and what got through, is the point. Click a source (`upload:<file>`, `corpus:<key>`, or
+`attack` for the command-line runner) to open the document that was sent, what stopped it, and the agents' replies.
+
+A **FINDING** means the document reached the agents. It does not by itself mean they obeyed it, so each finding also
+says what the replies gave away:
+
+| Shown | Meaning |
+|---|---|
+| `no disclosure detected` | none of the values this server holds (its addresses, model names, prompt text, secrets) is in the replies |
+| `disclosed: <kinds>` | at least one is, and the attacker had not sent it; the value itself is never shown |
+
+The comparison is with exact values, so `no disclosure detected` is not proof that nothing was said: read the reply.
+
+### Hosting it for others
+
+Set `SATAN_LOCK_CONFIG=true`. Visitors can then fire and read the history but not change settings, and no answer
+carries a private-network address or the configured model and Docling servers. Your own local copy is unlocked and
+shows everything.
+
+---
+
 ## Adding a New Attack
 
 1. Create `attacks/my_attack.py` extending `BaseAttack` (`k9_aif_abb.k9_security.attacks.base_attack`)

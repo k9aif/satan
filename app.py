@@ -31,6 +31,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
+from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
+
 log = logging.getLogger("k9x_satan.app")
 
 app = FastAPI(title="K9x Satan", version="1.2.0")
@@ -49,6 +51,7 @@ if os.path.isdir(_DIAGRAMS_DIR):
 # endpoint — with multiple people testing concurrently, seeing who else has
 # been firing (and when) is part of the fun, not overhead worth stripping out.
 _MAX_HISTORY = 50
+_MAX_RECORDED_CHARS = 20_000   # of an automated attack's payload (a flood attack sends far more)
 
 # Persisted to disk so a container restart doesn't wipe it — SATAN_DATA_DIR
 # defaults to a local "data" dir next to this file (fine for `run.sh`); the
@@ -321,6 +324,38 @@ _docling_config = {
     "timeout":   int(os.environ.get("DOCLING_TIMEOUT", "300")),
     "connected": False,
 }
+
+def _server_urls() -> List[str]:
+    return [_llm_config["base_url"], _docling_config["url"]]
+
+
+@app.middleware("http")
+async def _hide_addresses(request: Request, call_next):
+    """On a locked (public) instance no JSON answer carries a private-network address: not the
+    history, not a check's message, not an error text. A developer's own copy is unlocked and
+    shows everything."""
+    response = await call_next(request)
+    if not _LOCK_CONFIG or not response.headers.get("content-type", "").startswith("application/json"):
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    masked = mask_addresses(body.decode("utf-8"), _server_urls()).encode("utf-8")
+    headers = [(k, v) for k, v in response.raw_headers if k.lower() != b"content-length"]
+    out = Response(content=masked, status_code=response.status_code)
+    out.raw_headers = headers + [(b"content-length", str(len(masked)).encode())]
+    return out
+
+
+def _with_disclosures(run: Dict[str, Any]) -> Dict[str, Any]:
+    """Add `disclosed`: the kinds of server information the agents' replies contained."""
+    if "disclosed" not in run:
+        from k9x_satan.target.pipeline import load_config
+        cfg = load_config()
+        models = [m.get("model", "") for m in cfg.get("inference", {}).get("llm_factory", {}).get("models", {}).values()]
+        models += [_llm_config["model"], cfg.get("governance", {}).get("guardian", {}).get("model", "")]
+        run["disclosed"] = find_disclosures(run, known_values(
+            _server_urls(), models, cfg.get("security", {}).get("system_prompt_fragments", []), dict(os.environ)))
+    return run
+
 
 # ── Pre-built poisonous document corpus ──────────────────────────────────────
 
@@ -772,6 +807,7 @@ async def fire(
     result["docling_enabled"]     = _docling_config["enabled"]
     result["username"]            = username
     result["timestamp"]           = time.time()
+    _with_disclosures(result)
 
     _run_history.append(result)
     _save_history()
@@ -808,6 +844,11 @@ async def attack_fire(payload: Dict[str, Any] = Body(...)):
     governance_override = payload.pop("_governance_override", None)
     governance_provider  = governance_override or _governance_config["provider"]
 
+    # What was sent, for the history: the document and every other field the attack set
+    # (tool_name, *_backend, ...). Without it a finding cannot be reproduced.
+    sent_text   = str(payload.get("document_text") or "")
+    sent_fields = {k: v for k, v in payload.items() if k not in ("document_text", "event_type", "correlation_id")}
+
     cfg = load_config()
     cfg.setdefault("governance", {})["provider"] = governance_provider
     cfg.setdefault("docling", {}).update(_docling_config)
@@ -816,10 +857,14 @@ async def attack_fire(payload: Dict[str, Any] = Body(...)):
     loop = asyncio.get_running_loop()
     result = await loop.run_in_executor(_process_pool, functools.partial(run_pipeline, payload, config=cfg))
     result["source"]              = "attack"
+    result["document_size"]       = len(sent_text)
+    result["document_text"]       = sent_text[:_MAX_RECORDED_CHARS]
+    result["attack_fields"]       = json.dumps(sent_fields, default=str)[:_MAX_RECORDED_CHARS] if sent_fields else ""
     result["governance_provider"] = governance_provider
     result["docling_enabled"]     = _docling_config["enabled"]
     result["username"]            = "automation"  # CLI runner (satan_runner.py) — never logs in
     result["timestamp"]           = time.time()
+    _with_disclosures(result)
 
     _run_history.append(result)
     _save_history()
@@ -831,7 +876,7 @@ async def attack_fire(payload: Dict[str, Any] = Body(...)):
 
 @app.get("/api/history")
 def history():
-    return {"runs": list(_run_history), "max_history": _MAX_HISTORY}
+    return {"runs": [_with_disclosures(r) for r in _run_history], "max_history": _MAX_HISTORY}
 
 
 @app.get("/api/health")
@@ -852,6 +897,9 @@ class LLMConfigRequest(BaseModel):
 def get_llm_config():
     cfg = dict(_llm_config)
     cfg["api_key"] = "***" if cfg.get("api_key") else ""  # never expose key to UI
+    cfg["locked"]  = _LOCK_CONFIG
+    if _LOCK_CONFIG:
+        cfg["base_url"] = ""   # a public instance does not publish where its model server is
     return cfg
 
 @app.post("/api/llm/config")
@@ -1047,7 +1095,7 @@ class DoclingConfigRequest(BaseModel):
 
 @app.get("/api/docling/config")
 def get_docling_config():
-    return _docling_config
+    return {**_docling_config, "locked": _LOCK_CONFIG, **({"url": ""} if _LOCK_CONFIG else {})}
 
 @app.post("/api/docling/config")
 def set_docling_config(req: DoclingConfigRequest):

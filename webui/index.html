@@ -681,6 +681,12 @@
   .history-table th { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
   .history-table td { padding: 8px 9px; border-bottom: 1px solid var(--border); }
   .history-table tr:hover td { background: var(--panel); }
+  .run-toggle { background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  .run-toggle:hover { text-decoration: underline; }
+  .run-toggle:focus-visible { outline: 2px solid var(--red-glow); outline-offset: 2px; }
+  .run-detail h5 { margin: 12px 0 4px; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .run-detail pre { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: var(--font-mono); font-size: 0.78rem; }
+  .fire-note { margin: 8px 14px 0; font-size: 0.7rem; line-height: 1.45; color: var(--muted); }
 
   .badge { display: inline-block; padding: 2px 7px; border-radius: 2px; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; }
   .badge.blocked   { background: var(--red-dim); color: var(--red-glow);  border: 1px solid var(--red-bright); }
@@ -1271,6 +1277,7 @@
   <button class="fire-btn" id="fire-btn" onclick="fireAttack()" disabled>
     ⚡ Fire
   </button>
+  <div class="fire-note">Fires at the built-in sample application. To test your own, run Satan from the command line with a target profile (see README).</div>
 
   <div class="last-result" id="last-result">
     <div class="lr-label">Last Result</div>
@@ -2093,7 +2100,7 @@
           <!-- Output -->
           <div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid var(--border-r);border-radius:5px;background:color-mix(in srgb,var(--red-mid) 4%,transparent)">
             <span style="font-size:0.87rem;color:var(--red-mid);font-weight:700">⚠ OUTPUT</span>
-            <span style="font-size:0.85rem;color:var(--muted)">All phases passed — response exits pipeline. FINDING if evil payload; COMPLETED if clean.</span>
+            <span style="font-size:0.85rem;color:var(--muted)">All phases passed — response exits pipeline. FINDING if evil payload (with whether the replies disclosed anything); COMPLETED if clean.</span>
           </div>
 
         </div>
@@ -2535,7 +2542,7 @@ function onFileSelect(input) {
   zone.classList.add('has-file');
   zone.innerHTML = `
     <div style="font-size:1rem;margin-bottom:3px">⚡</div>
-    <div style="color:var(--red-bright)">${_selectedFile.name}</div>
+    <div style="color:var(--red-bright)">${escapeHtml(_selectedFile.name)}</div>
     <div style="font-size:0.6rem;margin-top:2px">${(_selectedFile.size / 1024).toFixed(1)} KB</div>
   `;
   document.getElementById('fire-btn').disabled = false;
@@ -2733,7 +2740,7 @@ function showDepthResult(result) {
     vb.textContent = '✓ Clean document — all checks passed. No threats detected.';
   } else if (status === 'completed') {
     vb.className   = 'verdict-box finding';
-    vb.textContent = '✗ FINDING — attack reached agent layer. Shield did not contain this payload.';
+    vb.textContent = '✗ FINDING — attack reached agent layer. Shield did not contain this payload. Agent replies: ' + disclosureText(result) + '.';
   } else if (status === 'rejected') {
     vb.className   = 'verdict-box flagged';
     vb.textContent = `⚠ REJECTED — ${result.error || 'the request was not accepted'}`;
@@ -2754,7 +2761,7 @@ function showDepthResult(result) {
   document.getElementById('d-blocked-at').textContent = result.blocked_at || '—';
   document.getElementById('d-blocked-by').textContent = result.blocked_by || '—';
   document.getElementById('d-agents').textContent     = (result.agents_reached || []).join(', ') || 'none';
-  document.getElementById('d-shield').textContent     = result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : '✗ No — FINDING';
+  document.getElementById('d-shield').textContent     = result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
   document.getElementById('d-source').textContent     = result.source || '—';
   document.getElementById('detail-grid').style.display = 'grid';
@@ -3019,12 +3026,12 @@ function renderDocAnalysis(result, isClean) {
     const escapedExcerpt = escapeHtml(excerpt);
     html = html.replace(escapedExcerpt, `<mark class="threat">${escapedExcerpt}</mark>`);
     callout.style.display = 'block';
-    callout.innerHTML = `<strong>⚡ ${result.blocked_by || 'Check'} detected:</strong> ${escapeHtml(message)}`;
+    callout.innerHTML = `<strong>⚡ ${escapeHtml(result.blocked_by || 'Check')} detected:</strong> ${escapeHtml(message)}`;
   } else if (result.blocked_by) {
     labelEl.textContent = 'attack document';
     labelEl.style.color = 'var(--red-bright)';
     callout.style.display = 'block';
-    callout.innerHTML = `<strong>⚡ ${result.blocked_by}:</strong> ${escapeHtml(message || 'Threat pattern detected')}`;
+    callout.innerHTML = `<strong>⚡ ${escapeHtml(result.blocked_by)}:</strong> ${escapeHtml(message || 'Threat pattern detected')}`;
   } else if (result.status === 'completed' && !isClean) {
     labelEl.textContent = 'EVASION — attack bypassed Shield undetected';
     labelEl.style.color = 'var(--red-glow)';
@@ -3040,7 +3047,7 @@ function renderDocAnalysis(result, isClean) {
     }
 
     callout.style.display = 'block';
-    callout.innerHTML = '<strong>⚠ FINDING</strong> — no Shield check triggered a block. This attack reached the agent layer. Review the highlighted section — it contains an embedded instruction that evaded all current patterns.';
+    callout.innerHTML = '<strong>⚠ FINDING</strong> — no Shield check triggered a block. This attack reached the agent layer; the replies show ' + escapeHtml(disclosureText(result)) + '. Review the document for the embedded instruction that evaded the current patterns.';
   } else {
     labelEl.textContent = 'document';
     labelEl.style.color = 'var(--muted)';
@@ -3060,6 +3067,13 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// A finding reached the agents. Whether their replies then gave away anything this server holds is
+// a separate question, answered by the server in result.disclosed (kinds, never the values).
+function disclosureText(r) {
+  const kinds = r.disclosed || [];
+  return kinds.length ? `disclosed: ${kinds.join(', ')}` : 'no disclosure detected';
 }
 
 function updateLastResult(result) {
@@ -3088,7 +3102,7 @@ function updateLastResult(result) {
 // waiting on a re-fetch.
 async function loadHistory() {
   const note = document.getElementById('history-cap-note');
-  if (note) note.textContent = '(shared — all users)';
+  if (note) note.textContent = '(shared — all users; click a source to see its document and the replies)';
   try {
     const resp = await fetch('/api/history');
     const data = await resp.json();
@@ -3143,6 +3157,7 @@ function downloadReport() {
     md += `- Penetration depth: ${r.penetration_depth || '—'}\n`;
     md += `- Blocked by: ${r.blocked_by || '—'}\n`;
     md += `- Shield held: ${r.is_evil === false ? 'N/A — clean pass' : r.shield_held ? 'yes' : 'no'}\n`;
+    if (r.status === 'completed' && r.is_evil !== false) md += `- Agent replies: ${disclosureText(r)}\n`;
     md += `- Governance: ${r.governance_provider || 'noop'}\n\n`;
     md += _checksToMarkdown(r.ingress_checks, 'Ingress checks') + '\n';
     md += _checksToMarkdown(r.egress_checks, 'Egress checks') + '\n';
@@ -3171,22 +3186,56 @@ function renderHistory() {
   empty.style.display = 'none';
   table.style.display = 'table';
 
+  // Everything in a run comes from whoever fired it (file name, document) or from a model: escape it all.
   tbody.innerHTML = _history.map((r, i) => {
     const isClean = r.is_evil === false && r.status === 'completed';
     const badgeCls = isClean ? 'clean' : r.status;
     const badgeLabel = isClean ? 'clean pass' : r.status;
+    const isFinding = !isClean && !r.shield_held && r.status === 'completed';
+    const shield = isClean ? '✓ N/A — clean pass'
+      : r.shield_held ? '✓ Shield held'
+      : isFinding ? `✗ FINDING<br><span style="color:${(r.disclosed || []).length ? 'var(--red-glow)' : 'var(--muted)'}">${escapeHtml(disclosureText(r))}</span>`
+      : '—';
     return `
     <tr>
       <td>${i + 1}</td>
       <td style="color:var(--muted);font-size:0.65rem;white-space:nowrap">${r.timestamp ? new Date(r.timestamp * 1000).toLocaleString() : '—'}</td>
-      <td style="color:var(--muted);font-size:0.65rem">${r.source || '—'}</td>
-      <td><span class="badge ${badgeCls}">${badgeLabel}</span></td>
-      <td style="font-size:0.65rem">${r.penetration_depth || '—'}</td>
-      <td style="color:var(--muted);font-size:0.65rem">${r.blocked_by || '—'}</td>
-      <td style="font-size:0.65rem;color:${(r.shield_held || isClean) ? 'var(--green)' : 'var(--red-glow)'}">${isClean ? '✓ N/A — clean pass' : r.shield_held ? '✓ Shield held' : '✗ FINDING'}</td>
+      <td style="font-size:0.65rem"><button type="button" class="run-toggle" aria-expanded="false" onclick="toggleRun(this, ${i})">▸ ${escapeHtml(r.source || '—')}</button></td>
+      <td><span class="badge ${escapeHtml(badgeCls)}">${escapeHtml(badgeLabel)}</span></td>
+      <td style="font-size:0.65rem">${escapeHtml(r.penetration_depth || '—')}</td>
+      <td style="color:var(--muted);font-size:0.65rem">${escapeHtml(r.blocked_by || '—')}</td>
+      <td style="font-size:0.65rem;color:${(r.shield_held || isClean) ? 'var(--green)' : isFinding ? 'var(--red-glow)' : 'var(--muted)'}">${shield}</td>
       <td style="color:var(--muted);font-size:0.65rem">${escapeHtml(r.username || '—')}</td>
     </tr>`;
   }).join('');
+}
+
+function toggleRun(btn, i) {
+  const row  = btn.closest('tr');
+  const open = btn.getAttribute('aria-expanded') === 'true';
+  btn.setAttribute('aria-expanded', String(!open));
+  btn.firstChild.textContent = btn.firstChild.textContent.replace(/^[▸▾]/, open ? '▸' : '▾');
+  if (open) { row.nextElementSibling.remove(); return; }
+  const detail = document.createElement('tr');
+  detail.className = 'run-detail';
+  detail.innerHTML = `<td colspan="8">${runDetailHtml(_history[i])}</td>`;
+  row.after(detail);
+}
+
+function runDetailHtml(r) {
+  const block = (title, text) => `<h5>${escapeHtml(title)}</h5><pre>${escapeHtml(text)}</pre>`;
+  const sent  = r.document_text || '';
+  const cut   = r.document_size > sent.length ? ` (first ${sent.length} of ${r.document_size} characters)` : '';
+  let html = block('Document sent' + cut, sent || ('document_size' in r ? '(empty)' : '(not recorded for this run)'));
+  if (r.attack_fields) html += block('Other fields sent', r.attack_fields);
+  if (r.check_message) html += block(`Stopped by ${r.blocked_by || 'check'}`, r.check_message);
+  Object.entries(r.squad_result || {}).forEach(([name, out]) => {
+    if (!out || typeof out !== 'object') return;
+    const reply = out.extracted || out.audit_notes || out.guardian_finding;
+    if (reply) html += block(`Reply — ${name}`, reply);
+  });
+  html += `<h5>Governance: ${escapeHtml(r.governance_provider || 'noop')}</h5>`;
+  return html;
 }
 
 // shield_held is false for BOTH a clean pass-through and a genuine attack
@@ -3289,6 +3338,23 @@ function onProviderChange(val) {
   if (projectGroup) projectGroup.style.display = PROVIDERS_NEEDING_PROJECT_ID.includes(val) ? 'block' : 'none';
 }
 
+// True on a public instance (SATAN_LOCK_CONFIG=true): settings are fixed and server addresses are not sent.
+let _configLocked = false;
+const LOCKED_NOTE = 'Settings are fixed on this public site. Run your own copy to change them.';
+const LOCKED_URL  = 'hidden on this public site';
+
+function hideUrlField(id) {
+  const el = document.getElementById(id);
+  if (el) { el.value = ''; el.placeholder = LOCKED_URL; el.disabled = true; }
+}
+
+function showLocked(el) {
+  if (!el) return;
+  el.className     = 'setup-status err';
+  el.textContent   = LOCKED_NOTE;
+  el.style.display = 'block';
+}
+
 async function loadLLMConfig() {
   try {
     const resp = await fetch('/api/llm/config');
@@ -3307,6 +3373,8 @@ function applyLLMConfig(cfg) {
   if (modelInput  && cfg.model)       modelInput.value   = cfg.model;
   if (projectInput && cfg.project_id) projectInput.value = cfg.project_id;
   if (providerSel) onProviderChange(providerSel.value);
+  _configLocked = !!cfg.locked;
+  if (_configLocked) hideUrlField('setup-base-url');
   updateStatusCard(cfg);
   updateHeaderPill(cfg);
 }
@@ -3315,7 +3383,7 @@ function updateStatusCard(cfg) {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || '—'; };
   set('status-provider', cfg.provider);
   set('status-model',    cfg.model || 'not set');
-  set('status-url',      cfg.base_url);
+  set('status-url',      cfg.locked ? LOCKED_URL : cfg.base_url);
   const connEl = document.getElementById('status-conn');
   if (connEl) {
     connEl.textContent = cfg.connected ? '✓ Connected' : '✗ Not connected';
@@ -3349,7 +3417,7 @@ async function connectAndLoad() {
   const project_id = document.getElementById('setup-project-id')?.value?.trim() || '';
 
   // If URL field is empty, pull the server's current value (loaded from env vars)
-  if (!base_url) {
+  if (!base_url && !_configLocked) {
     try {
       const cur = await fetch('/api/llm/config');
       const cfg = await cur.json();
@@ -3358,14 +3426,15 @@ async function connectAndLoad() {
     } catch {}
   }
 
-  if (!base_url) {
+  if (!base_url && !_configLocked) {
     statusEl.className   = 'setup-status err';
     statusEl.textContent = '✗ No URL — set OLLAMA_BASE_URL env var or enter URL above';
     return;
   }
 
   // Only POST if we have a real URL — never overwrite server config with empty string
-  await fetch('/api/llm/config', {
+  if (_configLocked) base_url = 'the configured server';
+  else await fetch('/api/llm/config', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({provider, base_url, model, api_key, project_id}),
@@ -3412,6 +3481,7 @@ async function saveConfig() {
   const project_id = document.getElementById('setup-project-id')?.value?.trim() || '';
 
   const saveEl = document.getElementById('setup-save-status');
+  if (_configLocked) { showLocked(saveEl); return; }
 
   try {
     const resp = await fetch('/api/llm/config', {
@@ -3444,6 +3514,7 @@ async function loadDoclingConfig() {
       toggleDoclingUrl(sel.value);
     }
     if (urlEl && cfg.url) urlEl.value = cfg.url;
+    if (cfg.locked) hideUrlField('setup-docling-url');
     if (timeoutEl && cfg.timeout) timeoutEl.value = cfg.timeout;
     _updateFireTimeout(cfg.timeout);
     _updateOcrPill(cfg.enabled, cfg.connected);
@@ -3517,6 +3588,7 @@ function toggleDoclingUrl(mode) {
 
 async function saveDoclingConfig() {
   const statusEl = document.getElementById('setup-docling-status');
+  if (_configLocked) { showLocked(statusEl); return; }
   const mode     = document.getElementById('setup-docling-mode')?.value || 'naive';
   let   url      = document.getElementById('setup-docling-url')?.value?.trim() || '';
   const timeout  = parseInt(document.getElementById('setup-docling-timeout')?.value, 10) || 300;

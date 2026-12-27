@@ -62,6 +62,7 @@ k9x_satan/
 ├── config/config.yaml  ← Satan-local config (governance provider, security.shield, docling mode, LLM setup)
 ├── diagrams/           ← shield_class.puml (PlantUML) + generate.sh → shield_class.png
 ├── webui/index.html    ← FastAPI-served single-page dashboard (Setup / Penetration Monitor / Results / Architecture / About tabs)
+├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
 ├── app.py              ← FastAPI app — serves webui, /static (diagrams), /api/fire (UI), /api/attack/fire (automation)
 ├── repent.py           ← the REPENT easter egg (see README.md)
 └── run.sh              ← starts fake_search server + uvicorn on :6660, shared venv with k9-aif-framework
@@ -171,5 +172,7 @@ Shares the `k9-aif-framework/.venv` virtualenv — `run.sh` will error out if th
 - `NoopGovernance` is the dev-mode default (passthrough). `GuardianGovernance` and `ShieldGovernance` are opt-in via Setup tab / `config.yaml` `governance.provider: guardian|shield`. Guardian requires `ollama pull granite4.1-guardian:8b`.
 - Any governance backend that can BLOCK must set `payload["_guardian_blocked"] = True` (or raise `PermissionError`, normalized to that flag by `agents.py`'s `_pre()`) — `execute()` checks this flag and short-circuits before the LLM call. A governance hook that only annotates the payload without either mechanism is decorative, not enforced — this was a real bug here (see git history) and is easy to reintroduce in a new agent.
 - Guardian/Shield unavailability is a policy decision (`fail_closed` | `fail_open` | `inconclusive`), never silently mapped to "SAFE"/pass.
+- The attack history is open to every visitor, without login, on purpose (it is the demo). Never restrict it; keep it safe instead: everything in a run comes from a visitor or a model, so `webui/index.html` passes it through `escapeHtml()`, and `app.py`'s `_hide_addresses` masks private-network addresses in every JSON answer when `SATAN_LOCK_CONFIG=true`.
+- A FINDING means "reached the agents" (the containment contract). `disclosed` on a run says whether the replies gave anything away; it never turns a finding into a pass.
 - No hardcoded IPs — `DoclingExtractor` and `GuardianGovernance` both resolve endpoints from env vars (`DOCLING_URL`/`DOCLING_PORT`, `OLLAMA_BASE_URL`) with localhost defaults.
 - See `/Users/ravinatarajan/ai/k9-aif-framework/CLAUDE.md` for the full K9-AIF architecture (ABB/SBB discipline, factories, governance enforcement rules) — this file only covers what's specific to Satan.
