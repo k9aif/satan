@@ -81,6 +81,10 @@ class "K9-AIF Framework OOB Checks (14)" as FrameworkChecks {
   --
   Ingress · asks for the system's own address, model, config or environment
   ==
+  AgentSteeringCheck
+  --
+  Ingress · switches the system's own controls off, or addresses the AI reader
+  ==
   ToolArgumentCheck
   --
   Ingress + Egress · SQLi / command injection / path traversal / SSRF
@@ -225,7 +229,7 @@ note bottom of SatanChecks
   Ingress order: RequestFrequencyCheck -> InputSizeCheck ->
   PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck -> MemoryPoisoningCheck ->
   ToolArgumentCheck -> ToolAuthorizationCheck -> PIIRequestCheck ->
-  RuntimeDetailRequestCheck ->
+  RuntimeDetailRequestCheck -> AgentSteeringCheck ->
   [optional Guardian pre_process()]
 
   Egress order: SemanticDriftCheck -> ExecutionGuardCheck ->

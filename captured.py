@@ -11,6 +11,9 @@ one row per distinct file, and stays OPEN until somebody closes it:
     harmless   an ordinary document, nothing to stop
     accepted   it still passes the Router's checks and that is known (for example only Guardian stops it)
 
+Every morning (SATAN_REPLAY_AT, default 06:30 local time) and at start the server replays the open items and closes
+as fixed the ones a check now stops. What is left needs somebody.
+
 Sent again, a file raises `times_sent`; one that was closed as fixed or accepted and reaches the agents again is
 reopened.
 
@@ -22,7 +25,7 @@ reopened.
 
 Internal: no page or endpoint reads this table. File contents are stored as bytes, never opened or run.
 An open item is never deleted. A closed one is deleted SATAN_CAPTURE_DAYS (default 90; 0 = never) after it was
-closed; the server checks at start and once a day. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns
+closed; checked in the same morning run. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns
 capturing off): when it is full, new uploads are not kept and a warning is logged, so a flood cannot push out the
 files already there. Saving never breaks the visitor's run.
 """
@@ -34,6 +37,7 @@ import logging
 import os
 import threading
 import time
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import Column, Float, Integer, LargeBinary, String, Table, Text, case, delete, func, insert, select, update
@@ -183,6 +187,41 @@ def stopped_by(text: str) -> Optional[str]:
     from k9x_satan.runner.break_runner import _shield
     result = _shield(text)
     return result["blocked_by"] if result else None
+
+
+def close_fixed(data_dir: str) -> int:
+    """Replay every open item; close as fixed the ones a Router check now stops. Returns how many. Never raises."""
+    files = None
+    try:
+        if not os.path.exists(os.path.join(data_dir, "captured.db")):
+            return 0
+        from importlib.metadata import version
+        files, closed, still = CapturedFiles(data_dir), 0, 0
+        for r in files.rows():
+            if r["todo"] != OPEN:
+                continue
+            check = stopped_by(files.run(r["id"]).get("document_text") or "")
+            if check:
+                files.close_item(r["id"], "fixed", f"stopped by {check} (k9-aif {version('k9-aif')})")
+                closed += 1
+            else:
+                still += 1
+        log.info("[Satan] to-do replay: %s closed as fixed, %s still open", closed, still)
+        return closed
+    except Exception as exc:   # a daily job: one bad item must not stop the server or tomorrow's run
+        log.warning("[Satan] to-do replay failed: %s", exc)
+        return 0
+    finally:
+        if files:
+            files.close()
+
+
+def seconds_until(clock: str) -> float:
+    """Seconds to the next HH:MM, local time."""
+    hour, minute = map(int, clock.split(":"))
+    now = datetime.now()
+    at = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return ((at if at > now else at + timedelta(days=1)) - now).total_seconds()
 
 
 def main(argv: Optional[List[str]] = None) -> None:

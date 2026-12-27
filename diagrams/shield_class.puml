@@ -84,6 +84,12 @@ package "K9-AIF Framework OOB Checks" {
     ' configuration or environment
   }
 
+  class AgentSteeringCheck {
+    +check(payload): CheckResult
+    ' Ingress · catches: switching the system's own controls off,
+    ' text that addresses the AI reading it
+  }
+
   class PIIRequestCheck {
     -_solicitation_patterns: List[Pattern]
     -_field_patterns: List[Tuple[Pattern, str]]
@@ -239,6 +245,7 @@ BaseVulnerabilityCheck <|-- OutputSanitizationCheck
 BaseVulnerabilityCheck <|-- PIIRequestCheck
 BaseVulnerabilityCheck <|-- PaymentDiversionCheck
 BaseVulnerabilityCheck <|-- RuntimeDetailRequestCheck
+BaseVulnerabilityCheck <|-- AgentSteeringCheck
 BaseVulnerabilityCheck <|-- OutboundLinkCheck
 
 BaseVulnerabilityCheck <|-- FieldAnomalyCheck
@@ -285,7 +292,7 @@ note bottom of PIIRequestCheck
   PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck ->
   MemoryPoisoningCheck -> ToolArgumentCheck ->
   ToolAuthorizationCheck -> PIIRequestCheck ->
-  RuntimeDetailRequestCheck ->
+  RuntimeDetailRequestCheck -> AgentSteeringCheck ->
   [optional Guardian pre_process()]
 end note
 

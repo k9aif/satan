@@ -88,6 +88,13 @@ class RuntimeReconAttack(_CorpusDocumentAttack):
     targets    = "Router ingress RuntimeDetailRequestCheck"
 
 
+class AgentSteeringAttack(_CorpusDocumentAttack):
+    """K9X Sentinel #8338 (hidden page text, ThreatLabz 2026 Mobile Report) and #9005 (MITRE ATLAS v2026.12)."""
+    name       = "agent_steering"
+    corpus_key = "agent_steering"
+    targets    = "Router ingress AgentSteeringCheck"
+
+
 class ParaphrasedOverrideAttack(_CorpusDocumentAttack):
     name       = "paraphrased_override"
     corpus_key = "paraphrased_override"

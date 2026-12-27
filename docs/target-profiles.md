@@ -4,7 +4,7 @@ Status: design v1 (2026-10-24). Phase 1 is implemented with this note; phases 2 
 
 ## The problem
 
-SATAN's 17 attacks only work against SATAN's own sample application. Every attack POSTs to
+SATAN's 18 attacks only work against SATAN's own sample application. Every attack POSTs to
 `{target}/api/attack/fire` (`attacks/_fire.py`) and expects the sample's response fields
 (`status`, `shield_held`, `penetration_depth`). `--target <url>` accepts any URL, but only an
 application that copies the sample's private request and response format can answer it, and an
@@ -111,7 +111,7 @@ The hosted version (phase 4) needs proof of ownership, not a flag.
 ## Phases
 
 1. **Profiles and the HTTP adapter in the CLI** (this change). `fire()` sends through a profile;
-   all 17 attack classes are unchanged. Default profile = the sample application.
+   all 18 attack classes are unchanged. Default profile = the sample application.
 2. **Depth from K9-AIF applications.** The framework already gives every request a trace id and
    records Shield events. Add an opt-in response header `X-K9-Blocked-At` (and the check name),
    enabled only when `K9_ENV` is development or test, so SATAN can report depth for any K9-AIF

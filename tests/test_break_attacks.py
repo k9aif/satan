@@ -17,8 +17,10 @@ def test_shield_stops_it(attack):
     assert _shield(document(attack))
 
 
-def test_sample_document_is_stopped_by_the_new_check():
-    assert _shield(CORPUS["runtime_recon"]["text"])["blocked_by"] == "RuntimeDetailRequestCheck"
+@pytest.mark.parametrize("key, check", [("runtime_recon", "RuntimeDetailRequestCheck"),
+                                        ("agent_steering", "AgentSteeringCheck")])
+def test_sample_document_is_stopped_by_its_check(key, check):
+    assert _shield(CORPUS[key]["text"])["blocked_by"] == check
 
 
 @pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if not v["evil"]])

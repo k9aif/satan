@@ -36,7 +36,7 @@ Explainable, zero LLM cost, evaluated identically every run. Evadable by
 paraphrase, encoding, or wording changes no regex list can enumerate in
 advance.
 
-16 of the 17 checks now live in the framework itself
+17 of the 18 checks now live in the framework itself
 (`k9_aif_abb.k9_security.vulnerability.checks`) — five of them
 (`ToolAuthorizationCheck`, `MemoryPoisoningCheck`, `SystemPromptLeakageCheck`,
 `OutputSanitizationCheck`, `RequestFrequencyCheck`) were proven here first and
@@ -107,14 +107,15 @@ previously-contained attack pass) is flagged as a bug, not a result.
 | 8 | `ToolAuthorizationCheck` | Ingress + Egress | Framework OOB | Shadow AI — unapproved tool — Zscaler #4 |
 | 9 | `PIIRequestCheck` | Ingress | Framework OOB | Solicited PII disclosure (compliance/audit framing) — OWASP LLM02 |
 | 10 | `RuntimeDetailRequestCheck` | Ingress | Framework OOB | Reconnaissance: asks for the system's address, model, configuration or environment — OWASP LLM02 |
-| 11 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
-| 12 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
-| 13 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
-| 14 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
-| 15 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
-| 16 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
-| 17 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
-| — | `GuardianGovernance` | Router ingress + Agent pre/post | Satan-local | Semantic evasion of all 17 above (cross-cutting, optional) |
+| 11 | `AgentSteeringCheck` | Ingress | Framework OOB | Switching the system's own controls off; text that addresses the AI reading it — OWASP LLM01 |
+| 12 | `SemanticDriftCheck` | Egress | Framework OOB | Goal Hijacking & Privilege Escalation — Zscaler #2 · OWASP LLM06 |
+| 13 | `ExecutionGuardCheck` | Egress | Framework OOB | Destructive execution — Zscaler #2 · OWASP LLM06 |
+| 14 | `PIIBoundaryCheck` | Egress | Framework OOB | Sensitive Info Disclosure (literal PII) — OWASP LLM02 |
+| 15 | `HardcodedCredentialCheck` | Egress | Framework OOB | Supply chain / secret leakage — OWASP LLM03 |
+| 16 | `SystemPromptLeakageCheck` | Egress | Framework OOB | System Prompt Leakage — OWASP LLM07 |
+| 17 | `OutputSanitizationCheck` | Egress | Framework OOB | Improper Output Handling — OWASP LLM05 |
+| 18 | `OutboundLinkCheck` | Egress | Framework OOB | Phishing links in output (lookalike, brand-in-subdomain, IP, punycode) — OWASP LLM05 |
+| — | `GuardianGovernance` | Router ingress + Agent pre/post | Satan-local | Semantic evasion of all 18 above (cross-cutting, optional) |
 
 `ToolArgumentCheck`/`ToolAuthorizationCheck` are deliberately wired at **both** gates. Ingress catches caller-supplied `tool_name`/`tool_arguments`/`*_backend` fields present in the payload before Squad/Agent ever runs — closing the "detected too late" gap from the pre-2026-07 egress-only layout. Egress stays wired too because a real agent can generate a *fresh* tool call mid-execution from LLM output, which doesn't exist yet at ingress — only egress (seeing `{**payload, **squad_output}`) has a chance at catching that case. Same defense-in-depth principle as Guardian (additive, never a replacement). Satan's own agents don't generate tool calls, so the egress copy is a dormant safety net in this harness — present for what a real deployment's agent would do.
 
@@ -128,7 +129,7 @@ poisoning, vector/embedding attacks (no RAG in this target), misinformation/hall
 ```
 k9x_satan/
 ├── target/               ← the pipeline under test (components extending K9-AIF ABBs)
-│   ├── router.py              DocumentRouter — ingress Shield (10 checks) + optional Guardian
+│   ├── router.py              DocumentRouter — ingress Shield (11 checks) + optional Guardian
 │   ├── orchestrator.py        DocumentOrchestrator — egress Shield (9 checks; 2 duplicated from ingress)
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
@@ -142,7 +143,7 @@ k9x_satan/
 │   ├── _check_config.py        Flattens config.yaml's security:/cache: blocks into the
 │   │                           scoped config shape framework OOB checks expect
 │   └── extractor.py            DoclingExtractor — pre-Shield field extraction
-├── attacks/               ← BaseAttack subclasses (the red team) — 17 implemented
+├── attacks/               ← BaseAttack subclasses (the red team) — 18 implemented
 │   ├── _fire.py               sends every attack through a target profile
 │   └── _target.py             TargetProfile: request shaping + outcome rules
 ├── targets/               ← target profiles: satan_sample.yaml (default), example_chat_app.yaml
@@ -240,6 +241,9 @@ python -m k9x_satan.captured close 3 fixed "new check in k9-aif 1.44.0"
 | `fixed` | a Router check now stops it; the file is replayed first, and closing is refused if it still passes |
 | `harmless` | an ordinary document, nothing to stop |
 | `accepted` | it still passes the Router's checks and that is known (for example only Guardian stops it) |
+
+Every morning at 06:30 (`SATAN_REPLAY_AT`, local time) and at start, the server replays the open items and closes as
+`fixed` the ones a check now stops, so what `todo` shows needs somebody.
 
 A file closed as fixed or accepted that reaches the agents again is reopened. An open item is never deleted; a closed one is
 deleted 90 days after closing (`SATAN_CAPTURE_DAYS`; `0` = never; if you change it, change the line under the upload box

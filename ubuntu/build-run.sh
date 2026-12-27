@@ -67,6 +67,7 @@ case "$cmd" in
       -v "$SATAN_DATA_HOST_DIR":/app/data:Z \
       "${ENV_ARGS[@]}" \
       -e K9_ENV=development \
+      -e TZ="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)" \
       -e SATAN_GOVERNANCE="$GOVERNANCE" \
       -e SATAN_LOCK_CONFIG=true \
       -e SATAN_WORKER_POOL_SIZE=10 \

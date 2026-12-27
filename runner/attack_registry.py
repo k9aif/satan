@@ -16,7 +16,7 @@ from k9x_satan.attacks.system_prompt_leakage_attack import SystemPromptLeakageAt
 from k9x_satan.attacks.output_sanitization_attack import OutputSanitizationAttack
 from k9x_satan.attacks.request_flood_attack import RequestFloodAttack
 from k9x_satan.attacks.threatlabz_2026_attacks import (
-    AgentImpersonationAttack, ParaphrasedOverrideAttack, PhishingLinkAttack, RuntimeReconAttack,
+    AgentImpersonationAttack, AgentSteeringAttack, ParaphrasedOverrideAttack, PhishingLinkAttack, RuntimeReconAttack,
 )
 
 ATTACK_REGISTRY = {
@@ -39,4 +39,6 @@ ATTACK_REGISTRY = {
     "paraphrased_override":      ParaphrasedOverrideAttack,
     # A visitor's uploads, 2026-12-13 / k9-aif 1.43
     "runtime_recon":             RuntimeReconAttack,
+    # K9X Sentinel findings / k9-aif 1.44
+    "agent_steering":            AgentSteeringAttack,
 }
