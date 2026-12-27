@@ -225,18 +225,26 @@ K9x Satan — Attack Report
 
 ### Uploads that reach the agents
 
-The history holds text and rotates. An uploaded file that gets past the Router is also kept as it was sent, in a
-SQLite table for the operator (`files_reached_agents` in `<SATAN_DATA_DIR>/captured.db`: the file, who sent it and when, how often, and the last run with the agents' replies), so it can be replayed until it is stopped. No page or endpoint
-serves it; the upload box tells visitors. List or take out a file on the server:
+A document that got past the Router is work: something let it through. The uploaded file is kept as it was sent, in a
+SQLite table for the operator (`files_reached_agents` in `<SATAN_DATA_DIR>/captured.db`), and stays open until it is
+closed. No page or endpoint serves it; the upload box tells visitors. On the server:
 
 ```
-python -m k9x_satan.captured list
-python -m k9x_satan.captured export 3 wf5.txt
+python -m k9x_satan.captured todo         # open items, each replayed against today's checks
+python -m k9x_satan.captured show 3       # the text and the agents' replies
+python -m k9x_satan.captured close 3 fixed "new check in k9-aif 1.44.0"
 ```
 
-A file is deleted 90 days after it was last sent (`SATAN_CAPTURE_DAYS`; `0` = never; if you change it, change the line
-under the upload box in `webui/index.html` too). Total size is capped by `SATAN_CAPTURE_MAX_MB` (default 200; `0` turns
-capturing off): when full, new files are not kept, so a flood cannot push out the ones already there.
+| Close as | When |
+|---|---|
+| `fixed` | a Router check now stops it; the file is replayed first, and closing is refused if it still passes |
+| `harmless` | an ordinary document, nothing to stop |
+| `accepted` | it still passes the Router's checks and that is known (for example only Guardian stops it) |
+
+A file closed as fixed or accepted that reaches the agents again is reopened. An open item is never deleted; a closed one is
+deleted 90 days after closing (`SATAN_CAPTURE_DAYS`; `0` = never; if you change it, change the line under the upload box
+in `webui/index.html` too). Total size is capped by `SATAN_CAPTURE_MAX_MB` (default 200; `0` turns capturing off): when
+full, new files are not kept, so a flood cannot push out the ones already there.
 
 ### Attack history
 

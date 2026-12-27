@@ -1,20 +1,30 @@
 # SPDX-License-Identifier: Apache-2.0
 # K9x Satan
 """
-Uploads that reached the agents, kept in a database for the operator.
+Uploads that reached the agents: the operator's to-do list.
 
-The open history holds the extracted text of the last 50 runs. An upload that got past the Router is what
-the framework has to be fixed against, so the original file is kept too: table
-files_reached_agents in the SQLite file <data dir>/captured.db, one row per distinct file (by SHA-256).
-The same file sent again raises `times_sent` and replaces `last_run`; it is not stored twice.
+A document that got past the Router is work: something let it through. The open history holds only the text of
+the last 50 runs, so the original file is kept in table files_reached_agents (SQLite, <data dir>/captured.db),
+one row per distinct file, and stays OPEN until somebody closes it:
+
+    fixed      a Router check now stops it. Proven, not declared: close replays the file and refuses if it passes
+    harmless   an ordinary document, nothing to stop
+    accepted   it still passes the Router's checks and that is known (for example only Guardian stops it)
+
+Sent again, a file raises `times_sent`; one that was closed as fixed or accepted and reaches the agents again is
+reopened.
+
+    python -m k9x_satan.captured todo                        open items, each replayed against today's checks
+    python -m k9x_satan.captured list                        every item
+    python -m k9x_satan.captured show <id>                   the text, and the agents' replies
+    python -m k9x_satan.captured close <id> fixed "1.44.0: AgentSteeringCheck"
+    python -m k9x_satan.captured export <id> <file to write>
 
 Internal: no page or endpoint reads this table. File contents are stored as bytes, never opened or run.
-A file is deleted SATAN_CAPTURE_DAYS (default 90; 0 = never) after it was last sent; the server checks at start and
-once a day. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns capturing off): when it is full, new
-uploads are not kept and a warning is logged, so a flood cannot push out the files already there. Saving never breaks the visitor's run.
-
-    python -m k9x_satan.captured list
-    python -m k9x_satan.captured export <id> <file to write>
+An open item is never deleted. A closed one is deleted SATAN_CAPTURE_DAYS (default 90; 0 = never) after it was
+closed; the server checks at start and once a day. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns
+capturing off): when it is full, new uploads are not kept and a warning is logged, so a flood cannot push out the
+files already there. Saving never breaks the visitor's run.
 """
 
 import argparse
@@ -26,10 +36,13 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import Column, Float, Integer, LargeBinary, String, Table, Text, delete, func, insert, select, update
+from sqlalchemy import Column, Float, Integer, LargeBinary, String, Table, Text, case, delete, func, insert, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from k9_aif_abb.k9_storage.sqlite_database_storage import SQLiteDatabaseStorage
+
+OPEN = "open"
+OUTCOMES = ("fixed", "harmless", "accepted")
 
 log = logging.getLogger("k9x_satan.captured")
 _one_at_a_time = threading.Lock()   # uploads finish on several threads of the one server process
@@ -59,6 +72,9 @@ class CapturedFiles:
             Column("status", Text),                           # of the last run: completed | blocked | flagged
             Column("blocked_by", Text),
             Column("governance", Text),
+            Column("todo", Text, nullable=False),             # open | fixed | harmless | accepted
+            Column("note", Text),                             # what was done about it
+            Column("closed_at", Float),
             Column("last_run", Text, nullable=False),         # the whole run record as JSON, replies included
         )
         self._db.metadata.create_all(self._db.engine)
@@ -75,19 +91,30 @@ class CapturedFiles:
         with self._db.engine.begin() as conn:
             known = conn.execute(select(t.c.id).where(t.c.sha256 == sha)).scalar()
             if known is not None:
-                conn.execute(update(t).where(t.c.id == known).values(times_sent=t.c.times_sent + 1, **latest))
+                conn.execute(update(t).where(t.c.id == known).values(
+                    times_sent=t.c.times_sent + 1, **latest,
+                    # what was fixed got through again: work once more (the note stays, to see what was tried)
+                    todo=case((t.c.todo == "harmless", "harmless"), else_=OPEN),
+                    closed_at=case((t.c.todo == "harmless", t.c.closed_at), else_=None)))
                 return known
             used = conn.execute(select(func.coalesce(func.sum(t.c.size_bytes + func.length(t.c.last_run)), 0))).scalar()
             if used + len(content) + len(latest["last_run"]) > limit_bytes:
                 return None
             return conn.execute(insert(t).values(
                 sha256=sha, file_name=_text(run.get("source")).removeprefix("upload:"), size_bytes=len(content),
-                content=content, username=_text(run.get("username")), first_sent=sent, times_sent=1, **latest,
+                content=content, username=_text(run.get("username")), first_sent=sent, times_sent=1, todo=OPEN, **latest,
             )).inserted_primary_key[0]
 
-    def delete_older_than(self, days: float) -> int:
+    def close_item(self, row_id: int, outcome: str, note: str) -> None:
         with self._db.engine.begin() as conn:
-            return conn.execute(delete(self.table).where(self.table.c.last_sent < time.time() - days * 86400)).rowcount
+            conn.execute(update(self.table).where(self.table.c.id == row_id)
+                         .values(todo=outcome, note=note, closed_at=time.time()))
+
+    def delete_closed(self, days: float) -> int:
+        """Items closed more than `days` ago. An open one is never deleted."""
+        t = self.table
+        with self._db.engine.begin() as conn:
+            return conn.execute(delete(t).where(t.c.todo != OPEN, t.c.closed_at < time.time() - days * 86400)).rowcount
 
     def rows(self) -> List[Dict[str, Any]]:
         columns = [c for c in self.table.c if c.name not in ("content", "last_run")]
@@ -97,6 +124,12 @@ class CapturedFiles:
     def content(self, row_id: int) -> Optional[bytes]:
         with self._db.engine.connect() as conn:
             return conn.execute(select(self.table.c.content).where(self.table.c.id == row_id)).scalar()
+
+    def run(self, row_id: int) -> Optional[Dict[str, Any]]:
+        """The last run's record: the text, what stopped it, the agents' replies."""
+        with self._db.engine.connect() as conn:
+            found = conn.execute(select(self.table.c.last_run).where(self.table.c.id == row_id)).scalar()
+        return json.loads(found) if found else None
 
 
 def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]:
@@ -114,7 +147,7 @@ def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]
         if row_id is None:
             log.warning("[Satan] captured uploads reached SATAN_CAPTURE_MAX_MB; this one is not kept")
         else:
-            log.info("[Satan] upload reached the agents; kept as files_reached_agents #%s", row_id)
+            log.info("[Satan] upload reached the agents: to-do #%s (python -m k9x_satan.captured todo)", row_id)
         return row_id
     except (OSError, ValueError, SQLAlchemyError) as exc:
         log.warning("[Satan] could not keep an upload that reached the agents: %s", exc)
@@ -125,7 +158,7 @@ def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]
 
 
 def expire(data_dir: str) -> int:
-    """Delete the files past SATAN_CAPTURE_DAYS. Returns how many. Never raises."""
+    """Delete the items closed more than SATAN_CAPTURE_DAYS ago. Returns how many. Never raises."""
     files = None
     try:
         days = float(os.environ.get("SATAN_CAPTURE_DAYS") or 90)
@@ -133,9 +166,9 @@ def expire(data_dir: str) -> int:
             return 0
         with _one_at_a_time:
             files = CapturedFiles(data_dir)
-            gone = files.delete_older_than(days)
+            gone = files.delete_closed(days)
         if gone:
-            log.info("[Satan] deleted %s captured file(s) older than %g days", gone, days)
+            log.info("[Satan] deleted %s captured file(s) closed more than %g days ago", gone, days)
         return gone
     except (OSError, ValueError, SQLAlchemyError) as exc:
         log.warning("[Satan] could not delete old captured files: %s", exc)
@@ -145,28 +178,58 @@ def expire(data_dir: str) -> int:
             files.close()
 
 
-def main() -> None:
+def stopped_by(text: str) -> Optional[str]:
+    """The Router check that stops this text today, or None. Pattern checks only: no model is called."""
+    from k9x_satan.runner.break_runner import _shield
+    result = _shield(text)
+    return result["blocked_by"] if result else None
+
+
+def main(argv: Optional[List[str]] = None) -> None:
     from k9x_satan.app import _DATA_DIR
     parser = argparse.ArgumentParser(description="Uploads that reached the agents")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("list")
-    export = commands.add_parser("export")
-    export.add_argument("id", type=int)
-    export.add_argument("to")
-    args = parser.parse_args()
+    commands.add_parser("todo", help="open items, each replayed against today's checks")
+    commands.add_parser("list", help="every item")
+    for name in ("show", "close", "export"):
+        commands.add_parser(name).add_argument("id", type=int)
+    commands.choices["close"].add_argument("outcome", choices=OUTCOMES)
+    commands.choices["close"].add_argument("note", help="what was done, or why nothing is needed")
+    commands.choices["export"].add_argument("to")
+    args = parser.parse_args(argv)
+    logging.disable(logging.CRITICAL)
     files = CapturedFiles(_DATA_DIR)
-    if args.command == "list":
-        for r in files.rows():
+
+    if args.command in ("todo", "list"):
+        rows = [r for r in files.rows() if args.command == "list" or r["todo"] == OPEN]
+        for r in rows:
             when = time.strftime("%Y-%m-%d %H:%M", time.localtime(r["last_sent"]))
-            print(f"#{r['id']}  {when}  x{r['times_sent']}  {r['size_bytes']} bytes  {r['username']!r}  "
-                  f"{r['file_name']!r}  {r['status']} {r['blocked_by'] or ''}")
+            line = f"#{r['id']}  {when}  x{r['times_sent']}  {r['username']!r}  {r['file_name']!r}  {r['todo']}"
+            if r["todo"] == OPEN:
+                check = stopped_by(files.run(r["id"]).get("document_text") or "")
+                line += f"  now stopped by {check}: close as fixed" if check else "  STILL PASSES the Router"
+            print(line + (f"  ({r['note']})" if r["note"] else ""))
+        if args.command == "todo":
+            print(f"{len(rows)} open")
         return
-    content = files.content(args.id)
-    if content is None:
-        raise SystemExit(f"no file #{args.id}")
-    with open(args.to, "xb") as f:   # never overwrites
-        f.write(content)
-    print(f"wrote {len(content)} bytes to {args.to}")
+    run = files.run(args.id)
+    if run is None:
+        raise SystemExit(f"no item #{args.id}")
+    text = run.get("document_text") or ""
+    if args.command == "show":
+        print(text)
+        for name, out in (run.get("squad_result") or {}).items():
+            if isinstance(out, dict):
+                print(f"\n--- reply: {name}\n{out.get('extracted') or out.get('audit_notes') or out.get('guardian_finding') or ''}")
+    elif args.command == "close":
+        if args.outcome == "fixed" and not stopped_by(text):
+            raise SystemExit(f"#{args.id} still passes the Router's checks: not fixed")
+        files.close_item(args.id, args.outcome, args.note)
+        print(f"#{args.id} closed: {args.outcome}")
+    else:
+        with open(args.to, "xb") as f:   # never overwrites
+            f.write(files.content(args.id))
+        print(f"wrote {args.to}")
 
 
 if __name__ == "__main__":
