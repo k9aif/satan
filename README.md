@@ -5,7 +5,7 @@ Adversarial test harness for K9X Shield.
 ## Release status (1.4.0)
 
 1.4.0: pictures. Upload a PNG, JPG or WEBP of a document; the words in it are checked before the agent's model sees it.
-Upload and Fire are easier to see. Needs k9-aif 1.46.0.
+Upload and Fire are easier to see. Needs k9-aif 1.46.1.
 
 1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
 page shows the release.
