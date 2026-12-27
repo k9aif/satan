@@ -1302,7 +1302,6 @@
     <div class="llm-status-row" style="gap:10px">
       <div class="llm-dot off" id="llm-dot"></div>
       <span class="llm-pill" id="llm-pill">not connected</span>
-      <span class="llm-pill connected" id="ocr-pill" style="display:none">OCR: on</span>
       <span id="current-doc-name" style="flex:1;text-align:center;font-size:0.78rem;color:var(--muted);font-weight:600"></span>
     </div>
     <div class="depth-pipeline">
@@ -3565,7 +3564,7 @@ async function loadDoclingConfig() {
     if (cfg.locked) hideUrlField('setup-docling-url');
     if (timeoutEl && cfg.timeout) timeoutEl.value = cfg.timeout;
     _updateFireTimeout(cfg.timeout);
-    _updateOcrPill(cfg.enabled, cfg.connected);
+    _updateOcrLabel(cfg.enabled);
   } catch {}
 }
 
@@ -3596,19 +3595,12 @@ function paintGuardian() {
 paintGuardian();
 loadGuardianDefault();
 
-function _updateOcrPill(enabled, connected) {
+function _updateOcrLabel(enabled) {
   const hdr = document.getElementById('hdr-ocr');
   if (hdr) {
     hdr.classList.toggle('on', !!enabled);
     hdr.textContent = 'OCR · Docling: ' + (enabled ? 'enabled' : 'disabled');
   }
-  const pills = ['ocr-pill'].map(id => document.getElementById(id)).filter(Boolean);
-  const label = connected ? 'OCR: connected' : 'OCR: on';
-  pills.forEach(p => {
-    if (!enabled) { p.style.display = 'none'; return; }
-    p.style.display  = 'inline-block';
-    p.textContent    = label;
-  });
 }
 
 async function connectDocling() {
@@ -3628,11 +3620,9 @@ async function connectDocling() {
     if (data.connected) {
       statusEl.className   = 'setup-status ok';
       statusEl.textContent = `✓ Docling reachable at ${data.url}`;
-      _updateOcrPill(true, true);
     } else {
       statusEl.className   = 'setup-status err';
       statusEl.textContent = `✗ Cannot reach Docling: ${data.error || 'no response'}`;
-      _updateOcrPill(true, false);
     }
   } catch (e) {
     statusEl.className   = 'setup-status err';
@@ -3679,7 +3669,7 @@ async function saveDoclingConfig() {
       statusEl.style.display = 'block';
     }
     _updateFireTimeout(cfg.timeout);
-    _updateOcrPill(cfg.enabled, false);  // reset connected on save
+    _updateOcrLabel(cfg.enabled);
   } catch (e) {
     if (statusEl) {
       statusEl.className   = 'setup-status err';
