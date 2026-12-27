@@ -8,7 +8,7 @@
 name: K9X SATAN sample application
 authorized: true                         # Satan's own pipeline, running locally
 base_url: http://localhost:6660          # overridden by --target <url>
-timeout: 30
+timeout: 240                             # an attack waits in the same line as visitors
 
 request:
   method: POST

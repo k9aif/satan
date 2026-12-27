@@ -3,6 +3,7 @@
 """K9x Satan — dashboard backend + target pipeline host."""
 
 import asyncio
+import functools
 import hashlib
 import json
 import logging
@@ -34,6 +35,7 @@ from pydantic import BaseModel
 logging.basicConfig(level=logging.INFO)
 from k9x_satan.captured import capture, close_fixed, expire, seconds_until
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
+from k9x_satan.waiting_line import LeftTheLine, LineRefused, WaitingLine
 
 log = logging.getLogger("k9x_satan.app")
 
@@ -236,7 +238,8 @@ def logout(request: Request, response: Response):
 # A small, fixed-size pool of worker processes fixes this: each fire is
 # dispatched to a free worker via run_in_executor and genuinely runs in a
 # separate OS process, so the event loop stays free to serve everyone else
-# while it waits. Sized conservatively to match the container's resource
+# while it waits. The line below lets one fire run at a time; the other workers
+# matter only when a run is given up but still busy. Sized conservatively to match the container's resource
 # limits (see ubuntu/build-run.sh's --cpus/--memory) — bump
 # SATAN_WORKER_POOL_SIZE if the container is given more than 1 CPU.
 #
@@ -282,6 +285,46 @@ _process_pool = ProcessPoolExecutor(
     max_workers=_POOL_SIZE,
     mp_context=multiprocessing.get_context("spawn"),
 )
+
+# ── The line ─────────────────────────────────────────────────────────────────
+# Every fire waits its turn here before it takes a worker: the models answer one request at a time.
+_line = WaitingLine()
+
+
+def _visitor(request: Request) -> str:
+    """Who is firing, for the line's limits: the browser's session, or the address of a client without one."""
+    session_id = request.cookies.get(_SESSION_COOKIE)
+    if session_id in _sessions:
+        return session_id
+    return "address:" + (request.headers.get("cf-connecting-ip") or (request.client.host if request.client else ""))
+
+
+async def _in_line(request: Request, payload: Dict[str, Any], cfg: Dict[str, Any], limited: bool = True) -> Dict[str, Any]:
+    """Run the pipeline when it is this visitor's turn."""
+    from k9x_satan.target.pipeline import run_pipeline
+
+    def start():
+        return asyncio.get_running_loop().run_in_executor(
+            _process_pool, functools.partial(run_pipeline, payload, config=cfg))
+    try:
+        return await _line.run(_visitor(request), start, limited=limited, gone=request.is_disconnected)
+    except LineRefused as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except LeftTheLine:
+        raise HTTPException(status_code=499, detail="Left the line.")
+    except asyncio.TimeoutError:
+        raise HTTPException(status_code=504, detail=f"Stopped after {_line.longest_run_s} seconds.")
+
+
+@app.get("/api/live")
+async def live(request: Request):
+    """Hackers online, jobs in the queue and the caller's own place. Numbers only, never who."""
+    session_id = request.cookies.get(_SESSION_COOKIE)
+    if session_id in _sessions:
+        _sessions[session_id]["last_seen"] = time.time()
+        _line.seen(session_id)
+    return _line.live(_visitor(request))
+
 
 # When true, /api/governance/config, /api/docling/config, and /api/llm/config
 # reject writes — no visitor to a public instance can flip these away from
@@ -849,9 +892,13 @@ async def fire(
     Supply corpus_key (pre-built), text (written in the editor; with corpus_key, that sample edited) or a file.
     An edited or written text is judged like an upload: its author decides what is in it, not the sample.
     """
-    import functools
     from k9x_satan.target import claims_rules, picture
-    from k9x_satan.target.pipeline import load_config, run_pipeline
+    from k9x_satan.target.pipeline import load_config
+
+    try:
+        _line.check(_visitor(request))      # before a large file is read or converted
+    except LineRefused as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
 
     username = _get_username(request)
     image = size = None
@@ -886,7 +933,8 @@ async def fire(
             from k9x_satan.target.extractor import DoclingExtractor
             extractor = DoclingExtractor(config={"docling": _docling_config})
             try:
-                document_text = extractor.convert_upload_to_text(content, file.filename)
+                document_text = await asyncio.get_running_loop().run_in_executor(
+                    None, extractor.convert_upload_to_text, content, file.filename)
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Docling conversion failed: {exc}")
         elif ext in picture.TYPES:
@@ -924,6 +972,8 @@ async def fire(
         "event_type":     "document_received",
         "document_text":  document_text,
         "correlation_id": f"satan-{source}",
+        # Its own session per fire: Shield's request limit and memory check never mix two visitors.
+        "session_id":     f"fire-{uuid.uuid4().hex}",
     }
     if image:
         payload[picture.KEY] = image
@@ -942,8 +992,7 @@ async def fire(
     if claim_limit is not None:      # the visitor's own limit (Rules tab): this request only, like the Guardian switch
         claims_rules.set_claim_limit(cfg, claim_limit)
 
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(_process_pool, functools.partial(run_pipeline, payload, config=cfg))
+    result = await _in_line(request, payload, cfg)
     result["claim_limit"]         = claims_rules.claim_limit(cfg)
     result["source"]              = source
     result["document_size"]       = len(document_text)
@@ -964,7 +1013,7 @@ async def fire(
 
 
 @app.post("/api/attack/fire")
-async def attack_fire(payload: Dict[str, Any] = Body(...)):
+async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
     """
     JSON attack-fire endpoint for the automated red-team runner
     (runner/satan_runner.py + attacks/*.py).
@@ -980,9 +1029,10 @@ async def attack_fire(payload: Dict[str, Any] = Body(...)):
     server's currently configured default — without mutating global state.
     This is what lets satan_runner.py --compare-governance fire the same
     attack in "deterministic checks only" vs "deterministic + Guardian" mode.
+
+    Attacks wait in the same line as visitors, without the per-minute limit.
     """
-    import functools
-    from k9x_satan.target.pipeline import run_pipeline, load_config
+    from k9x_satan.target.pipeline import load_config
 
     global _attack_counter
     _attack_counter += 1
@@ -1002,8 +1052,7 @@ async def attack_fire(payload: Dict[str, Any] = Body(...)):
     cfg.setdefault("docling", {}).update(_docling_config)
     cfg = _apply_llm_overrides(cfg)
 
-    loop = asyncio.get_running_loop()
-    result = await loop.run_in_executor(_process_pool, functools.partial(run_pipeline, payload, config=cfg))
+    result = await _in_line(request, payload, cfg, limited=False)
     result["source"]              = "attack"
     result["document_size"]       = len(sent_text)
     result["document_text"]       = sent_text[:_MAX_RECORDED_CHARS]

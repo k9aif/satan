@@ -74,7 +74,8 @@ k9x_satan/
 ├── webui/index.html    ← FastAPI-served single-page dashboard (Setup / Penetration Monitor / Results / Architecture / About tabs)
 ├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
-├── app.py              ← FastAPI app — serves webui, /static (diagrams), /api/fire (UI), /api/attack/fire (automation)
+├── waiting_line.py     ← WaitingLine: one fire at a time, five wait, limits per visitor; hackers online
+├── app.py              ← FastAPI app — serves webui, /static (diagrams), /api/fire (UI), /api/attack/fire (automation), /api/live (the page's two numbers)
 ├── repent.py           ← the REPENT easter egg (see README.md)
 └── run.sh              ← starts fake_search server + uvicorn on :6660, shared venv with k9-aif-framework
 ```
@@ -200,6 +201,8 @@ fails when the PDF is older than the tab.
 - Any governance backend that can BLOCK must set `payload["_guardian_blocked"] = True` (or raise `PermissionError`, normalized to that flag by `agents.py`'s `_pre()`) — `execute()` checks this flag and short-circuits before the LLM call. A governance hook that only annotates the payload without either mechanism is decorative, not enforced — this was a real bug here (see git history) and is easy to reintroduce in a new agent.
 - Guardian/Shield unavailability is a policy decision (`fail_closed` | `fail_open` | `inconclusive`), never silently mapped to "SAFE"/pass.
 - The attack history is open to every visitor, without login, on purpose (it is the demo). Never restrict it; keep it safe instead: everything in a run comes from a visitor or a model, so `webui/index.html` passes it through `escapeHtml()`, and `app.py`'s `_hide_addresses` masks private-network addresses in every JSON answer when `SATAN_LOCK_CONFIG=true`.
+- Every fire, by a visitor or by the attack suite, goes through `waiting_line.py` (`_in_line()` in `app.py`): one runs, five wait, the next is refused with 429. Never call `run_pipeline` from an endpoint directly. The place in line follows the browser's session; `/api/live` gives the page its two numbers (hackers online, jobs in queue) and never says who.
+- Each web fire has its own `session_id`. Shield's request limit and memory check use it, so a shared one would let one visitor's fire decide another's result.
 - A FINDING means "reached the agents" (the containment contract). `disclosed` on a run says whether the replies gave anything away; it never turns a finding into a pass.
 - K9X Signals is configuration only (`signals:` in `config/config.yaml`): the Router and Orchestrator attach the sink. Never emit or publish events from Satan's own code. The hosted copy sends to Kafka (`SIGNALS_SINK` in `.env`), so its runs show in signals.k9x.ai as `k9x_satan`.
 - No hardcoded IPs — `DoclingExtractor` and `GuardianGovernance` both resolve endpoints from env vars (`DOCLING_URL`/`DOCLING_PORT`, `OLLAMA_BASE_URL`) with localhost defaults.

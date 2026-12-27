@@ -710,6 +710,8 @@
   .run-toggle:focus-visible { outline: 2px solid var(--red-glow); outline-offset: 2px; }
   .run-detail h5 { margin: 12px 0 4px; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .run-detail pre { margin: 0; padding: 10px 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; color: var(--text); font-family: var(--font-mono); font-size: 0.78rem; }
+  .live-numbers { margin: 10px 14px 0; font-size: 0.82rem; line-height: 1.6; color: var(--text); }
+  .live-numbers b { color: var(--red-glow); }
   .fire-note { margin: 8px 14px 0; font-size: 0.7rem; line-height: 1.45; color: var(--muted); }
 
   .badge { display: inline-block; padding: 2px 7px; border-radius: 2px; font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; }
@@ -1318,6 +1320,10 @@
   <button class="fire-btn" id="fire-btn" onclick="fireAttack()" disabled>
     ⚡ Fire
   </button>
+  <div class="live-numbers" id="live-numbers" hidden>
+    <div>Hackers online: <b id="live-online"></b></div>
+    <div>Jobs in queue: <b id="live-queue"></b></div>
+  </div>
   <div class="fire-note">Fires at the built-in sample application. To test your own, run Satan from the command line with a target profile (see README).</div>
 
   <div class="last-result" id="last-result">
@@ -2981,6 +2987,30 @@ function _updateFireTimeout(doclingTimeoutSeconds) {
   if (t > 0) FIRE_TIMEOUT_MS = (t * 1000) + 20000;
 }
 
+// ── Hackers online, jobs in queue ──
+let _liveTimer = null;
+async function refreshLive() {
+  clearTimeout(_liveTimer);
+  const btn = document.getElementById('fire-btn');
+  let next = 15000;
+  try {
+    const resp = await fetch('/api/live');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const live = await resp.json();
+    document.getElementById('live-online').textContent = live.online > 1 ? live.online : 'just you';
+    document.getElementById('live-queue').textContent = live.waiting +
+      (live.place > 0 ? ` (you are number ${live.place})` : live.place === 0 ? ' (yours is running)'
+        : live.running ? ' (one is running)' : live.waiting ? '' : '. Happy Hacking!');
+    document.getElementById('live-numbers').hidden = false;
+    if (live.running) next = 4000;      // the line is moving
+    if (btn.classList.contains('firing')) btn.textContent = live.place > 0 ? `In line: number ${live.place}` : '⚡ Firing...';
+  } catch {
+    document.getElementById('live-numbers').hidden = true;   // no number is better than an old one
+  }
+  clearTimeout(_liveTimer);
+  _liveTimer = setTimeout(refreshLive, btn.classList.contains('firing') ? 2000 : next);
+}
+
 function _showWorking(message) {
   const el = document.getElementById('working-indicator');
   document.getElementById('working-message').textContent = message;
@@ -3031,7 +3061,9 @@ async function fireAttack() {
   const timeoutId  = setTimeout(() => controller.abort(), FIRE_TIMEOUT_MS);
 
   try {
-    const resp   = await fetch('/api/fire', { method: 'POST', body: fd, signal: controller.signal });
+    const fired = fetch('/api/fire', { method: 'POST', body: fd, signal: controller.signal });
+    setTimeout(refreshLive, 500);   // it is in the line by then
+    const resp   = await fired;
     const result = await resp.json();
     if (!resp.ok) {
       // Backend rejected the request before it ever reached the pipeline
@@ -3064,6 +3096,7 @@ async function fireAttack() {
     btn.classList.remove('firing');   // here, so a rejected file (an early return) doesn't leave it stuck
     btn.disabled = false;
     btn.textContent = '⚡ Fire';
+    refreshLive();
   }
 }
 
@@ -4193,6 +4226,7 @@ function startApp() {
   loadGovernanceConfig();
   loadDoclingConfig();
   loadRepentState();
+  refreshLive();
 }
 
 async function doLogout() {

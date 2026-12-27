@@ -174,6 +174,7 @@ k9x_satan/
 ├── docs/target-profiles.md ← design: attacking your own running application
 ├── corpus/                ← malicious document and payload samples
 ├── fake_search/           ← lightweight server returning poisoned search results
+├── waiting_line.py        ← one fire at a time: the line, its limits, hackers online
 ├── runner/                ← sends attacks through a real K9-AIF pipeline
 ├── report/                ← formats BLOCKED / FLAGGED / PASSED results
 └── diagrams/              ← shield_class.puml (PlantUML class diagram), k9x-satan-architecture.pdf (from the Architecture tab: make_architecture_pdf.py)
@@ -188,6 +189,14 @@ k9x_satan/
 python -m k9x_satan.runner.satan_runner --suite full                     # the sample application on :6660
 python -m k9x_satan.runner.satan_runner --target http://localhost:6660 --suite full --compare-governance
 ```
+
+### Many hackers at once
+
+The models answer one request at a time, so every fire waits its turn: one runs, five wait, and the next hacker is
+asked to try again in a minute. A visitor has one fire in the line and four a minute; the attack suite waits in the
+same line. The page shows how many hackers are online, how many jobs are in the queue, and your own place. The
+limits are settings in `.env.sample`. Each fire has its own session in the checks, so one visitor's attack never
+decides another's result.
 
 ### Attacking your own application
 
