@@ -223,6 +223,24 @@ K9x Satan — Attack Report
 
 ---
 
+### Uploads that reach the agents
+
+The history holds text and rotates. An uploaded file that gets past the Router is also kept as it was sent, in a
+database table for the operator (`files_reached_agents`: the file, who sent it and when, how often, and the last run with the agents' replies), so it can be replayed until it is stopped. No page or endpoint
+serves it; the upload box tells visitors. List or take out a file on the server:
+
+```
+python -m k9x_satan.captured list
+python -m k9x_satan.captured export 3 wf5.txt
+```
+
+The table is in PostgreSQL when `POSTGRES_HOST` is set (`POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`,
+`POSTGRES_DB`, default `k9x`; `POSTGRES_SCHEMA`, default `k9x_satan`, created when missing). Without it, Satan uses a
+SQLite file, `<SATAN_DATA_DIR>/captured.db`, so your own copy needs no database server.
+
+Total size is capped by `SATAN_CAPTURE_MAX_MB` (default 200; `0` turns it off). When full, nothing is deleted and new
+files are not kept.
+
 ### Attack history
 
 The Results tab keeps the last 50 runs, shared by everyone who uses that instance and readable without a login:

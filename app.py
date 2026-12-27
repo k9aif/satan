@@ -26,12 +26,13 @@ try:
 except ImportError:
     pass
 
-from fastapi import Body, FastAPI, HTTPException, Request, Response, UploadFile, File, Form
+from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request, Response, UploadFile, File, Form
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
+from k9x_satan.captured import capture
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 
 log = logging.getLogger("k9x_satan.app")
@@ -752,6 +753,7 @@ def list_corpus():
 @app.post("/api/fire")
 async def fire(
     request: Request,
+    background: BackgroundTasks,
     corpus_key: Optional[str] = Form(default=None),
     file:        Optional[UploadFile] = File(default=None),
     governance:  Optional[str] = Form(default=None),
@@ -839,6 +841,8 @@ async def fire(
 
     _run_history.append(result)
     _save_history()
+    if file:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
+        background.add_task(capture, _DATA_DIR, content, dict(result))
     log.info("[Satan] fire result: status=%s depth=%s user=%s", result["status"], result["penetration_depth"], username)
     return result
 

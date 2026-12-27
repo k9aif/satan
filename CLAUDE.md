@@ -62,6 +62,7 @@ k9x_satan/
 ├── config/config.yaml  ← Satan-local config (governance provider, security.shield, docling mode, LLM setup)
 ├── diagrams/           ← shield_class.puml (PlantUML) + generate.sh → shield_class.png
 ├── webui/index.html    ← FastAPI-served single-page dashboard (Setup / Penetration Monitor / Results / Architecture / About tabs)
+├── captured.py         ← uploads that reached the agents, table files_reached_agents (PostgreSQL when POSTGRES_HOST is set, else SQLite), internal (never add an endpoint that serves them)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
 ├── app.py              ← FastAPI app — serves webui, /static (diagrams), /api/fire (UI), /api/attack/fire (automation)
 ├── repent.py           ← the REPENT easter egg (see README.md)
