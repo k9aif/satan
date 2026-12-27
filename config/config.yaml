@@ -83,6 +83,24 @@ docling:
   # with limited CPU) — OCR on large/scan-heavy PDFs can take several minutes.
   timeout: 300              # seconds
 
+# ── K9X Signals ─────────────────────────────────────────────────────────────────
+# Every run is recorded by the framework, with no code here: each layer, how it ended, which Shield check
+# blocked or held it, each model call. Never the document, a prompt, an answer, or a message quoting them.
+# Default: a JSON-lines file on this machine. SIGNALS_SINK=kafka sends it to K9X Signals
+# (topic k9x.signals.k9x_satan; needs pip install "k9-aif[kafka]"). SIGNALS_ENABLED=false turns it off.
+signals:
+  enabled: "${SIGNALS_ENABLED:-true}"
+  app: k9x_satan
+  project: security-testing
+  team: k9x
+  env: "${SIGNALS_ENV:-dev}"      # ubuntu/build-run.sh sets prod for the hosted demo
+  sink: "${SIGNALS_SINK:-jsonl}"
+  capture: metadata
+  jsonl:
+    path: "${SATAN_DATA_DIR:-./runtime}/signals/{app}.jsonl"
+  kafka:
+    broker_url: "${KAFKA_BROKER:-localhost:9092}"
+
 cache:
   provider: in_memory       # in_memory | redis — backs MemoryPoisoningCheck + RequestFrequencyCheck
 

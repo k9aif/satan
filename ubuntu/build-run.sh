@@ -70,6 +70,7 @@ case "$cmd" in
       -e TZ="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)" \
       -e SATAN_GOVERNANCE="$GOVERNANCE" \
       -e SATAN_LOCK_CONFIG=true \
+      -e SIGNALS_ENV=prod \
       -e SATAN_WORKER_POOL_SIZE=10 \
       "$IMAGE"
     echo ""

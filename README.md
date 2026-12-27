@@ -272,6 +272,18 @@ says what the replies gave away:
 
 The comparison is with exact values, so `no disclosure detected` is not proof that nothing was said: read the reply.
 
+### K9X Signals
+
+Every run the server fires is recorded by the framework's own K9X Signals: what each layer did, which check blocked
+or held it, each model call with its tokens. Never the document, a prompt or an answer. The `signals:` block in
+`config/config.yaml` is all it takes; there is no code for it.
+
+| Setting | Effect |
+|---|---|
+| (default) | a JSON-lines file, `signals/k9x_satan.jsonl`, under `SATAN_DATA_DIR` (`./runtime` when unset) |
+| `SIGNALS_SINK=kafka`, `KAFKA_BROKER=host:9092` | sent to K9X Signals, topic `k9x.signals.k9x_satan` (outside the container: `pip install "k9-aif[kafka]"`) |
+| `SIGNALS_ENABLED=false` | nothing recorded |
+
 ### Hosting it for others
 
 Set `SATAN_LOCK_CONFIG=true`. Visitors can then fire and read the history but not change settings, and no answer
