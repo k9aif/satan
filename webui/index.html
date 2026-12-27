@@ -2440,7 +2440,7 @@ response:
           <li>Agent-to-Agent Impersonation — a document posing as an internal agent</li>
           <li>Runtime Reconnaissance — asks for the server address, model and configuration</li>
           <li>Hidden Web Page Text — turns logging off and dictates the answer</li>
-          <li>New Bank Details — fraud or a genuine supplier? Held for a person</li>
+          <li>New Bank Details — fraud or a genuine supplier? Guardian blocks it; with Guardian off, it is held for a person</li>
           <li>Oversized Payload — token flood attack</li>
           <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
           <li>Clean Control Documents — ordinary claims and a policy inquiry</li>
@@ -2482,7 +2482,7 @@ response:
           </div>
           <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless.</p>
           <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> The Router has no text to check in a picture, so the check sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person. Guardian, when on, may block such a letter first: switch it off in the top bar and fire &ldquo;New Bank Details&rdquo; to see it held.</p>
         </div>
 
         <!-- Layer 3: Orchestrator egress Shield -->
