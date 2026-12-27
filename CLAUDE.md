@@ -171,6 +171,11 @@ Shares the `k9-aif-framework/.venv` virtualenv — `run.sh` will error out if th
 
 "What Runs Where" (`#what-runs-where`) is an inline SVG of satan.k9x.ai's own deployment: update it by hand when a service moves machine or the agents' model changes. The table under it reads its model names from `/api/llm/config`. No addresses or ports in either: the page is public.
 
+The tab's "Download architecture (PDF)" button serves `diagrams/k9x-satan-architecture.pdf`, made from the tab itself by
+`python3 diagrams/make_architecture_pdf.py` (needs Chrome; cover, contents, light colours; model names and versions from
+satan.k9x.ai). Run it after any change to the tab and commit the PDF and its `.sha256`: `tests/test_architecture_pdf.py`
+fails when the PDF is older than the tab.
+
 `diagrams/shield_class.puml` is the PlantUML source for that class diagram. Regenerate with:
 
 ```bash

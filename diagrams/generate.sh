@@ -33,6 +33,8 @@ for puml in "$SCRIPT_DIR"/*.puml; do
   base=$(basename "$puml" .puml)
   echo "[generate] Rendering $base.puml → $base.png"
   $PUML -tpng -o "$SCRIPT_DIR" "$puml"
+  # The PDF uses the small diagram as vector art, sharp at any zoom.
+  [ "$base" = shield_class_small ] && $PUML -tsvg -o "$SCRIPT_DIR" "$puml"
 done
 
 echo "[generate] Done. Reload the Architecture tab in Satan."

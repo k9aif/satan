@@ -750,7 +750,7 @@ def dashboard():
     with open(html_path) as f:
         html = f.read()
     # Images get a content-hash URL, so a redrawn diagram is never served from a browser or edge cache.
-    html = re.sub(r"/static/([\w.-]+\.(?:png|jpg))", _versioned_static, html)
+    html = re.sub(r"/static/([\w.-]+\.(?:png|jpg|pdf))", _versioned_static, html)
     return HTMLResponse(
         content=html,
         headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},

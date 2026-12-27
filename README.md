@@ -171,7 +171,7 @@ k9x_satan/
 ├── fake_search/           ← lightweight server returning poisoned search results
 ├── runner/                ← sends attacks through a real K9-AIF pipeline
 ├── report/                ← formats BLOCKED / FLAGGED / PASSED results
-└── diagrams/              ← shield_class.puml (PlantUML class diagram)
+└── diagrams/              ← shield_class.puml (PlantUML class diagram), k9x-satan-architecture.pdf (from the Architecture tab: make_architecture_pdf.py)
 ```
 
 ---

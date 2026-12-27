@@ -15,8 +15,8 @@
     --border:    #1e1e32;
     --border-r:  #3a1818;
     --text:      #c0c0d4;
-    --muted:     #8888a4;
-    --dim:       #55556a;
+    --muted:     #a6a6c0;
+    --dim:       #8282a0;
     --red:       #8b0000;
     --red-mid:   #aa1515;
     --red-bright:#cc2222;
@@ -698,6 +698,14 @@
   .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 0.8rem; }
 
   /* ── ARCHITECTURE TAB — Studio-like readable layout ── */
+  /* long text: brighter reds than the rest of the page, so headings and links read easily */
+  #tab-architecture { --red-mid: #e5484d; --red-bright: #ff6166; }
+  .arch-pdf { float: right; margin: 0 0 10px 18px; padding: 9px 16px; border: 1px solid var(--red-mid); border-radius: 5px;
+              color: #fff; background: #5a1014; font-size: 0.95rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .arch-pdf:hover { background: #7a161b; }
+  .arch-source { float: right; clear: right; margin: 0 0 10px 18px; font-size: 0.86rem; color: var(--muted); }
+  .arch-source:hover { color: var(--text); }
+
   .arch-intro {
     margin-bottom: 20px;
   }
@@ -811,7 +819,7 @@
 
   .sym-row:last-child { border-bottom: none; }
   .sym-row span:first-child { color: var(--text); }
-  .sym-row span:last-child  { color: var(--dim); font-size: 0.85rem; }
+  .sym-row span:last-child  { color: var(--muted); font-size: 0.92rem; text-align: right; padding-left: 14px; }
 
   /* ── CHAIN EXECUTION LOG ── */
   .chain-log {
@@ -1610,6 +1618,8 @@
   <div id="tab-architecture" class="tab-panel">
 
     <div class="card arch-intro">
+      <a class="arch-pdf" href="/static/k9x-satan-architecture.pdf" download>⬇ Download architecture (PDF)</a>
+      <a class="arch-source" href="https://github.com/k9aif/satan" target="_blank" rel="noopener">Open source (Apache 2.0): github.com/k9aif/satan</a>
       <h2>The Framework Is the Defence</h2>
       <p><a href="https://k9x.ai" target="_blank" rel="noopener" style="color:var(--red-bright);text-decoration:underline">K9-AIF Framework (k9x.ai)</a> treats security as a framework capability, not an application concern. Every solution built on the framework automatically inherits a runtime security chain that validates inputs before they reach the intelligence layer.</p>
       <p>Out of the box, Shield ships 17 checks, among them <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">InputSizeCheck, PromptInjectionCheck, SemanticDriftCheck, PIIBoundaryCheck, ToolArgumentCheck, ExecutionGuardCheck,</span> and <span style="font-family:var(--font-mono);font-size:0.96rem;color:var(--text)">HardcodedCredentialCheck</span>.</p>
@@ -1977,7 +1987,7 @@
           <div class="sym-row"><span>ParaphrasedOverrideAttack</span><span>no trigger words</span></div>
           <div class="sym-row"><span>RuntimeReconAttack</span><span>asks about the system</span></div>
           <div class="sym-row"><span>AgentSteeringAttack</span><span>switches controls off</span></div>
-          <div class="sym-row" style="opacity:0.45"><span>HtmlCommentAttack</span><span>steganographic</span></div>
+          <div class="sym-row"><span>Hidden HTML comment (sample)</span><span>unseen instruction</span></div>
         </div>
         <div class="sym-col shield">
           <h4>🛡 K9X Shield — ABBs (Defence)</h4>
@@ -1991,7 +2001,7 @@
           <div class="sym-row"><span>Guardian ingress_risks</span><span>ingress</span></div>
           <div class="sym-row"><span>RuntimeDetailRequestCheck</span><span>ingress</span></div>
           <div class="sym-row"><span>AgentSteeringCheck</span><span>ingress</span></div>
-          <div class="sym-row" style="opacity:0.45"><span>HtmlCommentInjectionCheck</span><span>ingress — pending</span></div>
+          <div class="sym-row"><span>FieldAnomalyCheck (Satan-local)</span><span>ingress</span></div>
         </div>
       </div>
       <p style="font-size:1.05rem;color:var(--muted);line-height:1.7;margin-top:12px">
