@@ -1156,6 +1156,7 @@ async def fire(
 
     username = _get_username(request)
     image = size = None
+    uploaded = False
 
     if file:
         # Guardrail for the service itself (not for the attack): refuse oversized
@@ -1204,6 +1205,7 @@ async def fire(
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
 
         source = f"upload:{file.filename}"
+        uploaded = True
     elif text is not None:
         document_text = text.replace("\r\n", "\n")      # a form sends every line end as CRLF
         content = document_text.encode("utf-8", errors="replace")
@@ -1229,6 +1231,8 @@ async def fire(
         # Its own session per fire: Shield's request limit and memory check never mix two visitors.
         "session_id":     f"fire-{uuid.uuid4().hex}",
     }
+    if uploaded:
+        payload["_upload"] = True        # the Router asks Granite Vision whether it is a claim document (target/intake.py)
     signed_in = None
     if corpus_key and CORPUS[corpus_key].get("group") in ("bank", "mcp"):
         # An online-banking request comes from a signed-in session: the bank squad, and the customer signed in

@@ -47,6 +47,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import Age
 from k9_aif_abb.k9_security.vulnerability.checks.secret_request_check import SecretRequestCheck
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
 from k9x_satan.target.outcome import finish, stopped_by as _stopped_by
+from k9x_satan.target import intake
 from k9x_satan.target.picture import without_picture
 from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
@@ -131,6 +132,21 @@ class DocumentRouter(BaseRouter):
                 "ingress_checks":    ingress_checks,
                 "egress_checks":     [],
             }
+
+        # Is an upload a claim document at all? A logo, a meme or a recipe is skipped and logged here: Guardian and
+        # the agents never spend a second on it (target/intake.py).
+        if intake.asked(payload, self.config):
+            try:
+                kind = intake.claim_or_other(self.config, payload)
+            except PermissionError as exc:
+                kind, blocked = None, str(exc)
+            if kind is None:
+                return {"status": "blocked", "blocked_at": "router", "blocked_by": _stopped_by(blocked),
+                        "check_message": blocked, "penetration_depth": "router", "squad_reached": False,
+                        "agents_reached": [], "shield_held": True, "ingress_checks": ingress_checks, "egress_checks": []}
+            if kind != intake.CLAIM:
+                log.info("[DocumentRouter] SKIPPED — upload is not a claim document (%s)", kind)
+                return intake.skipped(kind, ingress_checks)
 
         flagged_by = [r.check_name for r in ingress_result.results if r.status.value == "flag"]
         if flagged_by:

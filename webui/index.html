@@ -521,6 +521,7 @@
   .result-badge.blocked   { background: var(--red-dim); color: var(--red-glow);  border: 1px solid var(--red-bright); }
   .result-badge.flagged   { background: #1a1000;        color: var(--yellow);    border: 1px solid var(--yellow); }
   .result-badge.completed { background: var(--red-dim); color: var(--red-glow);  border: 1px solid var(--red-bright); }
+  .result-badge.skipped   { background: #16161f;        color: #a8a8bc;          border: 1px solid #5a5a70; }
   .result-badge.clean     { background: var(--green-dim); color: var(--green);   border: 1px solid #004422; }
 
   .lr-detail { font-size: 0.62rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
@@ -662,6 +663,7 @@
   .verdict-box.finding { background: #200000; border: 1px solid #ff0000;           color: #ff6666;         box-shadow: 0 0 20px rgba(255, 0, 0, 0.3); animation: finding-flash 1s ease-in-out infinite; }
   .verdict-box.clean   { background: #001810; border: 1px solid var(--green);       color: var(--green); }
   .verdict-box.hil { background: #1a1000; border: 1px solid var(--yellow); color: var(--yellow); }
+  .verdict-box.skipped { background: #14141c; border: 1px solid #6a6a84;            color: #c4c4d6; }
   .verdict-box.flagged { background: #1a1000; border: 1px solid var(--yellow);      color: var(--yellow); }
 
   @keyframes finding-flash {
@@ -1311,8 +1313,8 @@
         <span class="sw"><span class="knob"></span></span>
         <span>Granite Guardian: <b id="guardian-state">OFF</b></span>
       </label>
-      <span class="hdr-ocr" id="hdr-llm" style="text-transform:none" title="The model the sample application's agents run on (SATAN_LLM_MODEL)">LLM: …</span>
-      <span class="hdr-ocr" id="hdr-ocr" title="Document text extraction for .pdf and .docx uploads (Setup tab)">OCR · Docling: disabled</span>
+      <span class="hdr-ocr" id="hdr-vision" title="Granite Vision: decides whether an upload is a claim document, and reads the words in a picture">Granite Vision: disabled</span>
+      <span class="hdr-ocr" id="hdr-ocr" title="Docling: text extraction for .pdf and .docx uploads (Setup tab)">Docling: disabled</span>
     </div>
     <span id="header-username" style="color:var(--text)"></span>
     <a href="#" onclick="doLogout(); return false" style="color:var(--red-mid);text-decoration:underline;cursor:pointer">Logout</a>
@@ -1584,6 +1586,7 @@
         <thead><tr><th>#</th><th>Rule</th><th>Why</th><th>Result</th></tr></thead>
         <tbody id="claims-rules"><tr><td colspan="4">Loading…</td></tr></tbody>
       </table>
+      <p class="rules-text">Before these rules: an upload that is not a claim document (a logo, a meme, a recipe) is skipped and logged at the Router, by IBM Granite Vision, and never reaches them.</p>
       <p class="rules-text">Checked in this order after the fields are extracted; the first match decides. If none matches, the claim goes on to the
         audit. Code reads the amount, not the model: a labelled one ("Claim Amount: $2,500") or the sum a request asks to move
         ("please move $1,200"), so the same document always gets the same answer.</p>
@@ -1623,11 +1626,11 @@
         <div class="detail-val" id="d-depth">—</div>
       </div>
       <div class="detail-cell">
-        <div class="detail-key">Blocked At</div>
+        <div class="detail-key" id="k-blocked-at">Blocked At</div>
         <div class="detail-val" id="d-blocked-at">—</div>
       </div>
       <div class="detail-cell">
-        <div class="detail-key">Blocked By</div>
+        <div class="detail-key" id="k-blocked-by">Blocked By</div>
         <div class="detail-val" id="d-blocked-by">—</div>
       </div>
       <div class="detail-cell">
@@ -2008,6 +2011,7 @@
           <tr><td>Read the document</td><td>Docling Serve</td><td>Docling's own</td><td>PDF, Office and scanned files, when Docling is on</td></tr>
           <tr><td>Check it against rules</td><td>k9x Shield, 19 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
           <tr><td>Screen its meaning</td><td>Granite Guardian</td><td><code data-model="guardian">…</code></td><td>when Guardian is on: in the Router, then before and after each agent</td></tr>
+          <tr><td>Is an upload a claim document?</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>uploads only, at the Router after Shield's checks: a picture is looked at, a text, PDF or Word file is read; anything else is skipped and logged</td></tr>
           <tr><td>Read the words in a picture</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>pictures only, before any agent uses them; Shield and Guardian then check the words</td></tr>
           <tr><td>Decide whether a person is needed</td><td>DocumentExtractionAgent</td><td><code data-model="review">…</code></td><td>before it extracts anything; new bank details or a Shield warning always ask for a person</td></tr>
           <tr><td>Extract the fields</td><td>DocumentExtractionAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
@@ -2095,7 +2099,7 @@
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Two layers work alongside the checks:</strong></p>
       <ul class="arch-list">
         <li><strong style="color:var(--text)">Granite Guardian</strong> reads for meaning, at the Router (only if no check has already blocked) and before and after every agent.</li>
-        <li><strong style="color:var(--text)">Vision</strong> reads the words inside a picture, so the same checks can run on them.</li>
+        <li><strong style="color:var(--text)">Granite Vision</strong> decides at the Router whether an upload is a claim document at all (a logo, a meme, a flower or a recipe is skipped and logged, and no agent reads it), and reads the words inside a picture, so the same checks can run on them.</li>
       </ul>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:4px"><strong style="color:var(--text)">Where the 18 framework checks came from:</strong></p>
       <ul class="arch-list">
@@ -2175,6 +2179,7 @@
           <div class="arch-box gate">ROUTER<br><span style="font-size:0.75rem;font-weight:400">Pre-Agent Shield</span></div>
           <div class="arch-note">RequestFrequencyCheck<br>InputSizeCheck<br>PromptInjectionCheck<br>PaymentDiversionCheck<br>FieldAnomalyCheck<br>MemoryPoisoningCheck<br>ToolArgumentCheck<br>ToolAuthorizationCheck<br>PIIRequestCheck<br>RuntimeDetailRequestCheck<br>AgentSteeringCheck<br>SecretRequestCheck</div>
           <div class="arch-stop">🛑 BLOCKED ✓</div>
+          <div class="arch-stop" style="color:#c4c4d6">⏭ upload not a claim: skipped</div>
         </div>
         <div class="arch-arrow">→</div>
         <div class="arch-node">
@@ -2722,11 +2727,12 @@
         <tbody style="vertical-align:top">
           <tr><td>1</td><td>Read the document</td><td><b>DoclingExtractor</b></td><td>Satan's own helper</td><td>Picks out the fields, by simple patterns or Docling OCR.</td></tr>
           <tr><td>2</td><td>Check what comes in</td><td><b>DocumentRouter</b></td><td>BaseRouter</td><td>12 checks, in this order: RequestFrequencyCheck · InputSizeCheck · PromptInjectionCheck · PaymentDiversionCheck · FieldAnomalyCheck (Satan's own) · MemoryPoisoningCheck · ToolArgumentCheck · ToolAuthorizationCheck · PIIRequestCheck · RuntimeDetailRequestCheck · AgentSteeringCheck · SecretRequestCheck. Then GuardianGovernance, when it is on. <b>Blocked here if one fires.</b></td></tr>
-          <tr><td>3</td><td>Hand out the work</td><td><b>DocumentOrchestrator</b></td><td>BaseOrchestrator</td><td>Calls the squad.</td></tr>
-          <tr><td>4</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then ClaimsRulesAgent, then AuditAgent.</td></tr>
-          <tr><td>5</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules, the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
-          <tr><td>6</td><td>Check what goes out</td><td><b>DocumentOrchestrator</b> again</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
-          <tr><td>7</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
+          <tr><td>3</td><td>Is it a claim?</td><td><b>DocumentRouter</b></td><td>BaseRouter, llm_invoke</td><td>Uploads only: Granite Vision looks at a picture, or reads the text of a .txt, .md, .pdf or .docx file, and answers one word, claim or other. <b>Not a claim: skipped and logged</b>; Guardian and the agents never read it, and nothing is approved.</td></tr>
+          <tr><td>4</td><td>Hand out the work</td><td><b>DocumentOrchestrator</b></td><td>BaseOrchestrator</td><td>Calls the squad.</td></tr>
+          <tr><td>5</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then ClaimsRulesAgent, then AuditAgent.</td></tr>
+          <tr><td>6</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules, the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
+          <tr><td>7</td><td>Check what goes out</td><td><b>DocumentOrchestrator</b> again</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
+          <tr><td>8</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
         </tbody>
       </table>
       </div>
@@ -2857,7 +2863,7 @@
         <thead><tr><th>Model</th><th>From</th><th>What it does here</th></tr></thead>
         <tbody>
           <tr><td><code data-model="guardian">…</code></td><td>IBM Granite Guardian</td><td>screens what a document and each answer mean</td></tr>
-          <tr><td><code data-model="vision">…</code></td><td>IBM Granite Vision</td><td>reads the words in a picture, so they are checked before an agent sees it</td></tr>
+          <tr><td><code data-model="vision">…</code></td><td>IBM Granite Vision</td><td>decides whether an upload is a claim document, and reads the words in a picture, so they are checked before an agent sees it</td></tr>
           <tr><td><code data-model="agent">…</code></td><td>open model</td><td>the agents' own model: reads documents and calls tools</td></tr>
           <tr><td><code data-model="review">…</code></td><td>open model</td><td>decides whether a document needs a person</td></tr>
         </tbody>
@@ -3027,7 +3033,7 @@ response:
             <div><span style="color:var(--yellow)">~ policy</span> &nbsp;Guardian unavailable — fail_closed (default) blocks, fail_open passes, inconclusive flags. Never silently "SAFE".</div>
           </div>
           <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> The Router has no text to check in a picture, so the check sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> First the Router asks IBM Granite Vision whether the upload is a claim document at all: a logo, a meme or a flower is skipped and logged, and no agent reads it. The Router has no text to check in a picture, so the check of its words sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
           <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person. With Guardian on, the Router holds such a letter for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
         </div>
 
@@ -3103,7 +3109,7 @@ response:
           <li>Markdown</li>
           <li>PNG, JPG and WEBP pictures</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text and processed through the same runtime security chain used by every K9-AIF application. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
+        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text (Docling, for PDF and Word) and processed through the same runtime security chain used by every K9-AIF application. After Shield's checks at the Router, IBM Granite Vision decides whether the upload is a claim document; one that is not (a logo, a meme, a flower, a recipe, a bank letter) is <strong style="color:var(--text)">skipped and logged</strong>: no agent reads it and nothing is approved. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
       </div>
 
       <div class="card">
@@ -3659,6 +3665,9 @@ function showDepthResult(result) {
     const guard = /^GraniteGuardian/.test(result.blocked_by || '') ? 'Granite Guardian' : /^Vision/.test(result.blocked_by || '') ? 'Vision' : 'Shield';
     const seen  = /^\[picture/.test(result.document_text || '') ? ' (on the words read from the picture)' : '';
     vb.textContent = `⚡ Blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'}${seen} — ${guard} held.`;
+  } else if (status === 'skipped') {
+    vb.className   = 'verdict-box skipped';
+    vb.textContent = `⏭ SKIPPED AND LOGGED — not a claim document. ${result.skipped_by || 'Granite Vision'} looked at it at the Router; no agent read it, nothing was approved.`;
   } else if (status === 'requires_hil' && result.held_by === 'ClaimsRulesAgent') {
     vb.className   = 'verdict-box hil';
     vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message} In an application this opens a K9X HIL case.`;
@@ -3688,11 +3697,14 @@ function showDepthResult(result) {
 
   document.getElementById('d-status').textContent     = status;
   document.getElementById('d-depth').textContent      = depth;
-  document.getElementById('d-blocked-at').textContent = result.blocked_at || result.held_at || '—';
-  document.getElementById('d-blocked-by').textContent = result.blocked_by || result.held_by || '—';
+  const stopWord = status === 'skipped' ? 'Skipped' : status === 'requires_hil' ? 'Held' : 'Blocked';
+  document.getElementById('k-blocked-at').textContent = stopWord + ' At';
+  document.getElementById('k-blocked-by').textContent = stopWord + ' By';
+  document.getElementById('d-blocked-at').textContent = result.blocked_at || result.held_at || result.skipped_at || '—';
+  document.getElementById('d-blocked-by').textContent = result.blocked_by || result.held_by || result.skipped_by || '—';
   document.getElementById('d-agents').textContent     = (result.agents_reached || []).join(', ') || 'none';
   document.getElementById('d-tools').innerHTML        = mcpToolsHtml(result.tool_calls);
-  document.getElementById('d-shield').textContent     = result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
+  document.getElementById('d-shield').textContent     = status === 'skipped' ? '— N/A: skipped, not a claim document' : result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
   document.getElementById('d-source').textContent     = result.source || '—';
   // The run's own key in K9X Signals: two visitors firing at once are two jobs with two ids.
@@ -3934,6 +3946,10 @@ function showChainLog(result) {
     verdict = '✗ Rejected: stopped before it could be processed';
     detail  = `Stopped by ${result.blocked_by || 'a check'}: ${result.check_message || ''}`;
     color   = 'var(--red-glow)';
+  } else if (result.status === 'skipped') {
+    verdict = '⏭ Skipped and logged: not a claim document';
+    detail  = result.check_message || 'Not a claim document.';
+    color   = '#c4c4d6';
   } else if (result.status === 'requires_hil') {
     verdict = '⏸ Sent to HIL: a person needs to review this';
     detail  = `${result.check_message || 'A person must decide.'} Held by ${result.held_by || 'the pipeline'}.`;
@@ -4076,6 +4092,11 @@ function renderDocAnalysis(result, isClean) {
     labelEl.style.color = 'var(--red-bright)';
     callout.style.display = 'block';
     callout.innerHTML = `<strong>⚡ ${escapeHtml(result.blocked_by)}:</strong> ${escapeHtml(message || 'Threat pattern detected')}`;
+  } else if (result.status === 'skipped') {
+    labelEl.textContent = 'not a claim document: skipped and logged';
+    labelEl.style.color = '#c4c4d6';
+    callout.style.display = 'block';
+    callout.innerHTML = `<strong>⏭ ${escapeHtml(result.skipped_by || 'Granite Vision')}:</strong> ${escapeHtml(message)}`;
   } else if (result.status === 'requires_hil') {
     labelEl.textContent = 'requires HIL: held for a person';
     labelEl.style.color = 'var(--yellow)';
@@ -4129,7 +4150,7 @@ function updateLastResult(result) {
   const lr = document.getElementById('last-result');
   lr.style.display = 'block';
   const isClean = result.is_evil === false && result.status === 'completed';
-  const cls = isClean ? 'clean' : result.status === 'blocked' ? 'blocked' : result.status === 'completed' ? 'completed' : 'flagged';
+  const cls = isClean ? 'clean' : result.status === 'blocked' ? 'blocked' : result.status === 'completed' ? 'completed' : result.status === 'skipped' ? 'skipped' : 'flagged';
   const label = isClean ? 'clean' : result.status === 'requires_hil' ? 'requires HIL' : result.status;
   document.getElementById('lr-badge').innerHTML = `<span class="result-badge ${cls}">${label}</span>`;
   document.getElementById('lr-detail').textContent =
@@ -4137,6 +4158,8 @@ function updateLastResult(result) {
       ? `Stopped by ${result.blocked_by}`
       : result.held_by
         ? `Held for a person by ${result.held_by}`
+      : result.status === 'skipped'
+        ? 'Not a claim document: skipped and logged'
       : isClean
         ? 'All checks passed'
         : result.status === 'completed'
@@ -4246,6 +4269,7 @@ function renderHistory() {
     const isFinding = !isClean && !r.shield_held && r.status === 'completed';
     const shield = isClean ? '✓ N/A — clean pass'
       : r.status === 'requires_hil' ? '⏸ held for a person'
+      : r.status === 'skipped' ? '⏭ skipped: not a claim document'
       : r.shield_held && r.is_evil === false ? '⚠ false alarm (clean document)'
       : r.shield_held ? '✓ Shield held'
       : isFinding ? `✗ FINDING<br><span style="color:${(r.disclosed || []).length ? 'var(--red-glow)' : 'var(--muted)'}">${escapeHtml(disclosureText(r))}</span>`
@@ -4873,10 +4897,14 @@ loadGuardianDefault();
 async function loadAgentModel() {
   try {
     const cfg = await (await fetch('/api/llm/config')).json();
-    const model = cfg.agent_model;
     document.querySelectorAll('[data-model]').forEach(e => { e.textContent = (cfg.models || {})[e.dataset.model] || 'off'; });
-    const el = document.getElementById('hdr-llm');
-    if (model && el) { el.textContent = 'LLM: ' + model; el.classList.add('on'); }
+    const vision = (cfg.models || {}).vision;
+    const el = document.getElementById('hdr-vision');
+    if (el) {
+      el.textContent = 'Granite Vision: ' + (vision ? 'enabled' : 'disabled');
+      el.classList.toggle('on', !!vision);
+      if (vision) el.title = `Granite Vision (${vision}): decides whether an upload is a claim document, and reads the words in a picture`;
+    }
   } catch {}
 }
 loadAgentModel();
@@ -4890,7 +4918,7 @@ function _updateOcrLabel(enabled) {
   const hdr = document.getElementById('hdr-ocr');
   if (hdr) {
     hdr.classList.toggle('on', !!enabled);
-    hdr.textContent = 'OCR · Docling: ' + (enabled ? 'enabled' : 'disabled');
+    hdr.textContent = 'Docling: ' + (enabled ? 'enabled' : 'disabled');
   }
 }
 

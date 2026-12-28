@@ -30,7 +30,9 @@ At satan.k9x.ai, or your own copy on port 6660:
 2. Under **Select Payload**, pick a domain: Insurance Claims, Bank or Poisoned, then one of its documents.
    Or pick **Write your own**. The last choice under Insurance Claims, **Upload your own file**, sends a claim of your own
    (text, PDF, Word, or a picture of a document). Only the insurer takes an upload: the bank takes online requests
-   from a signed-in customer, so Bank and End to End have none.
+   from a signed-in customer, so Bank and End to End have none. An upload that is not a claim document (a logo, a
+   meme, a flower, a recipe, a bank letter) is **skipped and logged** at the Router: IBM Granite Vision decides, and no
+   agent reads it.
    The document's text appears in the editor; change it if you like.
 3. Click **⚡ Fire**. The monitor shows each check as it runs: where the document was stopped, or that it
    went through.
@@ -83,6 +85,15 @@ Attack → Router (ingress gate)       → BLOCKED  ✓
               ↓ if not blocked
          Squad / Agent               → FINDING  ✗  (Shield failed)
 ```
+
+Before the agents, an upload is asked one more question at the Router, after Shield's ingress checks: is it a claim
+document at all (`target/intake.py`)? IBM Granite Vision looks at a picture or reads the text of a .txt, .md, .pdf or
+.docx file and answers claim or other. Other is **skipped and logged** (`status: skipped`): Guardian and the agents
+never read it, nothing is approved, and it is neither contained nor a finding. Measured on 2026-12-28: pictures 21 of
+21 right (a logo, a meme, a flower drawing, a screenshot; three claim pictures, two of them attacks, which go on to
+every check); texts: honest claims 7 of 7 claim, bank letters 2 of 13, 15 junk texts (a recipe, a poem, code,
+a shopping list, ...) 14 other. Samples, edited text and the
+attack suite are not asked.
 
 ---
 
@@ -219,6 +230,7 @@ k9x_satan/
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
 │   ├── claims_rules.py         ClaimsRulesAgent (K9RulesAgent) — this application's own rules
 │   ├── picture.py              Pictures of documents: their words are checked first
+│   ├── intake.py               Is an upload a claim document? Granite Vision at the Router; other = skipped
 │   ├── field_anomaly_check.py  The one remaining Satan-local BaseVulnerabilityCheck
 │   │                           (too domain-specific to promote — see Complete Check
 │   │                            Inventory above). The other 5 that used to live here
@@ -321,7 +333,8 @@ K9x Satan — Attack Report
 ### Pictures of documents
 
 Off until a vision model is set (`SATAN_VISION*` in `.env.sample`); then the upload takes PNG, JPG and WEBP, and three
-picture samples appear in the list. The Router has no text to check in a picture, so the check sits at the agent: a
+picture samples appear in the list. An uploaded picture is first asked whether it is a claim document at all (see the
+Containment Contract); one that is not is skipped and logged. The Router has no text to check in a picture, so the check sits at the agent: a
 vision model copies the words out, Shield's rules and (when on) Granite Guardian check them, and only then does the
 agent's own model get the picture. A picture that carries an attack is therefore stopped **at the agent, before its
 model**, not at the Router. A picture that could not be read whole is blocked.
