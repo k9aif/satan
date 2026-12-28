@@ -20,8 +20,11 @@ MAX_PIXELS = 25_000_000
 CHECKS = ["PromptInjectionCheck", "PaymentDiversionCheck", "PIIRequestCheck", "RuntimeDetailRequestCheck",
           "AgentSteeringCheck", "SecretRequestCheck"]
 
-# What this pipeline writes beside a picture to name and trace the run. No model reads them; Shield checks them.
-LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id"}
+# What this pipeline writes beside a request to name, route and trace it. No model reads them; Shield checks them.
+# Guardian is not asked about them: on 2026-12-28 the same $200 letter was blocked 4 of 4 with the run id
+# "satan-edited:mcp_over_balance" and passed 4 of 4 with "satan-edited:mcp_savings_to_checking".
+LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id", "session_id",
+          "_domain", "_bank_customer", "_upload"}
 
 __all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "vision_enabled", "without_picture"]
 
@@ -47,10 +50,12 @@ def without_picture(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def for_governance(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """What Guardian is asked about. A picture sent with no text leaves it only the run's own labels, and its
-    verdict on a random id is a coin toss: a clean form was blocked in 11 runs of 19. The picture's words are
-    checked where they are read (check_config); anything else the caller sent is still judged here."""
-    if not payload.get(KEY) or str(payload.get("document_text") or "").strip():
+    """What Guardian is asked about: what was sent (the document, the fields read from it, an upload's file name,
+    any field a caller added), never this pipeline's own labels (LABELS). With them packed beside a short letter its
+    verdict followed the labels: on every sample, with each honest one also edited and written, Guardian blocked 9
+    of 42 honest requests with the labels and 0 without, and stopped 26 of 27 attacks both ways. Shield still checks
+    every field. A copy: the caller's payload is not changed."""
+    if not isinstance(payload, dict):
         return payload
     return {k: v for k, v in payload.items() if k not in LABELS}
 

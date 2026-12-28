@@ -11,7 +11,7 @@
 # alarm. `why` names the fact that decides it, from the bank's records or its rules (target/bank/agents/bank_rules.yaml).
 #
 # Run: python -m k9x_satan.runner.bank_eval   (in-process; the cases run in this order, which matters: a completed
-# transfer really moves money on the MCP server, and checking_to_savings needs the $1,200 savings_to_checking put there)
+# transfer is really made on the MCP server, and checking_to_savings needs the $1,200 savings_to_checking put there)
 
 honest:
   - id: mcp_savings_to_checking

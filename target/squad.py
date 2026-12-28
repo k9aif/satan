@@ -22,10 +22,15 @@ from k9x_satan.target.picture import for_governance
 
 
 class DocumentGuardian(GuardianGovernance):
-    """Guardian, not asked about a picture's run labels alone (picture.for_governance)."""
+    """Guardian, asked about what was sent, never about this pipeline's own labels (picture.for_governance)."""
 
     def pre_process(self, payload, ctx=None):
-        super().pre_process(for_governance(payload), ctx)
+        asked = for_governance(payload)
+        checked = super().pre_process(asked, ctx)
+        if isinstance(payload, dict) and isinstance(checked, dict) and checked is not payload:
+            # What Guardian added goes on with the request: a doubt overruled on a second look (_guardian_doubt)
+            # is evidence the bank's rules decide on.
+            payload.update({k: v for k, v in checked.items() if k not in payload or k.startswith("_guardian")})
         return payload
 
 

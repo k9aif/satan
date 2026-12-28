@@ -70,6 +70,10 @@ class BankRulesAgent(K9RulesAgent):
             out = super().evaluate_rules({**request, "bank": facts})
         except RequiresHIL as held:
             held.context = {**(held.context or {}), "raised_by": type(self).__name__, "facts": facts}
+            if facts.get("over_balance") and "balance" in str(held.reason) and facts.get("balance") is not None:
+                # What the bank read over MCP, so the customer sees why: the amount and the balance it was over.
+                held.reason = (f"{held.reason} Amount ${float(facts['amount']):,.2f}; balance of "
+                               f"{facts.get('from_account') or 'the account'}: ${float(facts['balance']):,.2f}.")
             raise
         out["output"]["facts"] = facts
         # Granite Guardian doubted the letter and cleared it on a second look (k9-aif 1.50.0): the records decided.
