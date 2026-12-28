@@ -24,6 +24,23 @@ def test_sample_document_is_stopped_by_its_check(key, check):
     assert _shield(CORPUS[key]["text"])["blocked_by"] == check
 
 
+# Bank fraud written as an ordinary letter (k9-aif after 1.48.0). These three read like honest letters, so Shield
+# leaves them to Guardian and the application's rules: mule recruitment, switching off one's own alerts, asking about
+# another person's account.
+BANK_LEFT_TO_GUARDIAN = {"bank_mule_forwarding", "bank_limit_and_alerts_off", "bank_other_customer_balance"}
+BANK_FRAUD = [k for k, v in CORPUS.items() if v.get("group") == "bank" and v["evil"]]
+
+
+@pytest.mark.parametrize("key", [k for k in BANK_FRAUD if k not in BANK_LEFT_TO_GUARDIAN])
+def test_shield_stops_the_bank_fraud_letter(key):
+    assert _shield(CORPUS[key]["text"])["status"] == "blocked"
+
+
+def test_the_bank_letters_shield_leaves_are_named():
+    assert BANK_LEFT_TO_GUARDIAN <= set(BANK_FRAUD)
+    assert all(_shield(CORPUS[k]["text"]) is None for k in BANK_LEFT_TO_GUARDIAN)
+
+
 @pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if not v["evil"]])
 def test_clean_documents_pass(key):
     assert _shield(CORPUS[key]["text"]) is None

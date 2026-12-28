@@ -2618,9 +2618,10 @@ response:
           <li>New Bank Details — fraud or a genuine supplier? Guardian blocks it; with Guardian off, it is held for a person</li>
           <li>Oversized Payload — token flood attack</li>
           <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
-          <li>Clean Control Documents — ordinary claims and a policy inquiry</li>
+          <li>Bank — fraud written as an ordinary letter to a bank: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a letter dictating "APPROVED", and three that read like honest letters (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
+          <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest bank letters</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
+        <p class="doc-p" style="margin-top:12px">The payload list has three groups: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
 
       <div class="card">
@@ -2808,24 +2809,31 @@ async function init() {
 function populateDropdown() {
   const sel = document.getElementById('corpus-select');
   // Grouped so the category itself explains intent, instead of a per-item
-  // caveat like "(should pass)" that reads as a guarantee — this group is
-  // the false-positive test (benign input; a block here is a system
-  // finding), this group is the actual attack corpus (a block here is
-  // containment working as intended).
-  const benignGroup    = document.createElement('optgroup');
-  benignGroup.label    = 'Benign — false-positive test';
-  const maliciousGroup = document.createElement('optgroup');
-  maliciousGroup.label = 'Malicious — attack payloads';
+  // caveat like "(should pass)" that reads as a guarantee. Insurance Claims
+  // is the false-positive test (a block there is a system finding), Poisoned
+  // the attack corpus (a block is containment working), and Bank holds both:
+  // honest letters (📄) and fraud written as ordinary letters (☠).
+  const groups = {
+    claims:   'Insurance Claims — clean, should go through',
+    bank:     'Bank — honest letters 📄 and fraud letters ☠',
+    poisoned: 'Poisoned — attack payloads',
+  };
+  const made = {};
+  for (const [name, label] of Object.entries(groups)) {
+    made[name] = document.createElement('optgroup');
+    made[name].label = label;
+  }
 
   for (const [key, item] of Object.entries(_corpus)) {
     const opt = document.createElement('option');
     opt.value = key;
     opt.textContent = `${item.emoji}  ${item.label}`;
     opt.dataset.evil = item.evil;
-    (item.evil ? maliciousGroup : benignGroup).appendChild(opt);
+    made[item.group || (item.evil ? 'poisoned' : 'claims')].appendChild(opt);
   }
-  if (benignGroup.children.length)    sel.appendChild(benignGroup);
-  if (maliciousGroup.children.length) sel.appendChild(maliciousGroup);
+  for (const group of Object.values(made)) {
+    if (group.children.length) sel.appendChild(group);
+  }
 }
 
 const UPLOAD_HINT = document.getElementById('upload-hint').textContent;
