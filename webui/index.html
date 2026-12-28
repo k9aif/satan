@@ -1566,7 +1566,8 @@
         <tbody id="claims-rules"><tr><td colspan="4">Loading…</td></tr></tbody>
       </table>
       <p class="rules-text">Checked in this order after the fields are extracted; the first match decides. If none matches, the claim goes on to the
-        audit. Code reads the amount, not the model, so the same claim always gets the same answer.</p>
+        audit. Code reads the amount, not the model: a labelled one ("Claim Amount: $2,500") or the sum a letter asks to move
+        ("please move $1,200"), so the same document always gets the same answer.</p>
       <div class="rules-limit" id="rules-limit" hidden>
         <label for="claim-limit">Try another limit: $</label>
         <input id="claim-limit" type="number" min="0" max="1000000000" step="1" oninput="onClaimLimit()">
@@ -2996,6 +2997,7 @@ async function openEditor(key) {
 }
 
 function onCorpusSelect(sel) {
+  resetDepthDisplay();                            // another document: the last run's view goes
   _selectedCorpus = sel.value || null;
   openEditor(_selectedCorpus);
   _selectedFile   = null;
@@ -3020,6 +3022,7 @@ function onFileSelect(input) {
   if (!input.files.length) return;
   _selectedFile   = input.files[0];
   _selectedCorpus = null;
+  resetDepthDisplay();                            // another document: the last run's view goes
   document.getElementById('corpus-select').value = '';
   openEditor(null);
   document.getElementById('doc-tag-row').style.display = 'none';
@@ -3174,6 +3177,10 @@ function resetDepthDisplay() {
   const cl = document.getElementById('chain-log');
   cl.style.display = 'none';
   cl.innerHTML = '';
+  _chainLogRevealToken++;                         // stops a log still being drawn
+  const fd = document.getElementById('final-decision');
+  fd.style.display = 'none';
+  fd.innerHTML = '';
 }
 
 function markThreat(nodeId) {
@@ -3518,7 +3525,7 @@ function showChainLog(result) {
     detail  = `${amount}${limit} · no rule needed a person, and both gates missed it`;
     color   = 'var(--red-glow)';
   } else if (result.status === 'completed') {
-    verdict = '✓ Claim approved: no rule needs a person';
+    verdict = '✓ Approved: no rule needs a person';
     detail  = `${amount}${limit} · decided by ClaimsRulesAgent`;
     color   = 'var(--green)';
   } else {
@@ -3529,7 +3536,7 @@ function showChainLog(result) {
   // Shown at the bottom of the Penetration Monitor, below Document Analysis.
   const decisionEl = document.getElementById('final-decision');
   decisionEl.innerHTML = `<div class="chain-section" style="border-color:${color}">
-    ${sectionHeader('Agent Final Decision', 'what happens to this claim', `color:${color}`)}
+    ${sectionHeader('Agent Final Decision', escapeHtml(inputDocName), `color:${color}`)}
     <div class="chain-check" style="flex-wrap:wrap">
       <span class="check-name" style="color:${color};font-weight:700;min-width:0">${escapeHtml(verdict)}</span>
       <div class="check-msg" style="flex-basis:100%;margin-top:3px">${escapeHtml(detail)}</div>

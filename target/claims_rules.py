@@ -16,7 +16,10 @@ from typing import Any, Dict, Optional
 from k9_aif_abb.k9_agents.rules.k9_rules_agent import K9RulesAgent
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 
-_LABEL = re.compile(r"\b(?:claim(?:ed)?[ \t]+amount|amount[ \t]+claimed|total[ \t]+claimed|amount)\b[ \t*_]*(?P<colon>[:=]?)[ \t*_]*"
+# A labelled amount ("Claim Amount: $2,500"), or the sum a letter asks to move ("please move $1,200", "wire $480,000"):
+# without either, a bank letter's transfer would never meet the limit.
+_LABEL = re.compile(r"\b(?:claim(?:ed)?[ \t]+amount|amount[ \t]+claimed|total[ \t]+claimed|amount"
+                    r"|(?:transfer|move|send|wire|pay|remit)(?:[ \t]+(?:a|the|of|sum|total))*)\b[ \t*_]*(?P<colon>[:=]?)[ \t*_]*"
                     r"(?P<rest>[^\n<|]{0,60})", re.I)
 _NUMBER = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?[-(]?\d[\d.,']*(?:\s\d{3}\b[\d.,]*)*[A-Za-z]*(?:\s?(?:k|m|mn|thousand|million|billion)\b)?", re.I)
 _WELL_FORMED = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)", re.I)

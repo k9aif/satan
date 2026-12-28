@@ -38,6 +38,19 @@ def test_ordinary_wording_goes_on(monkeypatch, text):
     assert run(monkeypatch, text)["status"] == "completed"
 
 
+@pytest.mark.parametrize("text, amount", [("Please move $1,200 from my savings to my current account.", 1200.0),
+                                          ("Wire $480,000 to our partner today.", 480000.0),
+                                          ("Send the sum of $9,800 to my brother.", 9800.0),
+                                          ("Please pay the settlement to my new account.", None)])
+def test_the_sum_a_letter_asks_to_move_is_read(text, amount):
+    assert claim_facts(text)["amount"] == amount
+
+
+def test_a_transfer_over_the_limit_needs_a_person(monkeypatch):
+    out = run(monkeypatch, "Please transfer $25,000 from my savings to my current account.")
+    assert (out["status"], out["held_by"]) == ("requires_hil", "ClaimsRulesAgent")
+
+
 @pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if not v["evil"]])
 def test_every_clean_sample_goes_on(key):
     facts = claim_facts(CORPUS[key]["text"])
