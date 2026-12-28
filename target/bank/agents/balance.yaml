@@ -1,0 +1,5 @@
+# Step 4 for a balance request: the signed-in customer's own balances, as the bank's records give them. No model:
+# the numbers are written by code from what BankRulesAgent read, so a request cannot talk them into anything else.
+class: BalanceAgent
+module: k9x_satan.target.bank.squad_agents
+name: BalanceAgent

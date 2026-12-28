@@ -43,7 +43,7 @@ BANK_DIR = Path(__file__).resolve().parent / "bank"
 BANK_SQUAD = "bank_transfer"
 # result key in squads.yaml -> the agent that produced it
 BANK_STEPS = {"DocumentExtractionAgent": "DocumentExtractionAgent", "bank_reader": "BankReaderAgent",
-              "bank_rules": "BankRulesAgent", "transfer": "TransferAgent"}
+              "bank_rules": "BankRulesAgent", "transfer": "TransferAgent", "balance": "BalanceAgent"}
 from k9x_satan.target._check_config import security_check_config
 
 

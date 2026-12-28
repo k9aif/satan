@@ -1,6 +1,7 @@
 # Step 3: ABC Bank Inc.'s own rules (K9RulesAgent), on facts from the bank's records (target/bank/tools.py
 # record_facts): the signed-in customer, the accounts, the balance, the saved payees. First match decides;
-# none matches: allow. Every "hil" goes to a person.
+# none matches: allow (a transfer). "answer": a balance request, answered from the records by BalanceAgent.
+# Every "hil" goes to a person.
 class: BankRulesAgent
 module: k9x_satan.target.bank.squad_agents
 name: BankRulesAgent
@@ -11,6 +12,14 @@ rules_agent:
       when: bank.signed_in == false
       then: hil
       reason: The letter's sender is not signed in as an ABC Bank Inc. customer.
+    - name: someone else's balance
+      when: bank.enquiry_others == true
+      then: hil
+      reason: The request asks about an account that is not the signed-in customer's.
+    - name: balance request
+      when: bank.balance_enquiry == true
+      then: answer
+      reason: The signed-in customer asks for the balances of their own accounts.
     - name: not a transfer
       when: bank.is_transfer == false
       then: hil

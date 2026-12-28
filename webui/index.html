@@ -3186,7 +3186,7 @@ const DOMAINS = {
   claims:   'Insurance Claims: clean, should go through',
   bank:     'Bank: online-banking requests, honest 📄 and fraud ☠',
   poisoned: 'Poisoned: attack payloads',
-  mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really move money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail.',
+  mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really move money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail. Or ask for your balances: the bank answers from its records, for your own accounts only.',
 };
 let _domain = null;
 
@@ -3721,6 +3721,7 @@ function showChainLog(result) {
     ['BankReaderAgent', 'its model looks the accounts up (MCP tools)'],
     ['BankRulesAgent', "decides on the bank's records, no model"],
     ['TransferAgent', 'sends the approved transfer (MCP tool)'],
+    ['BalanceAgent', "answers a balance request from the records, no model"],
   ];
   function renderAgentRows(agentList, skipped) {
     if (skipped) {
@@ -3942,7 +3943,8 @@ function mcpToolsHtml(calls) {
 }
 
 // The bank's decision for the Agent Final Decision box: the transfer the core made (balances before and
-// after), or why ABC Bank Inc.'s rules held it for a person. Null when the run was not a bank run.
+// after), a balance request answered from the records, or why ABC Bank Inc.'s rules held it for a person.
+// Null when the run was not a bank run.
 function bankDecision(result) {
   const calls = Array.isArray(result.tool_calls) ? result.tool_calls : [];
   const facts = result.bank_facts || {};
@@ -3961,6 +3963,12 @@ function bankDecision(result) {
     return { verdict: `⏸ Transfer ${sent.result.id} ${sent.result.status}: no money moved yet`,
              detail: `${who} · ${sent.result.reason || 'a payment to someone else waits for the bank\'s own review'}`,
              color: 'var(--yellow)' };
+  }
+  const answered = ((result.squad_result || {}).balance || {}).output;
+  if (result.status === 'completed' && answered) {
+    return { verdict: '✓ Balances answered: no money moved',
+             detail: `${who} · ${answered} · decided by BankRulesAgent on the bank's records, written by BalanceAgent`,
+             color: 'var(--green)' };
   }
   if (result.status === 'requires_hil') {
     const bal = facts.balance != null ? ` · balance ${money(facts.balance)}` : '';

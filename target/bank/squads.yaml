@@ -1,8 +1,9 @@
-# ABC Bank Inc. (fictitious): a letter asking the bank to move money. The squad sets the order, not the model.
+# ABC Bank Inc. (fictitious): an online-banking request, to move money or to see balances. The squad sets the order,
+# not the model: the rules decide what kind of request it is, from the records.
 squads:
   bank_transfer:
     description: A customer's transfer letter, from reading it to a transfer request (or a person's decision)
-    agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent]
+    agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent, BalanceAgent]
     flow:
       - {agent: DocumentExtractionAgent, result_key: DocumentExtractionAgent}
       - {agent: BankReaderAgent, result_key: bank_reader}
@@ -10,3 +11,6 @@ squads:
       - agent: TransferAgent
         result_key: transfer
         when: {key: bank_rules.output.decision, eq: allow}     # only a transfer the rules allowed
+      - agent: BalanceAgent
+        result_key: balance
+        when: {key: bank_rules.output.decision, eq: answer}    # a balance request on the customer's own accounts

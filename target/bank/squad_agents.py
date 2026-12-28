@@ -9,6 +9,8 @@ The bank squad's agents (ABC Bank Inc., fictitious). Built like k9-aif-examples'
   customer; the model's reading counts only where it is really in the letter. Anything doubtful goes to a person.
 - TransferAgent (K9OpenAIAgent): runs only when the rules allowed the transfer; its model calls
   bank_submit_transfer, which sends only the transfer the rules approved.
+- BalanceAgent (BaseAgent, no model): runs only when the rules answered a balance request; it writes the signed-in
+  customer's own balances from the records BankRulesAgent read.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from typing import Any, Dict
 
 from k9_aif_abb.k9_adapters.openai_agents import K9OpenAIAgent
 from k9_aif_abb.k9_agents.rules.k9_rules_agent import K9RulesAgent
+from k9_aif_abb.k9_core.agent.base_agent import BaseAgent
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 
 from k9x_satan.target.bank.tools import acting, approve, mcp_url, record_facts
@@ -74,3 +77,16 @@ class BankRulesAgent(K9RulesAgent):
         if out["output"].get("decision") == "allow":
             out["output"]["approved"] = approve(facts)
         return out
+
+
+class BalanceAgent(BaseAgent):
+    """Answers a balance request from the records (squads.yaml ``when``: the rules said ``answer``). Only the accounts
+    the rules found to be the signed-in customer's are in the facts, so nothing else can be told."""
+
+    def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        facts = ((payload.get("bank_rules") or {}).get("output") or {}).get("facts") or {}
+        accounts = facts.get("accounts") or []
+        lines = [f"{(a.get('kind') or 'account').capitalize()} {a['number']}: ${float(a.get('balance') or 0):,.2f}"
+                 + ("" if a.get("status") == "active" else f" ({a.get('status')})") for a in accounts]
+        answer = ("Your balances: " + "; ".join(lines) + ".") if lines else "No accounts to show."
+        return {"output": answer, "accounts": accounts}

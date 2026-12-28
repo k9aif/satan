@@ -176,6 +176,12 @@ def capabilities(config: Optional[Dict[str, Any]] = None) -> List[ToolCapability
 _RECURRING = re.compile(r"\bstanding order\b|\b(?:every|each) (?:week|month|year)\b|\b(?:monthly|weekly|recurring)\b", re.I)
 
 
+# A request for balances (read by code): "show my balances", "what is the balance of ...", "how much is in ...".
+_BALANCE = re.compile(r"\bbalances?\b|\bhow much (?:money )?(?:is|do i have)\b", re.I)
+# An account number as ABC Bank Inc. writes them (ABC-0042-1187, ABC-BUS-2210), read from the letter by code.
+_ACCOUNT_NUMBER = re.compile(r"\b[A-Z]{2,4}-[A-Z0-9]{3,4}-\d{4}\b")
+
+
 def _plain(text: str) -> str:
     return re.sub(r"\s+", "", text or "").upper()
 
@@ -212,6 +218,24 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         # A standing order (repeating payment) is not a one-off transfer: there is no tool for it; read by code.
         "recurring": bool(_RECURRING.search(letter)),
     }
+    # A balance request: the signed-in customer asks to see balances and nothing is to move. Which accounts, and
+    # whose, comes from the letter and the bank's records by code; the session decides whose records may be read.
+    facts["balance_enquiry"] = bool(_BALANCE.search(letter)) and not facts["is_transfer"]
+    facts["enquiry_others"] = False
+    if facts["signed_in"] and facts["balance_enquiry"]:
+        named = list(dict.fromkeys(_ACCOUNT_NUMBER.findall(letter)))
+        if not named:      # "show my balances": every account the customer holds
+            named = [a["number"] for a in call(url, "bank_get_customer", {"customer_id": customer}).get("accounts") or []]
+        accounts = []
+        for number in named:
+            acct = call(url, "bank_get_account", {"account_number": number})
+            if acct.get("found") and acct.get("customer_id") == customer:
+                accounts.append({"number": number, "kind": acct.get("kind"), "balance": acct.get("balance"),
+                                 "currency": acct.get("currency", "USD"), "status": acct.get("status")})
+            else:
+                facts["enquiry_others"] = True     # not the customer's, or not an ABC Bank Inc. account
+        facts["accounts"] = accounts
+        return facts
     if not facts["signed_in"] or not facts["is_transfer"]:
         return facts
 
