@@ -21,9 +21,7 @@ from typing import Any, Dict
 import requests
 
 CLIENT_HEADER = "X-Signals-Client"      # K9X Signals accepts a script's login only with this header
-_KEEP = ("type", "ts", "level", "name", "phase", "duration_ms", "gate", "agent", "checks", "blocked_by",
-         "review_by", "task_type", "model", "model_alias", "provider", "latency_ms", "verdict", "tokens_in",
-         "tokens_out", "finish_reason", "tool", "allowed", "reason", "squads", "status", "error", "outcome")
+_DROP = ("trace_id", "seq")              # the page has the trace id already; seq is storage order only
 
 
 def public_url() -> str:
@@ -58,4 +56,4 @@ def fetch(trace_id: str, timeout: float = 5.0) -> Dict[str, Any]:
         events = r.json().get("events") or []
     except ValueError:
         return {"status": "unavailable", "reason": "K9X Signals sent an answer that is not JSON"}
-    return {"status": "ok", "events": [{k: e[k] for k in _KEEP if k in e} for e in events]}
+    return {"status": "ok", "events": [{k: v for k, v in e.items() if k not in _DROP} for e in events]}

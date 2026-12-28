@@ -1400,7 +1400,7 @@
     <button id="tab-btn-attack" onclick="showTab('attack', this)">Penetration Monitor</button>
     <button onclick="showTab('rules', this)">Rules</button>
     <button onclick="showTab('results', this)">Results</button>
-    <button id="tab-btn-signals" onclick="showTab('signals', this)">K9X Signals</button>
+    <button id="tab-btn-signals" onclick="showTab('signals', this)" style="border:1.5px solid var(--red-bright);border-radius:999px;margin:6px 4px;padding-top:4px;padding-bottom:4px">K9X Signals</button>
     <button id="tab-btn-architecture" onclick="showTab('architecture', this)">Architecture</button>
     <button onclick="showTab('readme', this)">README</button>
   </div>
@@ -1711,6 +1711,15 @@
       <label for="signals-run" style="display:block;margin-top:10px;font-size:0.8rem;color:var(--muted)">Run</label>
       <select id="signals-run" onchange="loadSignalsRun(this.value)" style="width:100%;max-width:760px;margin-top:4px;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></select>
       <div id="signals-summary" style="margin-top:12px"></div>
+    </div>
+    <div class="card" id="signals-detail" style="display:none">
+      <div id="signals-ended"></div>
+      <div class="doc-h4" style="margin-top:14px">Path</div>
+      <div id="signals-path"></div>
+      <p class="doc-p" style="font-size:0.82rem;margin:6px 0 0 0">Bars: Router, Orchestrator, squad and agents. Marks: model calls (blue), Guardian checks (amber), Shield (green, red when it blocked), tool calls (white). Hover a mark for detail.</p>
+      <div id="signals-models"></div>
+      <div class="doc-h4" style="margin-top:16px">Events</div>
+      <p class="doc-p" style="font-size:0.82rem;margin:0 0 6px 0">Click an event to see its full record under it; click again to close it.</p>
     </div>
     <div class="card">
       <div id="signals-timeline" class="empty-state">Fire a document, then open this tab to see its run.</div>
@@ -3458,6 +3467,7 @@ async function fireAttack() {
     showDepthResult(result);
     updateLastResult(result);
     _history.unshift(result);
+    if (result.trace_id) _signalsTrace = result.trace_id;   // the K9X Signals tab opens on your newest run
     renderHistory();
     updateStats();
     updateCharts();
@@ -4115,7 +4125,7 @@ function renderHistory() {
 // ── K9X SIGNALS TAB ──────────────────────────────────────────────────────────
 // The server asks the K9X Signals API for one of this page's runs (/api/signals/run/<trace id>); events
 // reach Signals through Kafka a moment after a run, so "pending" is retried for a few seconds.
-let _signalsTrace = null, _signalsTry = 0, _signalsTimer = null;
+let _signalsTrace = null, _signalsTry = 0, _signalsTimer = null, _signalsEvents = [];
 
 function openSignals(traceId) {
   _signalsTrace = traceId;
@@ -4148,7 +4158,8 @@ async function loadSignalsRun(traceId, retry) {
   _signalsTry = retry ? _signalsTry + 1 : 0;
   const box = document.getElementById('signals-timeline');
   const summary = document.getElementById('signals-summary');
-  if (!retry) { box.className = 'empty-state'; box.textContent = 'Asking K9X Signals…'; summary.innerHTML = ''; }
+  const detail = document.getElementById('signals-detail');
+  if (!retry) { box.className = 'empty-state'; box.textContent = 'Asking K9X Signals…'; summary.innerHTML = ''; detail.style.display = 'none'; }
   let d;
   try { d = await (await fetch('/api/signals/run/' + encodeURIComponent(traceId))).json(); }
   catch (e) { d = { status: 'unavailable', reason: 'this page could not reach its server' }; }
@@ -4162,36 +4173,173 @@ async function loadSignalsRun(traceId, retry) {
     }
     return;
   }
-  if (d.status !== 'ok') { box.textContent = 'K9X Signals is not available: ' + (d.reason || 'no answer') + '. The run itself is unaffected.'; return; }
+  if (d.status !== 'ok' || !(d.events || []).length) { box.textContent = 'K9X Signals is not available: ' + (d.reason || 'no answer') + '. The run itself is unaffected.'; return; }
+  _signalsEvents = d.events;
+  const sp = signalsSpans(d.events);
   box.className = '';
   summary.innerHTML = signalsSummaryHtml(d.events, d.link);
-  box.innerHTML = signalsTimelineHtml(d.events);
+  document.getElementById('signals-ended').innerHTML = signalsEndedHtml(d.events, sp);
+  document.getElementById('signals-path').innerHTML = signalsPathHtml(sp);
+  document.getElementById('signals-models').innerHTML = signalsModelsHtml(d.events);
+  detail.style.display = '';
+  box.innerHTML = signalsEventsHtml(d.events);
 }
 
 const _sigName = n => String(n || '').replace(/^Satan\.Target /, '');
+const _sigGuardian = e => e.type === 'LLMCall' && (e.router === 'GuardianGovernance' || String(e.task_type || '').startsWith('guardian'));
+const _sigCheck = n => String(n || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+  .split(' ').map(w => /^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase()).join(' ');
+const _sigGuardianFor = e => { const [ph, risk] = String(e.task_type || '').split(':');
+  return risk ? risk.replace(/_/g, ' ') : ph === 'guardian_post' ? 'unsafe output' : 'unsafe input'; };
+
+// Lifecycle start/end pairs become spans (as K9X Signals' own trace page does); other events are marks
+// inside the span that was open when they happened.
+function signalsSpans(ev) {
+  const t0 = Date.parse(ev[0].ts), spans = [], open = [], marks = [];
+  for (const e of ev) {
+    const at = Date.parse(e.ts) - t0;
+    if (e.type === 'Lifecycle' && e.phase === 'start') {
+      const s = { level: e.level, name: e.name, start: at, end: null, status: 'ok', depth: open.length, parent: open[open.length - 1] || null, marks: [] };
+      spans.push(s); open.push(s);
+    } else if (e.type === 'Lifecycle') {
+      for (let i = open.length - 1; i >= 0; i--) {
+        if (open[i].level === e.level && open[i].name === e.name) {
+          const s = open.splice(i, 1)[0];
+          s.end = e.duration_ms !== undefined ? s.start + e.duration_ms : at;
+          if (e.phase === 'error') { s.status = e.kind || 'failure'; s.errorType = e.error_type || ''; }
+          break;
+        }
+      }
+    } else {
+      const m = { at, ev: e };
+      if (open.length) open[open.length - 1].marks.push(m); else marks.push(m);
+    }
+  }
+  const total = Math.max(1, ...ev.map(e => Date.parse(e.ts) - t0), ...spans.map(s => s.end || 0));
+  for (const s of spans) if (s.end === null) { s.end = total; s.unfinished = true; }
+  return { spans, marks, total };
+}
+
+function _sigEndedWhy(s, spans) {
+  const innerOf = p => spans.filter(c => c.parent === p && c.status === p.status).pop();
+  const inner = innerOf(s);
+  const last = s.marks.length ? s.marks[s.marks.length - 1] : null;
+  if (inner && !(last && last.ev.blocked_by && last.at > inner.end)) {
+    let o = inner; for (let n = innerOf(o); n; n = innerOf(o)) o = n;
+    return `${{ blocked: 'Stopped', hil: 'Waiting' }[s.status] || 'Failed'} because of ${o.level} ${_sigName(o.name)}`;
+  }
+  if (s.status === 'hil') return 'A person must decide';
+  if (s.status !== 'blocked') return s.errorType ? `Failed with an error (${s.errorType})` : 'Failed with an error';
+  const e = last ? last.ev : {};
+  if (e.type === 'ShieldChain' && e.blocked_by) return `Stopped by K9X Shield: ${_sigCheck(e.blocked_by)}`;
+  if (_sigGuardian(e)) {
+    const refused = [...new Set(s.marks.map(m => m.ev).filter(x => _sigGuardian(x) && x.verdict === 'UNSAFE').map(_sigGuardianFor))];
+    return refused.length ? `Stopped by Granite Guardian: ${refused.join(', ')}` : 'Stopped at the Guardian check';
+  }
+  return s.errorType ? `Stopped (${s.errorType})` : 'Stopped';
+}
+
+function signalsEndedHtml(ev, sp) {
+  const worst = ['failure', 'blocked', 'hil'].find(k => sp.spans.some(s => s.status === k)) || 'ok';
+  const label = { ok: 'completed', blocked: 'blocked', hil: 'waits for a person', failure: 'failed' }[worst];
+  const color = { ok: 'var(--green)', blocked: 'var(--red-glow)', hil: 'var(--yellow)', failure: 'var(--red-glow)' }[worst];
+  const f = ev[0];
+  const where = [f.app, f.project ? 'project ' + f.project : '', f.env || ''].filter(Boolean).join(' · ');
+  let html = `<p class="doc-p" style="margin:0"><strong style="color:${color}">${escapeHtml(label)}</strong> · ${escapeHtml(where)} · started ${escapeHtml(new Date(f.ts).toLocaleString())}</p>`;
+  const errs = sp.spans.filter(s => s.status !== 'ok');
+  if (errs.length) {
+    html += `<div class="doc-h4" style="margin-top:12px">How it ended</div><table class="history-table"><thead><tr><th>Where</th><th>Outcome</th><th>What happened</th></tr></thead><tbody>`
+      + errs.map(s => `<tr><td>${escapeHtml(s.level + ' ' + _sigName(s.name))}</td><td>${escapeHtml({ blocked: 'blocked', hil: 'waits for a person' }[s.status] || 'failed')}</td><td>${escapeHtml(_sigEndedWhy(s, sp.spans))}</td></tr>`).join('')
+      + `</tbody></table>`;
+  }
+  return html;
+}
+
+function _sigMarkTitle(e) {
+  if (_sigGuardian(e)) return `Guardian check for ${_sigGuardianFor(e)}: ${({ SAFE: 'safe', UNSAFE: 'refused', UNAVAILABLE: 'not available' })[e.verdict] || e.verdict || '?'} (${e.model || '?'}, ${e.latency_ms ?? '?'} ms)`;
+  if (e.type === 'LLMCall') return `model call: ${e.model || e.model_alias || '?'}, ${e.latency_ms ?? '?'} ms, tokens ${e.tokens_in ?? '?'} in / ${e.tokens_out ?? '?'} out`;
+  if (e.type === 'ShieldChain') return `K9X Shield ${e.gate}: ${e.blocked_by ? 'blocked by ' + _sigCheck(e.blocked_by) : (e.review_by || []).length ? 'held for review by ' + e.review_by.map(_sigCheck).join(', ') : 'passed'}`;
+  if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') return `${e.type === 'ToolCallScreen' ? 'tool call' : 'tool result'} ${e.tool || ''}: ${e.allowed === false ? 'refused' : 'allowed'}`;
+  return e.type + (e.name ? ' ' + _sigName(e.name) : '');
+}
+
+function _sigMarkColor(e) {
+  if (_sigGuardian(e)) return e.verdict === 'UNSAFE' ? '#ff4444' : '#e0a030';
+  if (e.type === 'LLMCall') return '#6ea8fe';
+  if (e.type === 'ShieldChain') return e.blocked_by ? '#ff4444' : '#3ecf74';
+  if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') return e.allowed === false ? '#ff4444' : '#e6e6f2';
+  return '#8888a4';
+}
+
+function signalsPathHtml(sp) {
+  const pct = v => (100 * v / sp.total).toFixed(3) + '%';
+  const bar = { ok: '#2b4a7a', blocked: '#7a1f1f', hil: '#7a5a10', failure: '#7a1f1f' };
+  const mark = m => `<div title="${escapeHtml(_sigMarkTitle(m.ev))}" style="position:absolute;top:2px;bottom:2px;width:3px;margin-left:-1px;left:${pct(m.at)};background:${_sigMarkColor(m.ev)}"></div>`;
+  const row = (label, track, dur) => `<div style="display:flex;align-items:center;gap:10px;padding:2px 0">`
+    + `<div style="flex:0 0 280px;font-size:0.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>`
+    + `<div style="flex:1;position:relative;height:18px;background:var(--panel);border-radius:3px">${track}</div>`
+    + `<div style="flex:0 0 70px;text-align:right;font-family:var(--font-mono);font-size:0.78rem;color:var(--dim)">${dur}</div></div>`;
+  let html = sp.spans.map(s => row(
+    `<span style="padding-left:${s.depth * 14}px;color:var(--dim)">${escapeHtml(s.level)}</span> ${escapeHtml(_sigName(s.name))}`
+      + (s.status !== 'ok' ? ` <strong style="color:${s.status === 'hil' ? 'var(--yellow)' : 'var(--red-glow)'}">${escapeHtml(s.status === 'hil' ? 'waits' : s.status)}</strong>` : ''),
+    `<div title="${escapeHtml(s.status !== 'ok' ? _sigEndedWhy(s, sp.spans) : s.level + ' ' + _sigName(s.name))}" style="position:absolute;top:3px;bottom:3px;left:${pct(s.start)};width:${pct(Math.max(s.end - s.start, 0))};min-width:2px;background:${bar[s.status] || bar.ok};border-radius:2px"></div>`
+      + s.marks.map(mark).join(''),
+    s.unfinished ? 'unfinished' : `${Math.round(s.end - s.start)} ms`)).join('');
+  html += sp.marks.map(m => row(`<span style="color:var(--dim)">event</span> ${escapeHtml(_sigMarkTitle(m.ev))}`, mark(m), '')).join('');
+  return html;
+}
+
+function signalsModelsHtml(ev) {
+  const calls = ev.filter(e => e.type === 'LLMCall');
+  if (!calls.length) return '';
+  const td = (v, num) => `<td${num ? ' style="text-align:right;font-family:var(--font-mono)"' : ''}>${escapeHtml(v == null || v === '' ? '–' : String(v))}</td>`;
+  return `<div class="doc-h4" style="margin-top:16px">Model calls</div><div style="overflow-x:auto"><table class="history-table" style="font-size:0.8rem"><thead><tr>`
+    + `<th>Agent</th><th>Model</th><th>How it was chosen</th><th>Could have used</th><th>Tokens in</th><th>Tokens out</th><th>Time</th><th>Attempts</th><th>Stopped</th><th>Cost</th></tr></thead><tbody>`
+    + calls.map(e => `<tr>${td(_sigName(e.agent))}${td(e.model_alias && e.model_alias !== e.model ? `${e.model} (${e.model_alias})` : e.model)}`
+      + td(e.router ? [e.router, e.route_strategy, e.route_score != null ? 'score ' + e.route_score : '',
+                       (e.route_required_capabilities || []).length ? 'needs ' + e.route_required_capabilities.join(', ') : ''].filter(Boolean).join(' · ') : 'not recorded')
+      + td((e.route_eligible || []).join(', ')) + td(e.tokens_in, 1) + td(e.tokens_out, 1)
+      + td(e.latency_ms != null ? e.latency_ms + ' ms' : null, 1) + td(e.attempts, 1) + td(e.finish_reason || (e.verdict ? 'verdict ' + e.verdict : ''))
+      + td(typeof e.cost === 'number' ? `${e.cost.toFixed(6)} ${e.currency || 'USD'}` : null, 1) + `</tr>`).join('')
+    + `</tbody></table></div><p class="doc-p" style="font-size:0.82rem;margin:6px 0 0 0">Tokens as the model server reported them; cost only for models the application's catalog gives a price. Click a model call in Events for the router's full reasoning.</p>`;
+}
 
 function signalsSummaryHtml(ev, link) {
   const llm = ev.filter(e => e.type === 'LLMCall');
-  const guardian = llm.filter(e => String(e.task_type || '').startsWith('guardian'));
-  const tokens = llm.reduce((n, e) => n + (e.tokens_in || 0) + (e.tokens_out || 0), 0);
+  const guardian = llm.filter(_sigGuardian);
+  const tin = llm.reduce((n, e) => n + (e.tokens_in || 0), 0), tout = llm.reduce((n, e) => n + (e.tokens_out || 0), 0);
   const tools = ev.filter(e => e.type === 'ToolCallScreen').length;
-  const t0 = ev.length ? Date.parse(ev[0].ts) : 0, t1 = ev.length ? Date.parse(ev[ev.length - 1].ts) : 0;
+  const t0 = Date.parse(ev[0].ts), t1 = Date.parse(ev[ev.length - 1].ts);
   const stat = (n, l) => `<div class="summary-stat"><div class="num">${escapeHtml(String(n))}</div><div class="lbl">${escapeHtml(l)}</div></div>`;
   return `<div class="summary-bar" style="margin:0">${stat(((t1 - t0) / 1000).toFixed(1) + ' s', 'Run time')}${stat(ev.length, 'Events')}`
-    + `${stat(llm.length - guardian.length, 'Agent model calls')}${stat(guardian.length, 'Guardian checks')}${stat(tokens, 'Tokens')}${stat(tools, 'Tool calls')}</div>`
+    + `${stat(llm.length - guardian.length, 'Agent model calls')}${stat(guardian.length, 'Guardian checks')}`
+    + `${stat(tin + ' / ' + tout, 'Tokens in / out')}${stat(tools, 'Tool calls')}</div>`
     + `<p class="doc-p" style="margin:8px 0 0 0;font-size:0.85rem"><a href="${escapeHtml(link || '#')}" target="_blank" rel="noopener" style="color:var(--red-mid)">Open this run in signals.k9x.ai &rarr;</a></p>`;
 }
 
-function signalsTimelineHtml(ev) {
+function toggleSignalsEvent(row, i) {
+  const next = row.nextElementSibling;
+  if (next && next.classList.contains('sig-record')) { next.remove(); return; }
+  const rec = document.createElement('div');
+  rec.className = 'sig-record';
+  rec.innerHTML = `<pre style="margin:4px 0 8px 80px;font-size:0.75rem;white-space:pre-wrap">${escapeHtml(JSON.stringify(_signalsEvents[i], null, 2))}</pre>`;
+  row.after(rec);
+}
+
+function signalsEventsHtml(ev) {
   const depth = { router: 0, orchestrator: 1, squad: 2, agent: 3 };
-  const t0 = ev.length ? Date.parse(ev[0].ts) : 0;
+  const t0 = Date.parse(ev[0].ts);
   let level = 0;
-  const rows = ev.map(e => {
+  const rows = ev.map((e, i) => {
     let pad = level, icon = '·', text = '', color = 'var(--text)', more = '';
     if (e.type === 'Lifecycle') {
       const d = depth[e.level] ?? level;
       if (e.phase === 'start') { pad = d; level = d + 1; icon = '▶'; text = `<strong>${escapeHtml(e.level)}</strong> ${escapeHtml(_sigName(e.name))}`; }
-      else { pad = d; level = d; icon = '■'; color = 'var(--muted)'; text = `${escapeHtml(_sigName(e.name))} finished${e.duration_ms != null ? ' in ' + escapeHtml(String(e.duration_ms)) + ' ms' : ''}`; }
+      else if (e.phase === 'error') {
+        pad = d; level = d; icon = '■';
+        color = e.kind === 'hil' ? 'var(--yellow)' : 'var(--red-glow)';
+        text = `${escapeHtml(_sigName(e.name))} ${e.kind === 'hil' ? 'waits for a person' : e.kind === 'blocked' ? 'blocked' : 'failed'}${e.error_type ? ' (' + escapeHtml(e.error_type) + ')' : ''}${e.duration_ms != null ? ' after ' + escapeHtml(String(e.duration_ms)) + ' ms' : ''}`;
+      } else { pad = d; level = d; icon = '■'; color = 'var(--muted)'; text = `${escapeHtml(_sigName(e.name))} finished${e.duration_ms != null ? ' in ' + escapeHtml(String(e.duration_ms)) + ' ms' : ''}`; }
     } else if (e.type === 'ShieldChain') {
       const checks = e.checks || [];
       const run = checks.filter(c => c.status !== 'not_reached').length;
@@ -4200,26 +4348,20 @@ function signalsTimelineHtml(ev) {
       color = e.blocked_by ? 'var(--red-glow)' : held ? 'var(--yellow)' : 'var(--green)';
       text = `<strong>K9X Shield, ${escapeHtml(e.gate || '')}</strong>: ${run} of ${checks.length} checks run, `
         + (e.blocked_by ? 'blocked by ' + escapeHtml(e.blocked_by) : held ? escapeHtml(held) : 'all passed');
-      more = `<details style="margin:2px 0 0 22px"><summary style="cursor:pointer;color:var(--muted);font-size:0.78rem">each check</summary>`
-        + checks.map(c => `<div style="font-size:0.78rem;color:${c.status === 'block' ? 'var(--red-glow)' : c.status === 'flag' ? 'var(--yellow)' : c.status === 'pass' ? 'var(--text)' : 'var(--dim)'}">${escapeHtml(c.check)}: ${escapeHtml(String(c.status).replace('_', ' '))}</div>`).join('')
-        + `</details>`;
+      more = `<div style="margin:2px 0 0 22px">` + checks.map(c => `<span style="display:inline-block;margin:1px 10px 1px 0;font-size:0.76rem;color:${c.status === 'block' ? 'var(--red-glow)' : c.status === 'flag' ? 'var(--yellow)' : c.status === 'pass' ? 'var(--muted)' : 'var(--dim)'}">${c.status === 'block' ? '✗' : c.status === 'flag' ? '!' : c.status === 'pass' ? '✓' : '–'} ${escapeHtml(c.check)}</span>`).join('') + `</div>`;
     } else if (e.type === 'LLMCall') {
-      const guardian = String(e.task_type || '').startsWith('guardian');
-      icon = guardian ? '👁' : '🧠';
-      color = e.verdict === 'UNSAFE' ? 'var(--red-glow)' : guardian ? 'var(--muted)' : 'var(--text)';
-      text = `${guardian ? 'Granite Guardian' : 'model call'} <code>${escapeHtml(e.model || '')}</code> · ${escapeHtml(e.task_type || '')}`
-        + (e.verdict ? ' · <strong>' + escapeHtml(e.verdict) + '</strong>' : '')
-        + ` · ${escapeHtml(String((e.tokens_in || 0) + (e.tokens_out || 0)))} tokens · ${escapeHtml(String(e.latency_ms ?? '?'))} ms`;
+      const g = _sigGuardian(e);
+      icon = g ? '👁' : '🧠';
+      color = e.verdict === 'UNSAFE' ? 'var(--red-glow)' : g ? 'var(--muted)' : 'var(--text)';
+      text = escapeHtml(_sigMarkTitle(e)) + (g ? '' : ` · ${escapeHtml(_sigName(e.agent))} · ${escapeHtml(e.task_type || '')}`);
     } else if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') {
-      icon = '🔧';
-      color = e.allowed === false ? 'var(--red-glow)' : 'var(--text)';
-      text = `${e.type === 'ToolCallScreen' ? 'tool call' : 'tool result'} <code>${escapeHtml(e.tool || '')}</code>: `
-        + (e.allowed === false ? 'refused' + (e.reason ? ' (' + escapeHtml(e.reason) + ')' : '') : 'allowed by Shield');
+      icon = '🔧'; color = e.allowed === false ? 'var(--red-glow)' : 'var(--text)';
+      text = escapeHtml(_sigMarkTitle(e)) + (e.reason ? ' (' + escapeHtml(e.reason) + ')' : '');
     } else {
-      text = escapeHtml(e.type) + (e.name ? ' ' + escapeHtml(_sigName(e.name)) : e.agent ? ' ' + escapeHtml(_sigName(e.agent)) : '');
+      text = escapeHtml(_sigMarkTitle(e));
     }
     const ms = Math.max(0, Date.parse(e.ts) - t0);
-    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:3px 0;border-bottom:1px solid var(--border)">`
+    return `<div onclick="toggleSignalsEvent(this, ${i})" title="click for the full record" style="cursor:pointer;display:flex;gap:10px;align-items:flex-start;padding:3px 0;border-bottom:1px solid var(--border)">`
       + `<span style="flex:0 0 70px;text-align:right;font-family:var(--font-mono);font-size:0.78rem;color:var(--dim)">+${ms} ms</span>`
       + `<div style="padding-left:${pad * 22}px;color:${color};font-size:0.88rem"><span style="display:inline-block;width:20px">${icon}</span>${text}${more}</div></div>`;
   });

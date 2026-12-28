@@ -40,7 +40,8 @@ def test_a_run_comes_back_with_its_events_and_a_public_link(page, monkeypatch):
     monkeypatch.setattr(requests, "get", get)
     body = page.get(f"/api/signals/run/{RUN}").json()
     assert body["status"] == "ok"
-    assert body["events"] == [{"type": "ShieldChain", "gate": "ingress", "blocked_by": "PaymentDiversionCheck"}]
+    assert body["events"] == [{"type": "ShieldChain", "gate": "ingress", "blocked_by": "PaymentDiversionCheck",
+                               "app": "k9x_satan"}]
     assert body["link"] == f"https://signals.k9x.ai/trace/{RUN}"
     assert asked["headers"] == {signals_view.CLIENT_HEADER: "k9x-satan"}
     assert asked["auth"] == ("viewer", "not-a-real-password")
