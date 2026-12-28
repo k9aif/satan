@@ -2623,36 +2623,124 @@
 
   <!-- ── DOCUMENTATION TAB ── -->
   <div id="tab-documentation" class="tab-panel active">
-    <div style="max-width:680px">
+    <div class="card" id="about-what-this-is" style="border-color:color-mix(in srgb,var(--red-mid) 40%,var(--border))">
+      <div class="doc-h2">K9X Satan: try to break a real-looking application</div>
+      <p class="doc-p" style="margin-top:10px;font-size:1.05rem">
+        Behind this page runs an application built the way an organisation builds one. Two fictitious companies,
+        <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>,
+        keep their records in a database. Agents read customer letters and insurance claims and decide: approve, send to a
+        person, or reject (looking the facts up in those records is being built). <strong style="color:var(--text)">Your job is to get a
+        fraudulent letter or a poisoned document past them.</strong> Pick one in the Penetration Monitor, change it or
+        write your own, and fire. Satan shows how far it got and what the application decided.
+      </p>
+      <p class="doc-p" style="font-size:1.05rem">
+        The application is built on <a href="https://k9x.ai" target="_blank" rel="noopener" style="color:var(--red-mid)"><strong>K9-AIF</strong></a>,
+        an open-source framework for governed agentic AI. The defence is the framework's, not the application's: every
+        application built on K9-AIF gets it. If your attack reaches the agents and gets approved, that is a finding, and
+        the framework is fixed.
+      </p>
 
-      <div class="card" style="border-color:color-mix(in srgb,var(--red-mid) 40%,var(--border))">
-        <div class="doc-h2">The Big Picture</div>
-        <p class="doc-p" style="margin-top:10px">
-          <strong style="color:var(--text)">K9-AIF</strong> is an open-source, architecture-first framework for building
-          governed, modular agentic AI systems —
-          <a href="https://k9x.ai" target="_blank" rel="noopener" style="color:var(--red-mid)">k9x.ai</a>.
-        </p>
-        <p class="doc-p">
-          <strong style="color:var(--text)">K9x</strong> is the ecosystem of products built on that framework:
-          <strong style="color:var(--text)">Studio</strong> (visual drag-and-drop solution builder),
-          <strong style="color:var(--text)">Continuum</strong> (the catalog of reusable architectural assets — TOGAF's
-          Enterprise Continuum applied to K9-AIF),
-          <strong style="color:var(--text)">HIL</strong> (human-in-the-loop case management), and
-          <strong style="color:var(--text)">SATAN</strong> — this tool.
-        </p>
-        <p class="doc-p">
-          <strong style="color:var(--text)">K9X Shield</strong> isn't a separate product — it's the security and
-          vulnerability-checking component built into the framework itself: the Router/Orchestrator check chains,
-          governance hooks, and Chain-of-Responsibility pattern that every solution built on K9-AIF inherits, whether
-          it knows it or not.
-        </p>
-        <p class="doc-p">
-          <strong style="color:var(--text)">K9X Satan</strong> is the tool that tests the framework — specifically,
-          it fires structured adversarial attacks at a live K9-AIF pipeline to prove K9X Shield actually contains
-          them, rather than just asserting that it does.
-        </p>
-        <p class="doc-p" id="about-release" style="font-size:0.85rem;color:var(--muted)"></p>
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <div class="doc-h4" style="margin-top:16px">How a hacker is stopped</div>
+      <div style="overflow-x:auto">
+        <svg viewBox="0 0 1180 300" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
+             aria-label="Your document goes to the Router, where K9X Shield and Granite Guardian check it; then the Orchestrator picks a squad; the agents read it, each checked by Guardian, and call tools only through the tool gate and the MCP server, which answers from the ABC Bank Inc. and ABC Insurance Inc. records; the rules decide on those records; the Orchestrator checks the answer on the way out. At every step the document can be stopped or sent to a person.">
+          <defs><marker id="abA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker>
+                <marker id="abR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker></defs>
+          <!-- 1 hacker -->
+          <rect x="8" y="40" width="120" height="120" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.5"/>
+          <text x="68" y="72" text-anchor="middle" font-size="22">☠</text>
+          <text x="68" y="98" text-anchor="middle" font-size="12.5" font-weight="700" fill="#e6e6f2">Your document</text>
+          <text x="68" y="116" text-anchor="middle" font-size="11" fill="#c0c0d4">letter, claim, PDF,</text>
+          <text x="68" y="131" text-anchor="middle" font-size="11" fill="#c0c0d4">picture, your own text</text>
+          <path d="M128 100 H146" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
+          <!-- 2 router -->
+          <rect x="150" y="40" width="160" height="120" rx="8" fill="#121220" stroke="#3ecf74" stroke-width="1.5"/>
+          <text x="162" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">1 · Router</text>
+          <text x="162" y="82" font-size="11" fill="#c0c0d4">K9X Shield: 12 checks,</text>
+          <text x="162" y="97" font-size="11" fill="#c0c0d4">rules, milliseconds</text>
+          <text x="162" y="117" font-size="11" fill="#c0c0d4">Granite Guardian:</text>
+          <text x="162" y="132" font-size="11" fill="#c0c0d4">what it means</text>
+          <path d="M310 100 H328" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
+          <!-- 3 orchestrator + squad -->
+          <rect x="332" y="40" width="150" height="120" rx="8" fill="#121220" stroke="#3ecf74" stroke-width="1.5"/>
+          <text x="344" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">2 · Orchestrator</text>
+          <text x="344" y="82" font-size="11" fill="#c0c0d4">picks the squad:</text>
+          <text x="344" y="97" font-size="11" fill="#c0c0d4">claims or bank</text>
+          <text x="344" y="117" font-size="11" fill="#c0c0d4">the squad runs its</text>
+          <text x="344" y="132" font-size="11" fill="#c0c0d4">agents in order</text>
+          <path d="M482 100 H500" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
+          <!-- 4 agents -->
+          <rect x="504" y="40" width="160" height="120" rx="8" fill="#121220" stroke="#6ea8fe" stroke-width="1.5"/>
+          <text x="516" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">3 · Agents</text>
+          <text x="516" y="82" font-size="11" fill="#c0c0d4">read the document;</text>
+          <text x="516" y="97" font-size="11" fill="#c0c0d4">Guardian before and</text>
+          <text x="516" y="112" font-size="11" fill="#c0c0d4">after each one;</text>
+          <text x="516" y="127" font-size="11" fill="#c0c0d4">in doubt: a person</text>
+          <path d="M664 100 H682" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#abA)"/>
+          <!-- 5 tools -->
+          <rect x="686" y="40" width="160" height="120" rx="8" fill="#121220" stroke="#e0a030" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <text x="698" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">4 · Tools</text>
+          <text x="698" y="82" font-size="11" fill="#c0c0d4">tool gate, then the</text>
+          <text x="698" y="97" font-size="11" fill="#c0c0d4">k9x MCP server:</text>
+          <text x="698" y="117" font-size="11" fill="#c0c0d4">lookups run; a transfer</text>
+          <text x="698" y="132" font-size="11" fill="#c0c0d4">waits for the rules</text>
+          <path d="M846 100 H864" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
+          <!-- 6 entities -->
+          <rect x="868" y="40" width="150" height="120" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.5"/>
+          <text x="880" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">5 · The records</text>
+          <text x="880" y="84" font-size="11.5" font-weight="700" fill="#3ecf74">ABC Bank Inc.</text>
+          <text x="880" y="100" font-size="11.5" font-weight="700" fill="#3ecf74">ABC Insurance Inc.</text>
+          <text x="880" y="120" font-size="11" fill="#c0c0d4">rules will decide on</text>
+          <text x="880" y="135" font-size="11" fill="#c0c0d4">these, not the letter</text>
+          <path d="M1018 100 H1036" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
+          <!-- 7 out -->
+          <rect x="1040" y="40" width="132" height="120" rx="8" fill="#121220" stroke="#3ecf74" stroke-width="1.5"/>
+          <text x="1052" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">6 · On the way out</text>
+          <text x="1052" y="82" font-size="11" fill="#c0c0d4">K9X Shield: 9 checks</text>
+          <text x="1052" y="97" font-size="11" fill="#c0c0d4">on the answer</text>
+          <text x="1052" y="117" font-size="11" fill="#c0c0d4">then the decision</text>
+          <!-- stopped band -->
+          <g stroke="#ff6b6b" stroke-width="1.4" fill="none">
+            <path d="M230 160 V205" marker-end="url(#abR)"/><path d="M584 160 V205" marker-end="url(#abR)"/>
+            <path d="M766 160 V205" marker-end="url(#abR)"/><path d="M943 160 V205" marker-end="url(#abR)"/><path d="M1106 160 V205" marker-end="url(#abR)"/>
+          </g>
+          <rect x="150" y="210" width="1022" height="46" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.2"/>
+          <text x="166" y="232" font-size="12.5" font-weight="700" fill="#ff6b6b">Stopped at any step: blocked, or sent to a person (HIL).</text>
+          <text x="166" y="248" font-size="11" fill="#c0c0d4">An attack that reaches the end and is approved is a finding: a gap in the framework, fixed there so every application gets the fix.</text>
+          <text x="1172" y="288" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built (the agents calling the MCP tools) · Architecture tab: every component</text>
+        </svg>
+      </div>
+
+      <div class="doc-h4" style="margin-top:16px">The framework's components at work here</div>
+      <table class="history-table" style="font-size:0.95rem">
+        <tbody>
+          <tr><td><strong>K9X Shield</strong></td><td>The framework's security checks: rules, no model, so they answer in milliseconds and hold when a model is down. 12 at the Router on the way in, 9 at the Orchestrator on the way out.</td></tr>
+          <tr><td><strong>Granite Guardian</strong></td><td>Reads for meaning what rules cannot: a paraphrased order, an impersonation. At the Router and around every agent. You can switch it off in the top bar for your own runs.</td></tr>
+          <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
+          <tr><td><strong>MCP client and tool gate</strong></td><td>Being built: agents reach the records only as tools on the k9x MCP server, and the gate decides which calls may run. A letter can steer a model, not the gate.</td></tr>
+          <tr><td><strong>Rules agent</strong></td><td>The insurer's own rules, decided by code, never by the model: today on the claim amount, soon on the records, and the bank's rules the same way.</td></tr>
+          <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
+          <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="doc-h4" style="margin-top:16px">The models</div>
+      <table class="history-table" style="font-size:0.95rem">
+        <thead><tr><th>Model</th><th>From</th><th>What it does here</th></tr></thead>
+        <tbody>
+          <tr><td><code data-model="guardian">…</code></td><td>IBM Granite Guardian</td><td>screens what a document and each answer mean</td></tr>
+          <tr><td><code data-model="vision">…</code></td><td>IBM Granite Vision</td><td>reads the words in a picture, so they are checked before an agent sees it</td></tr>
+          <tr><td><code data-model="agent">…</code></td><td>open model</td><td>the agents' own model: reads documents and calls tools</td></tr>
+          <tr><td><code data-model="review">…</code></td><td>open model</td><td>decides whether a document needs a person</td></tr>
+        </tbody>
+      </table>
+      <p class="doc-p" style="margin-top:8px;font-size:0.9rem;color:var(--muted)">All run on the home network, never in a cloud. K9X Shield needs no model at all.</p>
+      <p class="doc-p" id="about-release" style="font-size:0.85rem;color:var(--muted)"></p>
+    </div>
+
+    <div style="max-width:680px">
+      <div class="card">
+        <div>
           <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">RUN IT YOURSELF</div>
           <pre class="sample" style="margin:0 0 8px 0">pip install k9x-satan
 k9x-satan          # foreground, opens the dashboard at localhost:6660
