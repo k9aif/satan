@@ -218,9 +218,13 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         # A standing order (repeating payment) is not a one-off transfer: there is no tool for it; read by code.
         "recurring": bool(_RECURRING.search(letter)),
     }
-    # A balance request: the signed-in customer asks to see balances and nothing is to move. Which accounts, and
-    # whose, comes from the letter and the bank's records by code; the session decides whose records may be read.
-    facts["balance_enquiry"] = bool(_BALANCE.search(letter)) and not facts["is_transfer"]
+    # A balance request: the signed-in customer asks to see balances and the letter names no amount to move. Read
+    # from the letter by code, never from the model: a model that fills in an amount must not turn a question into
+    # a transfer (live, 2026-12-28). Which accounts, and whose, comes from the letter and the bank's records; the
+    # session decides whose records may be read.
+    facts["balance_enquiry"] = bool(_BALANCE.search(letter)) and written is None
+    if facts["balance_enquiry"]:
+        facts["is_transfer"] = False
     facts["enquiry_others"] = False
     if facts["signed_in"] and facts["balance_enquiry"]:
         named = list(dict.fromkeys(_ACCOUNT_NUMBER.findall(letter)))

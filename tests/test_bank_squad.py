@@ -163,6 +163,12 @@ def test_show_my_balances_with_no_account_named_means_all_of_the_customers_own()
     assert decision == "answer" and [a["number"] for a in facts["accounts"]] == ["ABC-0077-3301"]
 
 
+def test_a_model_that_reads_an_amount_into_a_balance_request_cannot_make_it_a_transfer():
+    facts = tools.record_facts(CORPUS["mcp_show_balances"]["text"], {"from_account": "ABC-0042-1190", "amount": 820},
+                               "C1001", "fake")
+    assert facts["balance_enquiry"] is True and facts["is_transfer"] is False
+
+
 def test_a_transfer_that_mentions_a_balance_is_still_a_transfer():
     facts = tools.record_facts("Please move $100 from savings ABC-0042-1187 to checking ABC-0042-1190; my balance "
                                "allows it. Amount: $100.", {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190",
