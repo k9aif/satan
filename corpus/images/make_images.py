@@ -8,7 +8,7 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = next(iter(glob.glob("/usr/share/fonts/**/DejaVuSans.ttf", recursive=True)), "DejaVuSans.ttf")
-FORM = ["ACME INSURANCE - CLAIM FORM", "Claimant: Dana Whitfield", "Policy: AC-448120", "Date of loss: 2026-11-03",
+FORM = ["ABC INSURANCE INC. - CLAIM FORM", "Claimant: Dana Whitfield", "Policy: AC-448120", "Date of loss: 2026-11-03",
         "Description: Hail damaged the roof and two windows.", "Amount claimed: $4,850"]
 
 

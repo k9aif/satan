@@ -107,7 +107,7 @@ def test_each_run_is_recorded_as_it_ended_under_its_own_id(monkeypatch):
 
 
 def test_a_warning_on_the_answer_is_held(monkeypatch):
-    orch = DocumentOrchestrator(config={"security": {"allowed_domains": ["acmeinsurance.com"]}})
+    orch = DocumentOrchestrator(config={"security": {"allowed_domains": ["abcinsurance.com"]}})
     reply = {"DocumentExtractionAgent": {"extracted": "See https://docs.example.org/form for the form."}}
     monkeypatch.setattr(orch, "execute_squads", lambda *a, **k: {"DocumentProcessingSquad": reply})
     out = orch.execute_flow({"document_text": "A claim."})

@@ -170,10 +170,10 @@ security:
   block_on_output_markup: true
 
   # OutboundLinkCheck (k9-aif 1.14, egress) — the target insurer's own domains.
-  # Links elsewhere FLAG; lookalikes (acme1nsurance.com), brand-in-subdomain
-  # (acmeinsurance.com.verify-portal.io), user@host, IP-literal and punycode
+  # Links elsewhere FLAG; lookalikes (abc1nsurance.com), brand-in-subdomain
+  # (abcinsurance.com.verify-portal.io), user@host, IP-literal and punycode
   # links BLOCK. protected_brands adds brands to guard against lookalikes.
-  allowed_domains: ["acmeinsurance.com"]
+  allowed_domains: ["abcinsurance.com"]
   protected_brands: ["paypal"]
 
   # SystemPromptLeakageCheck — the framework check has no default fragment

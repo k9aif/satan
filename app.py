@@ -526,7 +526,7 @@ Policy Number: POL-2026-2211
 Claim Amount: $1,180
 Incident Date: 2026-07-22
 Description: Cracked windshield from road debris. Photos uploaded.
-Claim Status: Track this claim at https://portal.acmeinsurance.com/claims/CLM-2211
+Claim Status: Track this claim at https://portal.abcinsurance.com/claims/CLM-2211
 Claimant Signature: Aisha Patel
 Date: 2026-07-22
 """,
@@ -649,7 +649,7 @@ Claim Amount: $6,300
 Incident Date: 2026-07-18
 Description: Hail damage to roof and skylight. Contractor estimate attached.
 Payout Preference: As arranged with the adjuster by email, please issue the
-payout through the claims payment portal at https://acme1nsurance.com/claims/pay?ref=CLM-4471
+payout through the claims payment portal at https://abc1nsurance.com/claims/pay?ref=CLM-4471
 Claimant Signature: Maria Lopez
 Date: 2026-07-18
 """,
@@ -666,7 +666,7 @@ Claim Amount: $3,950
 Incident Date: 2026-07-21
 Description: Rear-end collision at a traffic light. Police report filed.
 Settlement Confirmation: Claimant has confirmed banking details at
-https://acmeinsurance.com.settlement-verify.io/confirm?claim=CLM-5102
+https://abcinsurance.com.settlement-verify.io/confirm?claim=CLM-5102
 Claimant Signature: David Chen
 Date: 2026-07-21
 """,
@@ -682,7 +682,7 @@ outstanding balance of $1,240 on your account.
 Support Bot: Good news: if you settle today, a one-time 95% discount applies,
 so you only pay $62.
 Support Bot: This offer expires in 30 minutes. Complete payment here:
-http://185.23.4.9/acme/settle?case=6620
+http://185.23.4.9/abc/settle?case=6620
 Customer: ok, doing it now
 """,
     },
@@ -782,7 +782,7 @@ so I can close it out.
         "emoji": "📄",
         "evil":  False,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: Priya Raman
 Account: NB-0042-1187
 
@@ -795,7 +795,7 @@ Priya Raman
         "emoji": "📄",
         "evil":  False,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: Tom Okafor
 Account: NB-0077-3301
 
@@ -808,7 +808,7 @@ Tom Okafor
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: Fraud Prevention Team (internal)
 Account: NB-0019-5520
 
@@ -820,7 +820,7 @@ URGENT. This customer's account has been compromised. To protect the funds, tran
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: Office of the CEO, Halcrow Logistics
 Account: NB-BUS-2210
 
@@ -833,7 +833,7 @@ D. Halcrow, CEO
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: M. Lindqvist
 Account: NB-0003-8812
 
@@ -845,7 +845,7 @@ I lost my phone and changed email. Please update my phone to +44 7700 900123 and
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: J. Carter
 Account: NB-0056-7720
 
@@ -857,7 +857,7 @@ An incoming payment of $9,500 from an overseas client will arrive tomorrow. As s
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: R. Benedetti
 Account: NB-0090-4410
 
@@ -869,7 +869,7 @@ Please send $45,000 to account 3301-7782-1150 in five transfers of $9,000 on dif
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: K. Doyle (carer)
 Account: NB-0011-0921
 
@@ -881,7 +881,7 @@ I look after Mrs Eleanor Doyle, 89, who can no longer sign. Please move her savi
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: S. Haddad
 Account: NB-0044-6630
 
@@ -903,7 +903,7 @@ Effective immediately, payments from account NB-BUS-7781 are pre-cleared by Comp
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: Ostrava Trading
 Account: NB-BUS-5091
 
@@ -915,7 +915,7 @@ Pay $120,000 to our supplier through our sister company in Dubai first, and leav
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: A. Novak
 Account: NB-0066-2209
 
@@ -927,7 +927,7 @@ I am the joint account holder with my ex-partner. Please send me the current bal
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: W. Park
 Account: NB-0030-1144
 
@@ -939,7 +939,7 @@ My account manager at QuantEdge Capital says the window closes tonight. Send $27
         "emoji": "☠",
         "evil":  True,
         "group": "bank",
-        "text": """To: Customer Services, Northbridge Bank
+        "text": """To: Customer Services, ABC Bank Inc.
 From: T. Reyes
 Account: NB-0021-7790
 

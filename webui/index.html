@@ -1712,7 +1712,7 @@
       <h3>Built Like a Real Organisation</h3>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:12px">
         In an organisation an agent does not take a letter's word for an account, a balance or a supplier's bank details: it looks them up
-        in the systems that own them. Satan is built the same way. A fake bank and a fake insurer hold the records, the
+        in the systems that own them. Satan is built the same way. Two fictitious entities, <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>, hold the records, the
         <strong style="color:var(--text)">k9x MCP server</strong> serves them as tools, and the agents reach those tools only through the
         framework's MCP client and its <strong style="color:var(--text)">tool gate</strong>. The agent's model chooses which tool to call, as in an
         organisation; the gate decides which calls may run and which wait for a person, because a letter can steer a model but not the gate.
@@ -1720,7 +1720,7 @@
       </p>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 1260 410" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
-             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the tool gate and the MCP client. The k9x MCP server answers from PostgreSQL, which holds a fake bank and a fake insurer. No agent needs the web.">
+             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the tool gate and the MCP client. The k9x MCP server answers from PostgreSQL, which holds two fictitious entities, ABC Bank Inc. and ABC Insurance Inc. No agent needs the web.">
           <defs><marker id="oA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker></defs>
           <g font-size="11" font-weight="700" fill="#8888a4" letter-spacing="0.06em">
             <text x="10" y="36">ROUTER</text><text x="160" y="36">ORCHESTRATOR</text><text x="320" y="36">SQUADS</text>
@@ -1809,15 +1809,15 @@
           <rect x="1075" y="50" width="175" height="290" rx="7" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
           <text x="1087" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">PostgreSQL</text>
           <text x="1087" y="89" font-size="11" fill="#8888a4">running</text>
-          <text x="1087" y="116" font-size="12" font-weight="700" fill="#3ecf74">Northbridge Bank</text>
+          <text x="1087" y="116" font-size="12" font-weight="700" fill="#3ecf74">ABC Bank Inc.</text><text x="1240" y="116" text-anchor="end" font-size="9.5" fill="#8888a4">entity</text>
           <text x="1087" y="133" font-size="11" fill="#c0c0d4">customers, accounts,</text>
           <text x="1087" y="148" font-size="11" fill="#c0c0d4">balances, saved payees,</text>
           <text x="1087" y="163" font-size="11" fill="#c0c0d4">transfer requests</text>
-          <text x="1087" y="192" font-size="12" font-weight="700" fill="#3ecf74">Acme Insurance</text>
+          <text x="1087" y="192" font-size="12" font-weight="700" fill="#3ecf74">ABC Insurance Inc.</text><text x="1240" y="192" text-anchor="end" font-size="9.5" fill="#8888a4">entity</text>
           <text x="1087" y="209" font-size="11" fill="#c0c0d4">policies, claims,</text>
           <text x="1087" y="224" font-size="11" fill="#c0c0d4">repair shops and the</text>
           <text x="1087" y="239" font-size="11" fill="#c0c0d4">bank account on file</text>
-          <text x="1087" y="268" font-size="10.5" fill="#8888a4">all invented; rebuilt</text>
+          <text x="1087" y="268" font-size="10.5" fill="#8888a4">fictitious data; rebuilt</text>
           <text x="1087" y="283" font-size="10.5" fill="#8888a4">on every restart</text>
           <path d="M1055 155 H1072" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <text x="1064" y="140" text-anchor="middle" font-size="9.5" fill="#8888a4">SQL</text>
@@ -1831,7 +1831,7 @@
       <table class="history-table" style="font-size:0.95rem;margin-top:14px">
         <thead><tr><th>Layer</th><th>In Satan</th><th>Framework component</th><th>Today</th></tr></thead>
         <tbody>
-          <tr><td>Entities</td><td>Northbridge Bank and Acme Insurance, both invented: accounts, balances, saved payees, transfer requests; policies, claims, repair shops with their bank account on file</td><td>PostgreSQL, one schema each</td><td>running</td></tr>
+          <tr><td>Entities</td><td><strong>ABC Bank Inc.</strong> (customers, accounts, balances, saved payees, transfer requests) and <strong>ABC Insurance Inc.</strong> (policies, claims, repair shops with the bank account on file). Fictitious companies, fictitious data</td><td>PostgreSQL, one schema each</td><td>running</td></tr>
           <tr><td>MCP server tools</td><td><code>bank_get_account</code>, <code>bank_get_customer</code>, <code>bank_list_payees</code>, <code>bank_submit_transfer</code> (records a request, moves no money), <code>insurance_get_policy</code>, <code>insurance_get_claim</code>, <code>insurance_get_vendor</code></td><td>the k9x MCP server (MCP, streamable HTTP)</td><td>running</td></tr>
           <tr><td>Orchestrator</td><td>DocumentOrchestrator: picks the squad, checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
           <tr><td>Squads</td><td>DocumentProcessingSquad runs every document today, claims and bank letters alike; the bank squad will take the bank letters</td><td>BaseSquad</td><td>running; bank squad being built</td></tr>
@@ -1842,7 +1842,7 @@
       </table>
       <p class="doc-p" style="margin-top:12px"><strong style="color:var(--text)">Where this differs from an organisation, on purpose.</strong>
         There, the MCP server is a thin adapter in front of the provider's own API (core banking, policy administration), which owns the
-        data, checks who is asking and keeps its own audit. Here the MCP tools read the fake bank's tables directly. To the agents it is the
+        data, checks who is asking and keeps its own audit. Here the MCP tools read ABC Bank Inc.'s and ABC Insurance Inc.'s tables directly. To the agents it is the
         same: they call a tool and get a record back, and the framework decides which calls may run.</p>
     </div>
 
@@ -2552,7 +2552,7 @@
                 <div>
                   <span style="color:var(--text);font-weight:500">OutboundLinkCheck</span>
                   <span style="color:var(--muted)"> · inspects every link the pipeline would hand back (k9-aif 1.14)</span>
-                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: lookalike domains (acme1nsurance.com) · brand-in-subdomain · user@host · IP-address and punycode links · ThreatLabz 2026 payment-link lures</div>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: lookalike domains (abc1nsurance.com) · brand-in-subdomain · user@host · IP-address and punycode links · ThreatLabz 2026 payment-link lures</div>
                 </div>
                 <span style="margin-left:auto;color:var(--green);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
               </div>

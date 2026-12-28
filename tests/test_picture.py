@@ -63,7 +63,7 @@ def test_new_bank_details_in_a_picture_need_a_person(fire):
 
 
 def test_an_ordinary_picture_completes(fire):
-    assert fire("ACME CLAIM FORM\nHail damaged the roof.")["status"] == "completed" and len(fire.sent) == 1
+    assert fire("ABC INSURANCE CLAIM FORM\nHail damaged the roof.")["status"] == "completed" and len(fire.sent) == 1
 
 
 def test_a_link_is_refused_and_with_vision_off_nothing_is_sent(fire):
@@ -103,7 +103,7 @@ def test_guardian_never_judges_the_labels_of_a_picture_run(fire, monkeypatch):
         judged.append(content), ("SAFE", ""))[1])
     monkeypatch.setattr(GuardianGovernance, "_call_guardian_risk", lambda self, name, rule, content, agent: (
         judged.append(content), ("SAFE", ""))[1])
-    result = fire("ACME claim form, hail damage.", provider="guardian")
+    result = fire("ABC Insurance claim form, hail damage.", provider="guardian")
     assert result["status"] == "completed" and any("hail damage" in text for text in judged)
     assert not any(result["trace_id"] in text or "document_received" in text for text in judged), judged
 
