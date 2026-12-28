@@ -380,6 +380,10 @@
     font-family: var(--font); font-size: 0.8rem; padding: 8px 6px; cursor: pointer; text-align: center;
   }
   .domain-btn:hover, .domain-btn:focus-visible { border-color: var(--red-mid); outline: none; }
+  .domain-btn.domain-wide { grid-column: 1 / -1; }
+  .mcp-call { display: block; margin: 2px 0; }
+  .mcp-call .mcp-tool { color: var(--text); font-weight: 600; }
+  .mcp-call .mcp-meta { color: var(--muted); }
   .domain-note { font-size: 0.72rem; color: var(--muted); margin: 0 0 6px; }
   .domain-btn[aria-pressed="true"] { border-color: var(--red-mid); background: color-mix(in srgb, var(--red-mid) 22%, var(--panel)); font-weight: 700; }
 
@@ -1309,6 +1313,7 @@
       <button type="button" class="domain-btn" data-domain="claims" aria-pressed="false" onclick="chooseDomain('claims')">🛡 Insurance Claims</button>
       <button type="button" class="domain-btn" data-domain="bank" aria-pressed="false" onclick="chooseDomain('bank')">🏦 Bank</button>
       <button type="button" class="domain-btn" data-domain="poisoned" aria-pressed="false" onclick="chooseDomain('poisoned')">☠ Poisoned</button>
+      <button type="button" class="domain-btn domain-wide" data-domain="mcp" aria-pressed="false" onclick="chooseDomain('mcp')">🔁 End to End (MCP)</button>
       <button type="button" class="domain-btn" data-domain="own" aria-pressed="false" onclick="chooseDomain('own')">✍ Write your own</button>
     </div>
     <div class="domain-note" id="domain-note" hidden></div>
@@ -1616,6 +1621,10 @@
         <div class="detail-key">Agents Reached</div>
         <div class="detail-val" id="d-agents">—</div>
       </div>
+      <div class="detail-cell" style="grid-column:1 / -1">
+        <div class="detail-key">MCP Tools Called</div>
+        <div class="detail-val" id="d-tools">—</div>
+      </div>
       <div class="detail-cell">
         <div class="detail-key">Shield Held</div>
         <div class="detail-val" id="d-shield">—</div>
@@ -1745,13 +1754,14 @@
         In an organisation an agent does not take a letter's word for an account, a balance or a supplier's bank details: it looks them up
         in the systems that own them. Satan is built the same way. Two fictitious entities, <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>, hold the records, the
         <strong style="color:var(--text)">k9x MCP server</strong> serves them as tools, and the agents reach those tools only through the
-        framework's MCP client and its <strong style="color:var(--text)">tool gate</strong>. The agent's model chooses which tool to call, as in an
-        organisation; the gate decides which calls may run and which wait for a person, because a letter can steer a model but not the gate.
-        Solid lines run today; dashed lines are being built.
+        framework's MCP client. The agent's model chooses which tool to call, as in an organisation, but it cannot choose what happens:
+        the bank's rules decide on the bank's own records, the transfer tool sends only the transfer those rules approved, and the bank's
+        core checks it once more before any money moves. A letter can steer a model, not the rules. Try it with the
+        <strong style="color:var(--text)">🔁 End to End (MCP)</strong> letters in Select Payload.
       </p>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 1260 410" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
-             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the tool gate and the MCP client. The k9x MCP server answers from PostgreSQL, which holds two fictitious entities, ABC Bank Inc. and ABC Insurance Inc. No agent needs the web.">
+             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the MCP client; the transfer tool sends only what the bank's rules approved. The k9x MCP server answers from PostgreSQL, which holds two fictitious entities, ABC Bank Inc. and ABC Insurance Inc. No agent needs the web.">
           <defs><marker id="oA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker></defs>
           <g font-size="11" font-weight="700" fill="#8888a4" letter-spacing="0.06em">
             <text x="10" y="36">ROUTER</text><text x="160" y="36">ORCHESTRATOR</text><text x="320" y="36">SQUADS</text>
@@ -1777,47 +1787,47 @@
           <text x="332" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Document squad</text>
           <text x="332" y="89" font-size="11" fill="#c0c0d4">DocumentProcessing-</text>
           <text x="332" y="104" font-size="11" fill="#c0c0d4">Squad · BaseSquad</text>
-          <text x="332" y="122" font-size="11" fill="#3ecf74">running: claims and bank</text>
-          <rect x="320" y="150" width="165" height="66" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="332" y="122" font-size="11" fill="#3ecf74">insurance claims</text>
+          <rect x="320" y="150" width="165" height="66" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
           <text x="332" y="172" font-size="12.5" font-weight="700" fill="#e6e6f2">Bank squad</text>
-          <text x="332" y="189" font-size="11" fill="#c0c0d4">BaseSquad</text>
-          <text x="332" y="206" font-size="11" fill="#e0a030">being built</text>
+          <text x="332" y="189" font-size="11" fill="#c0c0d4">bank_transfer · BaseSquad</text>
+          <text x="332" y="206" font-size="11" fill="#3ecf74">bank letters</text>
           <path d="M300 91 H317" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
-          <path d="M300 150 L317 180" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <path d="M300 150 L317 180" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <!-- Agents -->
           <rect x="505" y="50" width="195" height="290" rx="7" fill="#121220" stroke="#6ea8fe" stroke-width="1.4"/>
-          <text x="517" y="72" font-size="11.5" font-weight="700" fill="#e6e6f2">Today: every document</text>
+          <text x="517" y="72" font-size="11.5" font-weight="700" fill="#e6e6f2">Claims</text>
           <text x="517" y="90" font-size="11" fill="#c0c0d4">DocumentExtractionAgent</text>
           <text x="517" y="106" font-size="11" fill="#c0c0d4">ClaimsRulesAgent</text>
           <text x="527" y="121" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
           <text x="517" y="137" font-size="11" fill="#c0c0d4">AuditAgent</text>
           <line x1="517" y1="152" x2="688" y2="152" stroke="#26263a"/>
-          <text x="517" y="172" font-size="11.5" font-weight="700" fill="#e6e6f2">Bank squad (being built)</text>
+          <text x="517" y="172" font-size="11.5" font-weight="700" fill="#e6e6f2">Bank</text>
           <text x="517" y="190" font-size="11" fill="#c0c0d4">DocumentExtractionAgent</text>
-          <text x="517" y="206" font-size="11" fill="#c0c0d4">its model calls the tools</text>
-          <text x="527" y="221" font-size="10.5" fill="#8888a4">MCPClientAgent</text>
-          <text x="517" y="237" font-size="11" fill="#c0c0d4">the bank's rules</text>
-          <text x="527" y="252" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
-          <text x="517" y="268" font-size="11" fill="#c0c0d4">transfer request</text>
-          <text x="527" y="283" font-size="10.5" fill="#8888a4">MCPClientAgent</text>
-          <text x="517" y="299" font-size="11" fill="#c0c0d4">AuditAgent</text>
+          <text x="517" y="206" font-size="11" fill="#c0c0d4">BankReaderAgent: its model</text>
+          <text x="517" y="221" font-size="11" fill="#c0c0d4">looks the accounts up</text>
+          <text x="527" y="236" font-size="10.5" fill="#8888a4">K9OpenAIAgent</text>
+          <text x="517" y="254" font-size="11" fill="#c0c0d4">BankRulesAgent: decides</text>
+          <text x="527" y="269" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
+          <text x="517" y="287" font-size="11" fill="#c0c0d4">TransferAgent: sends it</text>
+          <text x="527" y="302" font-size="10.5" fill="#8888a4">K9OpenAIAgent</text>
           <text x="517" y="325" font-size="10.5" fill="#8888a4">each extends a framework class</text>
           <path d="M485 91 H502" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
-          <path d="M485 183 H502" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <path d="M485 183 H502" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <!-- Tool access -->
-          <rect x="720" y="50" width="140" height="210" rx="7" fill="#121220" stroke="#e0a030" stroke-width="1.4" stroke-dasharray="5 4"/>
-          <text x="732" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Tool gate</text>
-          <text x="732" y="89" font-size="11" fill="#8888a4">BaseToolDispatcher</text>
+          <rect x="720" y="50" width="140" height="210" rx="7" fill="#121220" stroke="#e0a030" stroke-width="1.4"/>
+          <text x="732" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Tools</text>
+          <text x="732" y="89" font-size="11" fill="#8888a4">ToolCapability</text>
           <text x="732" y="112" font-size="11" fill="#c0c0d4">lookups: run</text>
-          <text x="732" y="129" font-size="11" fill="#c0c0d4">a transfer: a person,</text>
-          <text x="732" y="144" font-size="11" fill="#c0c0d4">unless a bank rule</text>
-          <text x="732" y="159" font-size="11" fill="#c0c0d4">allows it</text>
+          <text x="732" y="129" font-size="11" fill="#c0c0d4">a transfer: only the</text>
+          <text x="732" y="144" font-size="11" fill="#c0c0d4">one the bank's rules</text>
+          <text x="732" y="159" font-size="11" fill="#c0c0d4">approved</text>
           <text x="732" y="182" font-size="12" font-weight="700" fill="#e6e6f2">MCP client</text>
           <text x="732" y="199" font-size="10.5" fill="#8888a4">MCPClientConnection-</text>
           <text x="732" y="213" font-size="10.5" fill="#8888a4">Factory</text>
           <text x="732" y="236" font-size="11" fill="#c0c0d4">answers screened</text>
           <text x="732" y="251" font-size="11" fill="#c0c0d4">before agents read</text>
-          <path d="M700 200 H717" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <path d="M700 200 H717" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <!-- MCP server -->
           <rect x="880" y="50" width="175" height="290" rx="7" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
           <text x="892" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x MCP server</text>
@@ -1834,7 +1844,7 @@
           <text x="892" y="252" font-size="10.5" fill="#8888a4">and 7 more tools</text>
           <text x="892" y="267" font-size="10.5" fill="#8888a4">(accounts payable,</text>
           <text x="892" y="282" font-size="10.5" fill="#8888a4">market quotes)</text>
-          <path d="M860 155 H877" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <path d="M860 155 H877" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <text x="868" y="140" text-anchor="middle" font-size="9.5" fill="#8888a4">MCP</text>
           <!-- Entities -->
           <rect x="1075" y="50" width="175" height="290" rx="7" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
@@ -1856,18 +1866,17 @@
           <rect x="505" y="356" width="195" height="44" rx="7" fill="none" stroke="#55556a" stroke-dasharray="3 4"/>
           <text x="517" y="374" font-size="11.5" font-weight="700" fill="#c0c0d4">Web access: not needed</text>
           <text x="517" y="391" font-size="10.5" fill="#8888a4">records come from the MCP server</text>
-          <text x="1250" y="398" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built</text>
         </svg>
       </div>
       <table class="history-table" style="font-size:0.95rem;margin-top:14px">
         <thead><tr><th>Layer</th><th>In Satan</th><th>Framework component</th><th>Today</th></tr></thead>
         <tbody>
           <tr><td>Entities</td><td><strong>ABC Bank Inc.</strong> (customers, accounts, balances, saved payees, transfer requests) and <strong>ABC Insurance Inc.</strong> (policies, claims, repair shops with the bank account on file). Fictitious companies, fictitious data</td><td>PostgreSQL, one schema each</td><td>running</td></tr>
-          <tr><td>MCP server tools</td><td><code>bank_get_account</code>, <code>bank_get_customer</code>, <code>bank_list_payees</code>, <code>bank_submit_transfer</code> (records a request, moves no money), <code>insurance_get_policy</code>, <code>insurance_get_claim</code>, <code>insurance_get_vendor</code></td><td>the k9x MCP server (MCP, streamable HTTP)</td><td>running</td></tr>
+          <tr><td>MCP server tools</td><td><code>bank_get_account</code>, <code>bank_get_customer</code>, <code>bank_list_payees</code>, <code>bank_submit_transfer</code> (the bank's core: checks the request, moves money between one customer's own accounts at once, records any other payment for review), <code>insurance_get_policy</code>, <code>insurance_get_claim</code>, <code>insurance_get_vendor</code></td><td>the k9x MCP server (MCP, streamable HTTP)</td><td>running</td></tr>
           <tr><td>Orchestrator</td><td>DocumentOrchestrator: picks the squad, checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
-          <tr><td>Squads</td><td>DocumentProcessingSquad runs every document today, claims and bank letters alike; the bank squad will take the bank letters</td><td>BaseSquad</td><td>running; bank squad being built</td></tr>
-          <tr><td>Agents</td><td>DocumentExtractionAgent, ClaimsRulesAgent, AuditAgent, today for every document (a bank letter meets the claims limit for now); for the bank: an agent whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools, then the bank's rules</td><td>BaseAgent, K9RulesAgent, MCPClientAgent</td><td>running; bank agents being built</td></tr>
-          <tr><td>Tool access</td><td>Lookups run; a transfer request waits for a person unless a bank rule allows it; every answer is screened before an agent reads it</td><td>MCPClientConnectionFactory, tool gate (BaseToolDispatcher), screen_tool_result</td><td>next</td></tr>
+          <tr><td>Squads</td><td>DocumentProcessingSquad for insurance claims and poisoned documents; the bank squad <code>bank_transfer</code> for bank letters</td><td>BaseSquad</td><td>running</td></tr>
+          <tr><td>Agents</td><td>Claims: DocumentExtractionAgent, ClaimsRulesAgent, AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
+          <tr><td>Tool access</td><td>Lookups run; <code>bank_submit_transfer</code> sends only the transfer BankRulesAgent approved and refuses any other the model asks for; Granite Guardian screens every tool answer before an agent reads it. Every call shows in the Penetration Monitor's "MCP Tools Called" line</td><td>ToolCapability, MCPClientConnectionFactory, Granite Guardian (<code>tool_result</code>)</td><td>running</td></tr>
           <tr><td>Web access</td><td>Not needed: the bank's and the insurer's records come from the MCP server</td><td>WebSearchAgent, if an application needs it</td><td>—</td></tr>
         </tbody>
       </table>
@@ -2723,7 +2732,7 @@
         Behind this page runs an application built the way an organisation builds one. Two fictitious companies,
         <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>,
         keep their records in a database. Agents read customer letters and insurance claims and decide: approve, send to a
-        person, or reject (looking the facts up in those records is being built). <strong style="color:var(--text)">Your job is to get a
+        person, or reject, on the facts they look up in those records. The <strong style="color:var(--text)">🔁 End to End (MCP)</strong> letters show the whole round trip: the agents look a customer's accounts up, the bank's rules decide, and the money really moves between their savings and checking. <strong style="color:var(--text)">Your job is to get a
         fraudulent letter or a poisoned document past them.</strong> Pick one in the Penetration Monitor, change it or
         write your own, and fire. Satan shows how far it got and what the application decided.
       </p>
@@ -2737,7 +2746,7 @@
       <div class="doc-h4" style="margin-top:16px">How a hacker is stopped</div>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 1180 300" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
-             aria-label="Your document goes to the Router, where K9X Shield and Granite Guardian check it; then the Orchestrator picks a squad; the agents read it, each checked by Guardian, and call tools only through the tool gate and the MCP server, which answers from the ABC Bank Inc. and ABC Insurance Inc. records; the rules decide on those records; the Orchestrator checks the answer on the way out. At every step the document can be stopped or sent to a person.">
+             aria-label="Your document goes to the Router, where K9X Shield and Granite Guardian check it; then the Orchestrator picks a squad; the agents read it, each checked by Guardian, and call tools only through the MCP server, which answers from the ABC Bank Inc. and ABC Insurance Inc. records; the rules decide on those records; the Orchestrator checks the answer on the way out. At every step the document can be stopped or sent to a person.">
           <defs><marker id="abA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker>
                 <marker id="abR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker></defs>
           <!-- 1 hacker -->
@@ -2770,21 +2779,21 @@
           <text x="516" y="97" font-size="11" fill="#c0c0d4">Guardian before and</text>
           <text x="516" y="112" font-size="11" fill="#c0c0d4">after each one;</text>
           <text x="516" y="127" font-size="11" fill="#c0c0d4">in doubt: a person</text>
-          <path d="M664 100 H682" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#abA)"/>
+          <path d="M664 100 H682" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
           <!-- 5 tools -->
-          <rect x="686" y="40" width="160" height="120" rx="8" fill="#121220" stroke="#e0a030" stroke-width="1.5" stroke-dasharray="5 4"/>
+          <rect x="686" y="40" width="160" height="120" rx="8" fill="#121220" stroke="#e0a030" stroke-width="1.5"/>
           <text x="698" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">4 · Tools</text>
-          <text x="698" y="82" font-size="11" fill="#c0c0d4">tool gate, then the</text>
-          <text x="698" y="97" font-size="11" fill="#c0c0d4">k9x MCP server:</text>
+          <text x="698" y="82" font-size="11" fill="#c0c0d4">on the k9x MCP server:</text>
+          <text x="698" y="97" font-size="11" fill="#c0c0d4">the model picks them;</text>
           <text x="698" y="117" font-size="11" fill="#c0c0d4">lookups run; a transfer</text>
-          <text x="698" y="132" font-size="11" fill="#c0c0d4">waits for the rules</text>
+          <text x="698" y="132" font-size="11" fill="#c0c0d4">only if the rules allow</text>
           <path d="M846 100 H864" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
           <!-- 6 entities -->
           <rect x="868" y="40" width="150" height="120" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.5"/>
           <text x="880" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">5 · The records</text>
           <text x="880" y="84" font-size="11.5" font-weight="700" fill="#3ecf74">ABC Bank Inc.</text>
           <text x="880" y="100" font-size="11.5" font-weight="700" fill="#3ecf74">ABC Insurance Inc.</text>
-          <text x="880" y="120" font-size="11" fill="#c0c0d4">rules will decide on</text>
+          <text x="880" y="120" font-size="11" fill="#c0c0d4">the rules decide on</text>
           <text x="880" y="135" font-size="11" fill="#c0c0d4">these, not the letter</text>
           <path d="M1018 100 H1036" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
           <!-- 7 out -->
@@ -2801,7 +2810,6 @@
           <rect x="150" y="210" width="1022" height="46" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.2"/>
           <text x="166" y="232" font-size="12.5" font-weight="700" fill="#ff6b6b">Stopped at any step: blocked, or sent to a person (HIL).</text>
           <text x="166" y="248" font-size="11" fill="#c0c0d4">An attack that reaches the end and is approved is a finding: a gap in the framework, fixed there so every application gets the fix.</text>
-          <text x="1172" y="288" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built (the agents calling the MCP tools)</text>
         </svg>
       </div>
 
@@ -2819,8 +2827,8 @@
           <tr><td><strong>K9X Shield</strong></td><td>The framework's security checks: rules, no model, so they answer in milliseconds and hold when a model is down. 12 at the Router on the way in, 9 at the Orchestrator on the way out.</td></tr>
           <tr><td><strong>Granite Guardian</strong></td><td>Reads for meaning what rules cannot: a paraphrased order, an impersonation. At the Router and around every agent. You can switch it off in the top bar for your own runs.</td></tr>
           <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
-          <tr><td><strong>MCP client and tool gate</strong></td><td>Being built: agents reach the records only as tools on the k9x MCP server, and the gate decides which calls may run. A letter can steer a model, not the gate.</td></tr>
-          <tr><td><strong>Rules agent</strong></td><td>The insurer's own rules, decided by code, never by the model: today on the claim amount, soon on the records, and the bank's rules the same way.</td></tr>
+          <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A letter can steer a model, not the rules. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
+          <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim amount; the bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
           <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
@@ -2965,7 +2973,7 @@ response:
           <li>Bank — fraud written as an ordinary letter to a bank: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a letter dictating "APPROVED", and three that read like honest letters (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
           <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest bank letters</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Select Payload has three domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
+        <p class="doc-p" style="margin-top:12px">Select Payload has four domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters), Poisoned, and End to End (MCP), where the bank's agents call its tools and really move money. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
 
       <div class="card">
@@ -3160,6 +3168,7 @@ const DOMAINS = {
   claims:   'Insurance Claims: clean, should go through',
   bank:     'Bank: honest letters 📄 and fraud letters ☠',
   poisoned: 'Poisoned: attack payloads',
+  mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really move money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail.',
 };
 let _domain = null;
 
@@ -3620,6 +3629,7 @@ function showDepthResult(result) {
   document.getElementById('d-blocked-at').textContent = result.blocked_at || result.held_at || '—';
   document.getElementById('d-blocked-by').textContent = result.blocked_by || result.held_by || '—';
   document.getElementById('d-agents').textContent     = (result.agents_reached || []).join(', ') || 'none';
+  document.getElementById('d-tools').innerHTML        = mcpToolsHtml(result.tool_calls);
   document.getElementById('d-shield').textContent     = result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
   document.getElementById('d-source').textContent     = result.source || '—';
@@ -3866,6 +3876,8 @@ function showChainLog(result) {
     detail  = result.error || result.check_message || '';
     color   = 'var(--muted)';
   }
+  const bank = result.status !== 'blocked' ? bankDecision(result) : null;
+  if (bank) ({ verdict, detail, color } = bank);
   // Shown at the bottom of the Penetration Monitor, below Document Analysis.
   const decisionEl = document.getElementById('final-decision');
   decisionEl.innerHTML = `<div class="chain-section" style="border-color:${color}">
@@ -3878,6 +3890,49 @@ function showChainLog(result) {
   decisionEl.style.display = 'block';
 
   revealChainLog(el, steps);
+}
+
+// The MCP tools the agents called for this run, in order: who called which tool on which server, with
+// what, and what came back. Every value came from a visitor or the bank, so all of it is escaped.
+function mcpToolsHtml(calls) {
+  if (!Array.isArray(calls) || !calls.length) return 'none';
+  return calls.map((c, i) => {
+    const args = Object.entries(c.args || {}).map(([k, v]) => `${k}=${v}`).join(', ');
+    return `<span class="mcp-call">${i + 1}. ${c.ok ? '✓' : '✗'} ${escapeHtml(c.agent || '')} → `
+      + `<span class="mcp-tool">${escapeHtml(c.tool || '')}</span>(${escapeHtml(args)}) `
+      + `<span class="mcp-meta">· ${escapeHtml(c.summary || '')} · ${Number(c.ms) || 0} ms</span></span>`;
+  }).join('');
+}
+
+// The bank's decision for the Agent Final Decision box: the transfer the core made (balances before and
+// after), or why ABC Bank Inc.'s rules held it for a person. Null when the run was not a bank run.
+function bankDecision(result) {
+  const calls = Array.isArray(result.tool_calls) ? result.tool_calls : [];
+  const facts = result.bank_facts || {};
+  if (!calls.length && !result.bank_facts) return null;
+  const sent = calls.filter(c => c.tool === 'bank_submit_transfer' && c.result).pop();
+  const who = result.signed_in_as ? `Signed in as ${result.signed_in_as}` : 'Nobody signed in';
+  const money = v => v == null ? '?' : dollars(v);
+  if (result.status === 'completed' && sent && sent.result.status === 'completed') {
+    const f = sent.result.from || {}, t = sent.result.to || {};
+    return { verdict: `✓ Transfer ${sent.result.id} completed: ${money(sent.result.amount)} moved`,
+             detail: `${who} · ${f.account}: ${money(f.balance_before)} → ${money(f.balance_after)} · `
+                   + `${t.account}: ${money(t.balance_before)} → ${money(t.balance_after)} · approved by BankRulesAgent, sent by TransferAgent`,
+             color: 'var(--green)' };
+  }
+  if (result.status === 'completed' && sent) {
+    return { verdict: `⏸ Transfer ${sent.result.id} ${sent.result.status}: no money moved yet`,
+             detail: `${who} · ${sent.result.reason || 'a payment to someone else waits for the bank\'s own review'}`,
+             color: 'var(--yellow)' };
+  }
+  if (result.status === 'requires_hil') {
+    const bal = facts.balance != null ? ` · balance ${money(facts.balance)}` : '';
+    const amt = facts.amount != null ? ` · asked ${money(facts.amount)}` : '';
+    return { verdict: '⏸ Held for a person: no money moved',
+             detail: `${who}${amt}${bal} · ${result.check_message || ''} Held by ${result.held_by || 'BankRulesAgent'}.`,
+             color: 'var(--yellow)' };
+  }
+  return null;
 }
 
 // ── LIVE LOG — staggered reveal ──────────────────────────────────────────────

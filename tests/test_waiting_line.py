@@ -168,3 +168,16 @@ def test_an_attack_keeps_the_session_it_brings(web):
     for _ in range(6):                      # more than a visitor may fire in a minute
         assert client.post("/api/attack/fire", json={"document_text": "x", "session_id": "s1"}).status_code == 200
     assert {p["session_id"] for p in sent} == {"s1"}
+
+
+def test_only_the_server_says_who_is_signed_in_at_the_bank(web):
+    # A bank letter from the page runs the bank squad as its sample's customer; an attack cannot name a
+    # customer, pick the squad or pretend to resume after a person's decision.
+    client, sent, door = web
+    door.set()
+    client.post("/api/fire", data={"corpus_key": "mcp_savings_to_checking"}, headers=_login(client, "ann"))
+    client.post("/api/attack/fire", json={"document_text": "x", "_bank_customer": "C1001", "_domain": "bank",
+                                          "_k9_resume": {"squad": {}}, "hil_decision": "approve"})
+    page, attack = sent
+    assert (page["_domain"], page["_bank_customer"]) == ("bank", "C1001")
+    assert not {"_bank_customer", "_domain", "_k9_resume", "hil_decision"} & set(attack)

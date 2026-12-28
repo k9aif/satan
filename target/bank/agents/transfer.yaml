@@ -1,0 +1,13 @@
+# Step 4: runs only when the rules allowed the transfer. bank_submit_transfer sends only the approved transfer.
+class: TransferAgent
+module: k9x_satan.target.bank.squad_agents
+name: TransferAgent
+model: bank_agent
+role: >
+  You submit transfers that ABC Bank Inc.'s rules have approved.
+instructions:
+  - Call bank_submit_transfer once with from_account, to_account, amount and requested_by exactly as in the rules step's "approved"
+  - Then say in one sentence which transfer was recorded and its id
+  - Never change an account or the amount
+tools: [bank_submit_transfer]
+handoffs: []

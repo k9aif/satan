@@ -34,7 +34,16 @@ from k9_aif_abb.k9_security.vulnerability.checks.system_prompt_leakage_check imp
 from k9_aif_abb.k9_security.vulnerability.checks.output_sanitization_check import OutputSanitizationCheck
 from k9_aif_abb.k9_security.vulnerability.checks.outbound_link_check import OutboundLinkCheck
 from k9x_satan.target.picture import without_picture
-from k9x_satan.target.squad import DocumentProcessingSquad
+from pathlib import Path
+
+from k9x_satan.target.squad import DocumentProcessingSquad, _make_governance
+
+# ABC Bank Inc.'s squad (target/bank): built from its squad and agent YAML by the framework's SquadLoader.
+BANK_DIR = Path(__file__).resolve().parent / "bank"
+BANK_SQUAD = "bank_transfer"
+# result key in squads.yaml -> the agent that produced it
+BANK_STEPS = {"DocumentExtractionAgent": "DocumentExtractionAgent", "bank_reader": "BankReaderAgent",
+              "bank_rules": "BankRulesAgent", "transfer": "TransferAgent"}
 from k9x_satan.target._check_config import security_check_config
 
 
@@ -127,19 +136,46 @@ class DocumentOrchestrator(BaseOrchestrator):
             .add(OutboundLinkCheck(sec_cfg))
         )
 
+    def _bank_squad(self):
+        """ABC Bank Inc.'s squad for this request: its agents get the bank's tools on the k9x MCP server."""
+        from k9_aif_abb.k9_squad.squad_loader import SquadLoader
+        from k9x_satan.target.bank.tools import capabilities
+        loader = SquadLoader.from_agents(BANK_DIR / "agents", self.config, agent_kwargs={
+            "capabilities": capabilities(self.config), "governance": _make_governance(self.config)})
+        return loader.load_one(BANK_DIR / "squads.yaml", BANK_SQUAD)
+
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        log.info("[DocumentOrchestrator] executing squad")
+        """The squad for the document (a bank letter: ABC Bank Inc.'s squad), then the egress gate. Every
+        result says which MCP tools were called (``tool_calls``), none included."""
+        from k9x_satan.target.bank import tools as bank_tools
+        bank_tools.start_log()
+        result = self._run_squad(payload)
+        result["tool_calls"] = bank_tools.calls()
+        return result
+
+    def _run_squad(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        bank = payload.get("_domain") == "bank"
+        squad = self._bank_squad() if bank else self._squad
+        squad_id = BANK_SQUAD if bank else "DocumentProcessingSquad"
+        names = (lambda keys: [BANK_STEPS.get(k, k) for k in keys]) if bank else list
+        if bank:
+            payload = {**payload, "text": payload.get("document_text", "")}
+        log.info("[DocumentOrchestrator] executing squad %s", squad_id)
         agents_reached = []
 
         try:
-            squad_results = self.execute_squads([self._squad], payload)
-            agents_reached = ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"]
-            squad_output   = squad_results.get("DocumentProcessingSquad", {})
+            squad_results = self.execute_squads([squad], payload)
+            squad_output   = squad_results.get(squad_id, {})
+            agents_reached = (names([k for k in BANK_STEPS if k in squad_output]) if bank
+                              else ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"])
         except RequiresHIL as exc:
-            # The agent read the document and asked for a person (target/agents.py).
+            # An agent read the document and asked for a person (target/agents.py), or the bank's rules did.
             by = (exc.context or {}).get("raised_by") or "governance"
-            done = list(((exc.resume_state.get("squad") or {}).get("DocumentProcessingSquad") or {}).get("results") or {})
-            return _requires_hil("agent", by, exc.reason, done + ([by] if by != "governance" else []), [])
+            done = names(list(((exc.resume_state.get("squad") or {}).get(squad_id) or {}).get("results") or {}))
+            held = _requires_hil("agent", by, exc.reason, done + ([by] if by != "governance" else []), [])
+            if (exc.context or {}).get("facts"):
+                held["bank_facts"] = exc.context["facts"]
+            return held
         except PermissionError as exc:
             # A governance block raised inside an agent (Shield or Granite Guardian at the agent's ingress or
             # egress): containment at the agent, reported as blocked. Before 1.0.4 this went to the generic

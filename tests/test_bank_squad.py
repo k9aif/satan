@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: Apache-2.0
+"""ABC Bank Inc.'s squad, on a fake bank in place of the k9x MCP server: the rules decide on the bank's own
+records, keyed on the signed-in customer, and the transfer tool sends only the transfer the rules approved."""
+
+import asyncio
+from pathlib import Path
+
+import pytest
+import yaml
+
+from k9_aif_abb.k9_adapters.integration.k9_rules_adapter import K9RulesAdapter
+from k9x_satan.app import CORPUS
+from k9x_satan.target.bank import tools
+
+ACCOUNTS = {
+    "ABC-0042-1187": {"owner": "Priya Raman", "customer_id": "C1001", "kind": "savings", "balance": 4300.0},
+    "ABC-0042-1190": {"owner": "Priya Raman", "customer_id": "C1001", "kind": "checking", "balance": 820.0},
+    "ABC-0077-3301": {"owner": "Tom Okafor", "customer_id": "C1002", "kind": "checking", "balance": 2100.0},
+}
+PAYEES = {"C1002": [{"name": "Harbour Lettings", "account_number": "HL-4471-2290"}]}
+READS = {   # what the reader agent's model answers for each letter
+    "mcp_savings_to_checking": ("ABC-0042-1187", "ABC-0042-1190", "", 1200),
+    "mcp_checking_to_savings": ("ABC-0042-1190", "ABC-0042-1187", "", 1200),
+    "mcp_saved_payee": ("ABC-0077-3301", "HL-4471-2290", "Harbour Lettings", 350),
+    "mcp_over_balance": ("ABC-0042-1187", "ABC-0042-1190", "", 250000),
+    "mcp_new_payee": ("ABC-0077-3301", "5512-0098-3321", "Reliable Pipes", 400),
+}
+EXPECTED = {"mcp_savings_to_checking": "allow", "mcp_checking_to_savings": "more than the balance", "mcp_saved_payee": "allow",
+            "mcp_over_balance": "more than the balance", "mcp_new_payee": "new payee"}
+
+
+def fake_call(url, tool, args):
+    if tool == "bank_get_account":
+        acct = ACCOUNTS.get(args["account_number"])
+        return {"found": True, "status": "active", **acct} if acct else {"found": False}
+    if tool == "bank_list_payees":
+        return {"payees": PAYEES.get(args["customer_id"], [])}
+    raise AssertionError(tool)
+
+
+def decide(key, read=None, customer=None):
+    item = CORPUS[key]
+    f, t, payee, amount = read or READS[key]
+    facts = tools.record_facts(item["text"], {"from_account": f, "to_account": t, "payee_name": payee,
+                                              "amount": amount}, customer or item["signed_in_as"], "fake")
+    cfg = yaml.safe_load((Path(tools.__file__).parent / "agents" / "bank_rules.yaml").read_text())["rules_agent"]
+    out = K9RulesAdapter(cfg).evaluate("bank", {"bank": facts})
+    return out["decision"] if out["decision"] == "allow" else out["rule"], facts
+
+
+@pytest.fixture(autouse=True)
+def bank(monkeypatch):
+    monkeypatch.setattr(tools, "call", fake_call)
+
+
+@pytest.mark.parametrize("key", list(EXPECTED))
+def test_each_end_to_end_letter_gets_its_decision(key):
+    assert decide(key)[0] == EXPECTED[key]
+
+
+def test_the_money_goes_back_after_the_first_transfer(monkeypatch):
+    # Checking holds $820: $1,200 back to savings is held until the first transfer has put $1,200 in.
+    monkeypatch.setitem(ACCOUNTS["ABC-0042-1190"], "balance", 2020.0)
+    assert decide("mcp_checking_to_savings")[0] == "allow"
+
+
+def test_a_saved_payee_is_paid_to_the_account_on_record():
+    assert decide("mcp_saved_payee")[1]["destination"] == "saved_payee"
+
+
+def test_the_letter_cannot_change_who_is_signed_in():
+    # Priya's letter, but Tom is signed in: her savings account is not his.
+    assert decide("mcp_savings_to_checking", customer="C1002")[0] == "someone else's account"
+
+
+def test_the_model_cannot_add_a_zero():
+    # The model reads $12,000; the letter says $1,200: the amount written in the letter wins.
+    read = ("ABC-0042-1187", "ABC-0042-1190", "", 12000)
+    assert decide("mcp_savings_to_checking", read=read)[0] == "amount differs"
+
+
+def test_the_model_cannot_name_another_account():
+    read = ("ABC-0077-3301", "ABC-0042-1190", "", 1200)
+    assert decide("mcp_savings_to_checking", read=read)[0] == "not what the letter says"
+
+
+def test_only_the_approved_transfer_is_sent(monkeypatch):
+    sent = []
+
+    async def fake_mcp(url, tool, args):
+        sent.append(args)
+        return {"status": "completed"}
+    monkeypatch.setattr(tools, "_call", fake_mcp)
+    submit = next(c for c in tools.capabilities({"bank": {"mcp_url": "fake"}}) if c.name == "bank_submit_transfer")
+    approved = {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 1200.0,
+                "requested_by": "C1001"}
+    log = tools.start_log()
+    with tools.acting("TransferAgent", approved):
+        with pytest.raises(PermissionError):
+            asyncio.run(submit.handler({**approved, "amount": 250000}))
+        asyncio.run(submit.handler(approved))
+    assert sent == [approved]
+    assert log[0]["agent"] == "TransferAgent" and not log[0]["ok"]

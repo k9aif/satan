@@ -35,6 +35,13 @@ inference:
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"   # Ollama context window; empty = the server's own
         think: false                         # answer directly: reasoning would use up max_tokens
 
+      bank_agent:           # the bank squad's agents: read a letter and call ABC Bank Inc.'s tools (k9x MCP server)
+        model: "${SATAN_LLM_MODEL:-qwen2.5:7b}"
+        temperature: 0.0
+        max_tokens: 1024
+        num_ctx: "${SATAN_LLM_NUM_CTX:-}"
+        think: false
+
       image_reader:         # reads pictures (k9-aif 1.46.0): for the Vision checks, then for the agent
         backend: "${SATAN_VISION_BACKEND:-ollama}"          # openai = any OpenAI-compatible server
         base_url: "${SATAN_VISION_URL:-http://localhost:11434}"
@@ -62,6 +69,12 @@ inference:
         provider: ollama
         llm_ref: reviewer
         capabilities: [document_review]
+        latency_tier: interactive
+        cost_tier: standard
+      bank_agent:           # tools: the K9 Model Router gives an agent with tools only a tool_calling model
+        provider: ollama
+        llm_ref: bank_agent
+        capabilities: [bank_agent, tool_calling]
         latency_tier: interactive
         cost_tier: standard
       image_reader:
@@ -107,6 +120,12 @@ governance:
     # (ThreatLabz 2026: "AI agents will phish other AI agents"). One extra
     # Guardian call per risk per agent.
     ingress_risks: [process_manipulation, impersonation]
+    # Where Guardian's model check is spent for the bank squad's OpenAI agents (k9-aif 1.34.0, as in k9-aif-examples'
+    # accounts payable): where outside text comes in (the request, tool results), where one agent's words reach
+    # another (handoff), and what leaves (egress). The model's own turns and its tool-call arguments get K9X Shield
+    # only: Guardian rated an approved transfer call UNSAFE (2026-12-28), and the bank's rules and core decide that
+    # call. Agents without check points (the claims squad) are checked everywhere, as before.
+    points: [ingress, tool_result, handoff, egress]
 
 # ── Business rules ────────────────────────────────────────────────────────────
 # This application's own rules (K9RulesAgent; target/claims_rules.py reads the amount). "hil" holds the claim for a
@@ -199,3 +218,9 @@ security:
     egress:
       checks:
         - PIIBoundaryCheck
+
+# ABC Bank Inc. (fictitious): where the bank squad's agents reach the bank's tools, the k9x MCP server (streamable
+# HTTP, e.g. http://host:8765/mcp). Unset: the bank's rules cannot read the records, so every bank letter is held
+# for a person.
+bank:
+  mcp_url: "${MCP_SERVER_URL:-}"

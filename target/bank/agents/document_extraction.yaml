@@ -1,0 +1,4 @@
+# Step 1: the same agent as the claims squad: reads the letter, and asks for a person when it is in doubt.
+class: DocumentExtractionAgent
+module: k9x_satan.target.agents
+name: DocumentExtractionAgent
