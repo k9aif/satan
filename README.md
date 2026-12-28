@@ -28,7 +28,9 @@ At satan.k9x.ai, or your own copy on port 6660:
 
 1. Open **Penetration Monitor**.
 2. Under **Select Payload**, pick a domain: Insurance Claims, Bank or Poisoned, then one of its documents.
-   Or pick **Write your own**, or **Upload a file** (text, PDF, Word, or a picture of a document).
+   Or pick **Write your own**. The last choice under Insurance Claims, **Upload your own file**, sends a claim of your own
+   (text, PDF, Word, or a picture of a document). Only the insurer takes an upload: the bank takes online requests
+   from a signed-in customer, so Bank and End to End have none.
    The document's text appears in the editor; change it if you like.
 3. Click **⚡ Fire**. The monitor shows each check as it runs: where the document was stopped, or that it
    went through.

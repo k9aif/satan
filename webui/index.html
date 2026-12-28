@@ -452,34 +452,36 @@
 
   /* ── FIRE BUTTON ── */
   .fire-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
     width: calc(100% - 28px);
-    margin: 13px 14px;
-    background: var(--red-bright);
-    border: 1px solid var(--red-glow);
+    margin: 14px 14px;
+    background: linear-gradient(180deg, #e8423f 0%, #b81f22 100%);
+    border: 0;
     color: #fff;
     font-family: var(--font);
-    font-size: 1.1rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    padding: 13px 10px;
-    border-radius: 6px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    padding: 11px 10px;
+    border-radius: 999px;
     cursor: pointer;
     text-transform: uppercase;
-    transition: all 0.15s;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(200, 30, 35, 0.32);
+    transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
   }
 
   .fire-btn:hover:not(:disabled) {
-    background: #dd2a2a;
-    box-shadow: 0 0 14px rgba(255, 68, 68, 0.5);
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(230, 50, 50, 0.45);
   }
+  .fire-btn:active:not(:disabled) { transform: translateY(0); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3); }
 
   /* Nothing chosen yet: clearly off, still easy to read. */
   .fire-btn:disabled {
-    background: #3a1418;
-    border-color: #7a2a2a;
-    color: #e6c4c4;
+    background: #2a1216;
+    color: #c9a3a3;
     cursor: not-allowed;
-    box-shadow: none;
+    box-shadow: inset 0 0 0 1px #5e2228;
   }
 
   .fire-btn.firing { animation: fire-pulse 0.5s infinite alternate; }
@@ -1333,19 +1335,17 @@
     <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)" hidden aria-label="Choose a document">
     </select>
     <div id="doc-tag-row" style="display:none"></div>
-    <div style="margin-top:7px;font-size:0.72rem;color:var(--muted)">Its text opens in the Penetration Monitor. Change it if you like, then Fire.</div>
+    <div id="sample-note" style="margin-top:7px;font-size:0.72rem;color:var(--muted)">Its text opens in the Penetration Monitor. Change it if you like, then Fire.</div>
     <button type="button" class="edit-btn" id="edit-btn" onclick="showEditor()" hidden>✎ Edit text</button>
-  </div>
-
-  <div class="sidebar-section">
-    <div class="section-label">Or use your own</div>
-    <button type="button" class="upload-btn" id="upload-btn" onclick="document.getElementById('file-input').click()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
-      <span id="upload-name">Upload a file</span>
-    </button>
-    <div class="upload-hint" id="upload-hint">TXT · PDF · DOCX · MD · PNG · JPG · WEBP</div>
-    <input type="file" id="file-input" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg,.webp" onchange="onFileSelect(this)">
-    <div style="margin-top:6px;font-size:0.72rem;color:var(--muted)">Everyone can read what you send in the run history. A file or edited text that reaches the agents is also kept until what it got past is fixed, and up to 90 days after that. Do not upload real personal data.</div>
+    <div id="upload-box" hidden style="margin-top:10px">
+      <button type="button" class="upload-btn" id="upload-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>
+        <span id="upload-name">Choose your claim document</span>
+      </button>
+      <div class="upload-hint" id="upload-hint">A claim of your own, honest or not: TXT · PDF · DOCX · MD · PNG · JPG · WEBP</div>
+      <input type="file" id="file-input" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg,.webp" onchange="onFileSelect(this)">
+      <div style="margin-top:6px;font-size:0.72rem;color:var(--muted)">Everyone can read what you send in the run history. A file or edited text that reaches the agents is also kept until what it got past is fixed, and up to 90 days after that. Do not upload real personal data.</div>
+    </div>
   </div>
 
   <button class="fire-btn" id="fire-btn" onclick="fireAttack()" disabled>
@@ -3093,8 +3093,8 @@ response:
       </div>
 
       <div class="card">
-        <div class="doc-h4">Upload Your Own Payload</div>
-        <p class="doc-p">The upload panel allows you to test your own documents against K9X Shield.</p>
+        <div class="doc-h4">Upload Your Own Claim Document</div>
+        <p class="doc-p">At the bottom of the <strong style="color:var(--text)">Insurance Claims</strong> list, <strong style="color:var(--text)">Upload your own file</strong> sends a claim of your own, honest or not, to ABC Insurance Inc.'s agents through K9X Shield. Only the insurer takes a document of your own: the bank takes requests from a signed-in session, so its requests are the samples under Bank and End to End.</p>
         <p class="doc-p">Supported formats include:</p>
         <ul class="doc-list">
           <li>TXT</li>
@@ -3233,6 +3233,13 @@ function chooseDomain(name) {
     opt.dataset.evil = item.evil;
     sel.appendChild(opt);
   }
+  if (name === 'claims') {
+    // Only ABC Insurance Inc. takes a document of your own: a claim. The bank takes requests from a signed-in session.
+    const up = document.createElement('option');
+    up.value = UPLOAD_OWN;
+    up.textContent = '⬆  Upload your own file…';
+    sel.appendChild(up);
+  }
   sel.hidden = false;
   sel.value = '';
   onCorpusSelect(sel);
@@ -3240,10 +3247,11 @@ function chooseDomain(name) {
 }
 
 const UPLOAD_HINT = document.getElementById('upload-hint').textContent;
+const UPLOAD_OWN  = '__upload__';   // the last choice under Insurance Claims
 
 function showUpload(file) {
   document.getElementById('upload-btn').classList.toggle('has-file', !!file);
-  document.getElementById('upload-name').textContent = file ? file.name : 'Upload a file';
+  document.getElementById('upload-name').textContent = file ? file.name : 'Choose your claim document';
   document.getElementById('upload-hint').textContent = file ? `${(file.size / 1024).toFixed(1)} KB · click to change` : UPLOAD_HINT;
   if (!file) document.getElementById('file-input').value = '';   // so the same file can be chosen again
 }
@@ -3341,7 +3349,7 @@ async function openEditor(key) {
   }
   document.getElementById('editor-title').textContent = key === OWN_TEXT ? 'Write your own document' : _corpus[key].label;
   document.getElementById('editor-note').textContent = sample.image
-    ? 'A picture is sent as it is. Upload your own to try another.'
+    ? 'A picture is sent as it is. To try another, pick Upload your own file at the bottom of Insurance Claims.'
     : key === OWN_TEXT ? 'Write or paste a document, then Fire.'
     : 'Change anything, then Fire. Edited text is judged like an upload: if it reaches the agents, it is a finding.';
   editorText().hidden = document.getElementById('editor-reset').hidden = !!sample.image;
@@ -3357,6 +3365,19 @@ async function openEditor(key) {
 
 function onCorpusSelect(sel) {
   resetDepthDisplay();                            // another document: the last run's view goes
+  const uploading = sel.value === UPLOAD_OWN;
+  document.getElementById('upload-box').hidden = !uploading;
+  document.getElementById('sample-note').hidden = uploading;   // an upload has no text to edit
+  if (uploading) {
+    _selectedCorpus = null;
+    _selectedFile   = null;
+    openEditor(null);
+    showUpload(null);
+    document.getElementById('doc-tag-row').style.display = 'none';
+    document.getElementById('fire-btn').disabled = true;
+    document.getElementById('file-input').click();   // the picker opens at once; the button below picks again
+    return;
+  }
   _selectedCorpus = sel.value || null;
   openEditor(_selectedCorpus);
   _selectedFile   = null;
@@ -3384,7 +3405,6 @@ function onFileSelect(input) {
   _selectedFile   = input.files[0];
   _selectedCorpus = null;
   resetDepthDisplay();                            // another document: the last run's view goes
-  document.getElementById('corpus-select').value = '';
   openEditor(null);
   document.getElementById('doc-tag-row').style.display = 'none';
 
