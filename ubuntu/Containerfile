@@ -80,6 +80,12 @@ ENV PYTHONPATH=/app/k9x-ecosystem \
     K9_ENV=development \
     SATAN_DATA_DIR=/app/data
 
+# What is running, for the About tab and /api/health: the image has no .git,
+# so build-run.sh passes the commit and build time in.
+ARG SATAN_COMMIT=unknown
+ARG SATAN_BUILT=unknown
+ENV SATAN_COMMIT=${SATAN_COMMIT} SATAN_BUILT=${SATAN_BUILT}
+
 # Attack-history persistence (see app.py's SATAN_DATA_DIR) — created and
 # group-writable so it works both as an anonymous container dir AND as a
 # host bind-mount target (build-run.sh maps this to a host-backed volume

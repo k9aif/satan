@@ -36,8 +36,12 @@ case "$cmd" in
     # afterward. A timestamp guarantees this layer (and the pip install
     # layer that follows it) always re-runs fresh, at the cost of that one
     # layer never being cache-accelerated.
+    COMMIT="$(git -c safe.directory="$PROJECT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    echo "Commit: $COMMIT"
     sudo podman build \
       --build-arg K9AIF_CACHE_VERSION="$(date +%s)" \
+      --build-arg SATAN_COMMIT="$COMMIT" \
+      --build-arg SATAN_BUILT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       -f ubuntu/Containerfile -t "$IMAGE" .
     echo "Build complete: $IMAGE"
     ;;

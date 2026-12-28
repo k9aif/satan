@@ -1252,7 +1252,8 @@ def history():
 @app.get("/api/health")
 def health():
     from importlib.metadata import version
-    return {"status": "running", "corpus_size": len(CORPUS), "version": __version__, "k9_aif": version("k9-aif")}
+    return {"status": "running", "corpus_size": len(CORPUS), "version": __version__, "k9_aif": version("k9-aif"),
+            "build": os.environ.get("SATAN_COMMIT", "local"), "built": os.environ.get("SATAN_BUILT", "")}
 
 
 # ── LLM Config API ────────────────────────────────────────────────────────────

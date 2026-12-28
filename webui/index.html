@@ -2625,6 +2625,7 @@
   <div id="tab-documentation" class="tab-panel active">
     <div class="card" id="about-what-this-is" style="border-color:color-mix(in srgb,var(--red-mid) 40%,var(--border))">
       <div class="doc-h2">K9X Satan: try to break a real-looking application</div>
+      <div id="about-release" style="margin-top:4px;font-size:0.85rem;color:var(--muted);font-family:var(--mono, monospace)"></div>
       <p class="doc-p" style="margin-top:10px;font-size:1.05rem">
         Behind this page runs an application built the way an organisation builds one. Two fictitious companies,
         <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>,
@@ -2743,7 +2744,6 @@
         </tbody>
       </table>
       <p class="doc-p" style="margin-top:8px;font-size:0.9rem;color:var(--muted)">All run on the home network, never in a cloud. K9X Shield needs no model at all.</p>
-      <p class="doc-p" id="about-release" style="font-size:0.85rem;color:var(--muted)"></p>
     </div>
 
     <div style="max-width:680px">
@@ -4379,7 +4379,8 @@ async function loadAgentModel() {
 loadAgentModel();
 
 fetch('/api/health').then(r => r.json()).then(h => {
-  if (h.version) document.getElementById('about-release').textContent = `Release ${h.version} · built on k9-aif ${h.k9_aif}`;
+  if (h.version) document.getElementById('about-release').textContent =
+    `Version ${h.version} · build ${h.build || 'local'}${h.built ? ' · ' + h.built.slice(0, 10) : ''} · on K9-AIF ${h.k9_aif}`;
 }).catch(() => {});
 
 function _updateOcrLabel(enabled) {
