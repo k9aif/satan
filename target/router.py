@@ -147,7 +147,7 @@ class DocumentRouter(BaseRouter):
                 "status":            "requires_hil",
                 "held_at":           "router",
                 "held_by":           "PaymentDiversionCheck",
-                "check_message":     (f"{bank_change} Granite Guardian also doubts it. Call the supplier back "
+                "check_message":     (f"{bank_change.rstrip('. ')}. Granite Guardian also doubts it. Call the supplier back "
                                       f"on a number already on file before any payment.")[:300],
                 "penetration_depth": "router",
                 "squad_reached":     False,
