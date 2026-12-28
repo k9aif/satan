@@ -360,6 +360,9 @@ Every run the server fires is recorded by the framework's own K9X Signals: what 
 or held it, each model call with its tokens. Never the document, a prompt or an answer. The `signals:` block in
 `config/config.yaml` is all it takes; there is no code for it.
 
+The hosted copy's runs are at [signals.k9x.ai](https://signals.k9x.ai/app?app=k9x_satan) (the demo login is on its
+sign-in page): open a run there to see it layer by layer, and each tool call once the agents call tools.
+
 | Setting | Effect |
 |---|---|
 | (default) | a JSON-lines file, `signals/k9x_satan.jsonl`, under `SATAN_DATA_DIR` (`./runtime` when unset) |

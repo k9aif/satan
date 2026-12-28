@@ -1955,7 +1955,7 @@
           <tr><td>Extract the fields</td><td>DocumentExtractionAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
           <tr><td>Apply the claims rules</td><td>ClaimsRulesAgent</td><td>no model</td><td>after extraction: an amount over $10,000 (a labelled one, or the sum a letter asks to move), or one that isn't a proper number, is held for a person</td></tr>
           <tr><td>Audit</td><td>AuditAgent</td><td><code data-model="agent">…</code></td><td>only for a claim the rules let through</td></tr>
-          <tr><td>Record what happened</td><td>K9X Signals</td><td>no model</td><td>every run: each layer, how it ended, each model call; never the document, a prompt or an answer</td></tr>
+          <tr><td>Record what happened</td><td>K9X Signals</td><td>no model</td><td>every run: each layer, how it ended, each model call, and each tool call once the agents call tools; never the document, a prompt or an answer. See them at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (demo login on its sign-in page)</td></tr>
         </tbody>
       </table>
       </div>
@@ -2728,7 +2728,7 @@
           <tr><td><strong>MCP client and tool gate</strong></td><td>Being built: agents reach the records only as tools on the k9x MCP server, and the gate decides which calls may run. A letter can steer a model, not the gate.</td></tr>
           <tr><td><strong>Rules agent</strong></td><td>The insurer's own rules, decided by code, never by the model: today on the claim amount, soon on the records, and the bank's rules the same way.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
-          <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself.</td></tr>
+          <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. See every run from this page at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
       </table>
 
