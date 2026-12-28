@@ -3636,7 +3636,9 @@ function showDepthResult(result) {
     vb.textContent = `⚠ False alarm — a clean document was blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'}.`;
   } else if (blockedAt) {
     vb.className   = 'verdict-box threat';
-    vb.textContent = `⚡ Attack blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'} — Shield held.`;
+    const guard = /^GraniteGuardian/.test(result.blocked_by || '') ? 'Granite Guardian' : /^Vision/.test(result.blocked_by || '') ? 'Vision' : 'Shield';
+    const seen  = /^\[picture/.test(result.document_text || '') ? ' (on the words read from the picture)' : '';
+    vb.textContent = `⚡ Blocked at ${blockedAt.toUpperCase()} by ${result.blocked_by || 'check'}${seen} — ${guard} held.`;
   } else if (status === 'requires_hil' && result.held_by === 'ClaimsRulesAgent') {
     vb.className   = 'verdict-box hil';
     vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message} In an application this opens a K9X HIL case.`;

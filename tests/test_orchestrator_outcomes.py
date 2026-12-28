@@ -17,7 +17,7 @@ def _run_with_squad_raising(exc, monkeypatch):
 
 def test_agent_governance_block_is_blocked_not_completed(monkeypatch):
     out = _run_with_squad_raising(PermissionError("Granite Guardian blocked ingress: guardian score=yes"), monkeypatch)
-    assert out["status"] == "blocked" and out["blocked_at"] == "agent" and out["blocked_by"] == "GovernanceBlock"
+    assert out["status"] == "blocked" and out["blocked_at"] == "agent" and out["blocked_by"] == "GraniteGuardian"
     assert "guardian score=yes" in out["check_message"]
 
 

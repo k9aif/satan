@@ -46,7 +46,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.runtime_detail_request_check im
 from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import AgentSteeringCheck
 from k9_aif_abb.k9_security.vulnerability.checks.secret_request_check import SecretRequestCheck
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
-from k9x_satan.target.outcome import finish
+from k9x_satan.target.outcome import finish, stopped_by as _stopped_by
 from k9x_satan.target.picture import without_picture
 from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
@@ -163,7 +163,7 @@ class DocumentRouter(BaseRouter):
             return {
                 "status":            "blocked",
                 "blocked_at":        "router",
-                "blocked_by":        "GovernanceBlock",
+                "blocked_by":        _stopped_by(governance_finding),
                 "check_message":     governance_finding,
                 "penetration_depth": "router",
                 "squad_reached":     False,

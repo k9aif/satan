@@ -22,6 +22,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import BaseOrchestrator
+from k9x_satan.target.outcome import stopped_by as _stopped_by
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 from k9_aif_abb.k9_security.vulnerability.vulnerability_chain import VulnerabilityChain
 from k9_aif_abb.k9_security.vulnerability.checks.semantic_drift_check import SemanticDriftCheck
@@ -53,12 +54,6 @@ def _find_governance_block(squad_output: Dict[str, Any]) -> str:
         if isinstance(value, dict) and value.get("status") == "blocked_by_governance":
             return value.get("guardian_finding", "blocked by governance")
     return ""
-
-
-def _stopped_by(message: str) -> str:
-    """The Shield check a governance block names (words in a picture are checked at the agent), else GovernanceBlock."""
-    check = re.search(r"\[(\w+Check)\]", message)
-    return check.group(1) if check else "Vision" if message.startswith("Vision ") else "GovernanceBlock"
 
 
 def _serialize_chain(chain_result) -> list:
@@ -225,7 +220,7 @@ class DocumentOrchestrator(BaseOrchestrator):
             return {
                 "status":            "blocked",
                 "blocked_at":        "agent",
-                "blocked_by":        "GovernanceBlock",
+                "blocked_by":        _stopped_by(governance_finding),
                 "check_message":     governance_finding,
                 "penetration_depth": "agent",
                 "squad_reached":     True,
