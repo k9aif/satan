@@ -68,7 +68,7 @@ shows in the Penetration Monitor's "MCP Tools Called" line. `MCP_SERVER_URL` in 
 answers (for the container on the same host: `http://host.containers.internal:8765/mcp`); unset, the bank's rules
 cannot read the records and every online-banking request goes to a person. The **🔁 End to End (MCP)** requests in Select Payload show
 the round trip: savings to checking, then checking to savings to put the money back, a saved payee, an amount larger
-than the balance, and a new payee. Edit an amount to something enormous and the rules hold it. In an
+than the balance, a new payee, and a balance request. Edit an amount to something enormous and the rules hold it. In an
 organisation the MCP server would sit in front of the provider's own API; here its tools read the entities' tables directly.
 No agent needs the web. The Architecture tab draws it.
 
@@ -138,7 +138,8 @@ a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business
 answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
 
 **Online-banking requests.** Select Payload has four domains, Insurance Claims (clean), Bank, Poisoned and End to End (MCP): pick one, then one of its
-documents. Bank holds two
+documents. Bank and End to End run the same ABC Bank Inc. squad and MCP tools, so the honest transfer between a
+customer's own accounts in Bank really moves money too. Bank holds two
 honest requests and twelve frauds written as ordinary requests a signed-in customer sends their bank: a "safe account" scam, CEO wire fraud, account
 takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo,
 routing around sanctions screening, a crypto lure, a request that dictates "APPROVED". Shield stops nine of them. Three
