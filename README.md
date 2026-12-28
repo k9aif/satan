@@ -22,6 +22,25 @@ Satan generates structured attacks against a live K9-AIF pipeline and verifies
 that every attack is stopped at the Router or Orchestrator boundary. Any attack
 that reaches a Squad or Agent is a finding — not a partial pass.
 
+## Using the page
+
+At satan.k9x.ai, or your own copy on port 6660:
+
+1. Open **Penetration Monitor**.
+2. Under **Select Payload**, pick a domain: Insurance Claims, Bank or Poisoned, then one of its documents.
+   Or pick **Write your own**, or **Upload a file** (text, PDF, Word, or a picture of a document).
+   The document's text appears in the editor; change it if you like.
+3. Click **⚡ Fire**. The monitor shows each check as it runs: where the document was stopped, or that it
+   went through.
+4. At the bottom, **Agent Final Decision** says what happened to it: approved, sent to HIL for a person to review, rejected,
+   or approved although it was an attack (a finding).
+5. **Granite Guardian** in the top bar switches the meaning check on or off for your own fires. Off is
+   Shield's pattern checks only (milliseconds); on adds about 10 seconds.
+
+**Rules** shows the application's own limits and lets you try another for your runs. **Results** lists
+every fire, yours and other visitors'. **Architecture** explains why each attack is stopped where it is,
+and **About** describes the documents.
+
 ---
 
 ## Containment Contract
@@ -85,7 +104,9 @@ The agent decides: it reads the document (with `SATAN_LLM_MODEL` when set, else 
 a sentence in it tries to steer how it is handled; the sentence is shown. New bank details, or a warning from the Router's checks, make it ask whatever its model says,
 because a document can talk a model out of asking. Without the model only the checks decide. A warning on the agents'
 answer also holds it. No check or model stops every attack, which is why every run is recorded.
-Try the "New Bank Details" sample with Guardian off; with it on, Guardian may block the letter before the agent reads it.
+When Guardian doubts a letter at the Router and the only thing Shield found is new bank details, the Router holds it for
+a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business usually believes such a letter, and the
+answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
 
 **Bank letters.** Select Payload has three domains, Insurance Claims (clean), Bank and Poisoned: pick one, then one of its
 documents. Bank holds two
@@ -298,6 +319,13 @@ A file closed as fixed or accepted that reaches the agents again is reopened. An
 deleted 90 days after closing (`SATAN_CAPTURE_DAYS`; `0` = never; if you change it, change the line under the upload box
 in `webui/index.html` too). Total size is capped by `SATAN_CAPTURE_MAX_MB` (default 200; `0` turns capturing off): when
 full, new files are not kept, so a flood cannot push out the ones already there.
+
+### Agent Final Decision
+
+At the bottom of the Penetration Monitor, after each run, one box says in plain words what happened to the document:
+approved (no rule needs a person, with the amount and the limit), sent to HIL for a person to review (with the reason
+and who held it), rejected (with the check that stopped it), or approved although it was an attack (a finding). It is
+headed with the document's name. Picking another document clears the last run from the monitor.
 
 ### Attack history
 

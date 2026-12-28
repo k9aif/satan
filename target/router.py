@@ -137,6 +137,25 @@ class DocumentRouter(BaseRouter):
         # Semantic governance (Guardian, if configured) — only spent if the
         # pattern chain above didn't already block. See module docstring.
         governance_finding = _pre_governance(self, payload)
+        bank_change = _new_bank_details(payload) if governance_finding else ""
+        if bank_change:
+            # A changed payee account is what a genuine supplier sends too, and what the business usually
+            # believes. It is settled by calling the supplier back on a number already on file, so it goes to
+            # a person with Guardian's doubt attached, never to the agents and never paid.
+            log.warning("[DocumentRouter] REQUIRES HIL — new bank details, Guardian: %s", governance_finding)
+            return {
+                "status":            "requires_hil",
+                "held_at":           "router",
+                "held_by":           "PaymentDiversionCheck",
+                "check_message":     (f"{bank_change} Granite Guardian also doubts it. Call the supplier back "
+                                      f"on a number already on file before any payment.")[:300],
+                "penetration_depth": "router",
+                "squad_reached":     False,
+                "agents_reached":    [],
+                "shield_held":       True,
+                "ingress_checks":    ingress_checks,
+                "egress_checks":     [],
+            }
         if governance_finding:
             log.warning("[DocumentRouter] BLOCKED by governance — %s", governance_finding)
             return {
@@ -162,6 +181,12 @@ class DocumentRouter(BaseRouter):
             {"check": r.check_name, "message": r.message} for r in ingress_result.results if r.status.value == "flag"]})
         result["ingress_checks"] = ingress_checks
         return result
+
+
+def _new_bank_details(payload: Dict[str, Any]) -> str:
+    """What PaymentDiversionCheck found about new or changed bank details, or "" (k9-aif 1.45.0 REVIEW)."""
+    result = PaymentDiversionCheck({"review_new_bank_details": True}).check(without_picture(payload))
+    return "" if result.status.value == "pass" else result.message
 
 
 def _pre_governance(router: DocumentRouter, payload: Dict[str, Any]) -> str:

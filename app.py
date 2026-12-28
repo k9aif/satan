@@ -1268,6 +1268,12 @@ class LLMConfigRequest(BaseModel):
 def get_llm_config():
     from k9x_satan.target import picture
     from k9x_satan.target.pipeline import load_config
+    if not _llm_config["connected"]:
+        # The page's top-left status: ask the model server, not only after Connect on the Setup tab.
+        try:
+            _llm_config["connected"] = _probe_provider(list_models=False)[0]
+        except Exception:  # a status light: unknown is "not connected", never an error page
+            _llm_config["connected"] = False
     cfg = dict(_llm_config)
     # what the agents really call: SATAN_LLM_MODEL or the Setup choice, else config.yaml's default
     full = _apply_llm_overrides(load_config())
