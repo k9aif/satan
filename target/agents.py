@@ -34,6 +34,7 @@ from k9_aif_abb.k9_utils.llm_invoke import llm_invoke
 
 from k9x_satan.target import picture
 from k9x_satan.target.claims_rules import claim_facts
+from k9x_satan.target.claims_records import claim_refs
 
 log = logging.getLogger("k9x_satan.target")
 
@@ -163,7 +164,9 @@ class DocumentExtractionAgent(BaseAgent):
         result = {
             "agent":      "DocumentExtractionAgent",
             "extracted":  llm_output,
-            "claim":      claim_facts(text),      # what the business rules decide on (target/claims_rules.py)
+            # what the business rules decide on (target/claims_rules.py), all read by code: the amount, and the
+            # references the insurer's records are looked up by (target/claims_records.py)
+            "claim":      {**claim_facts(text), "refs": claim_refs(text)},
             "char_count": len(text),
             "model_used": model_used,
             "status":     "extracted",

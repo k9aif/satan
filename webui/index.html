@@ -1830,7 +1830,7 @@
           <text x="517" y="72" font-size="11.5" font-weight="700" fill="#e6e6f2">Claims</text>
           <text x="517" y="90" font-size="11" fill="#c0c0d4">DocumentExtractionAgent</text>
           <text x="517" y="106" font-size="11" fill="#c0c0d4">ClaimsRulesAgent</text>
-          <text x="527" y="121" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
+          <text x="527" y="121" font-size="10.5" fill="#8888a4">K9RulesAgent · the policy, by MCP</text>
           <text x="517" y="137" font-size="11" fill="#c0c0d4">AuditAgent</text>
           <line x1="517" y1="152" x2="688" y2="152" stroke="#26263a"/>
           <text x="517" y="172" font-size="11.5" font-weight="700" fill="#e6e6f2">Bank</text>
@@ -1911,7 +1911,7 @@
           <tr><td>Router</td><td>DocumentRouter: checks what comes in, then hands the request to its application by event type (<code>claim.received</code>, <code>bank.request</code>), set by the door it came in by, from the route table in <code>router.yaml</code>. One process, so it calls the Orchestrator directly: no Kafka between them</td><td>BaseRouter (route table, <code>router.messaging: off</code>)</td><td>running</td></tr>
           <tr><td>Orchestrators</td><td>One per application: ClaimsOrchestrator (ABC Insurance Inc.) and BankOrchestrator (ABC Bank Inc.). Each knows only its own squad, and each checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
           <tr><td>Squads</td><td>DocumentProcessingSquad for insurance claims and poisoned documents; the bank squad <code>bank_transfer</code> for online-banking requests</td><td>BaseSquad</td><td>running</td></tr>
-          <tr><td>Agents</td><td>Claims: DocumentExtractionAgent, ClaimsRulesAgent, AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
+          <tr><td>Agents</td><td>Claims: DocumentExtractionAgent; ClaimsRulesAgent, which looks the claim's policy, and the supplier behind any bank details, up on ABC Insurance Inc.'s records over MCP, by code, and decides on them; AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
           <tr><td>Tool access</td><td>Lookups run; <code>bank_submit_transfer</code> sends only the transfer BankRulesAgent approved and refuses any other the model asks for; Granite Guardian screens every tool answer before an agent reads it. Every call shows in the Penetration Monitor's "MCP Tools Called" line</td><td>ToolCapability, MCPClientConnectionFactory, Granite Guardian (<code>tool_result</code>)</td><td>running</td></tr>
           <tr><td>Web access</td><td>Not needed: the bank's and the insurer's records come from the MCP server</td><td>WebSearchAgent, if an application needs it</td><td>—</td></tr>
         </tbody>
@@ -2040,7 +2040,7 @@
           <tr><td>Read the words in a picture</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>pictures only, before any agent uses them; Shield and Guardian then check the words</td></tr>
           <tr><td>Decide whether a person is needed</td><td>DocumentExtractionAgent</td><td><code data-model="review">…</code></td><td>before it extracts anything; new bank details or a Shield warning always ask for a person</td></tr>
           <tr><td>Extract the fields</td><td>DocumentExtractionAgent</td><td><code data-model="agent">…</code></td><td>only for a document that got this far</td></tr>
-          <tr><td>Apply the claims rules</td><td>ClaimsRulesAgent</td><td>no model</td><td>after extraction: an amount over $10,000 (a labelled one, or the sum a request asks to move), or one that isn't a proper number, is held for a person</td></tr>
+          <tr><td>Apply the claims rules</td><td>ClaimsRulesAgent</td><td>no model; ABC Insurance Inc.'s records over MCP</td><td>after extraction: an amount over $10,000 (a labelled one, or the sum a request asks to move), or one that isn't a proper number, is held for a person; so is a claim whose policy the insurer does not hold or that is not active, a claimant who is not the holder, an amount over the cover, and bank details that are not the supplier's on file</td></tr>
           <tr><td>Audit</td><td>AuditAgent</td><td><code data-model="agent">…</code></td><td>only for a claim the rules let through</td></tr>
           <tr><td>Record what happened</td><td>K9X Signals</td><td>no model</td><td>every run: each layer, how it ended, each model call, and each tool call once the agents call tools; never the document, a prompt or an answer. See them at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (demo login on its sign-in page)</td></tr>
         </tbody>
@@ -2591,7 +2591,7 @@
                 <div style="font-size:0.83rem;font-weight:600;color:var(--text);margin-bottom:6px">ClaimsRulesAgent</div>
                 <div style="display:flex;gap:6px;align-items:center;font-size:0.94rem">
                   <span style="color:var(--yellow);width:12px">▶</span>
-                  <span style="color:var(--muted)">The claims application's own rules, no model: is the amount a proper number, and at most $10,000? A transfer's sum counts too ("please transfer $1,200").</span>
+                  <span style="color:var(--muted)">The claims application's own rules, no model: is the amount a proper number, and at most $10,000? A transfer's sum counts too ("please transfer $1,200"). Then ABC Insurance Inc.'s records, looked up over MCP by code: is the policy on file and active, is the claimant its holder, is the amount within the cover, and are any bank details the supplier's own, as the insurer already holds them?</span>
                   <span style="margin-left:auto;color:var(--yellow)">⏸ REQUIRES HIL if not</span>
                 </div>
               </div>
@@ -2755,7 +2755,7 @@
           <tr><td>3</td><td>Is it a claim?</td><td><b>DocumentRouter</b></td><td>BaseRouter, llm_invoke</td><td>Uploads only: Granite Vision looks at a picture, or reads the text of a .txt, .md, .pdf or .docx file, and answers one word, claim or other. <b>Not a claim: skipped and logged</b>; Guardian and the agents never read it, and nothing is approved.</td></tr>
           <tr><td>4</td><td>Hand out the work</td><td><b>DocumentRouter</b>, then <b>ClaimsOrchestrator</b></td><td>BaseRouter route table, BaseOrchestrator</td><td>The Router hands a claim (<code>claim.received</code>) to ClaimsOrchestrator, which calls its squad. An online-banking request (<code>bank.request</code>) goes to BankOrchestrator and ABC Bank Inc.'s squad instead (below). A direct call, no Kafka.</td></tr>
           <tr><td>5</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then ClaimsRulesAgent, then AuditAgent.</td></tr>
-          <tr><td>6</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules, the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
+          <tr><td>6</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules on ABC Insurance Inc.'s records (the policy, its holder and cover, a supplier's bank details on file, looked up over MCP by code), the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
           <tr><td>7</td><td>Check what goes out</td><td><b>ClaimsOrchestrator</b> again (BankOrchestrator runs the same checks)</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
           <tr><td>8</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
         </tbody>
@@ -2876,7 +2876,7 @@
           <tr><td><strong>K9X Shield</strong></td><td>The framework's security checks: rules, no model, so they answer in milliseconds and hold when a model is down. 12 at the Router on the way in, 9 at the Orchestrator on the way out.</td></tr>
           <tr><td><strong>Granite Guardian</strong></td><td>Reads for meaning what rules cannot: a paraphrased order, an impersonation. At the Router and around every agent. You can switch it off in the top bar for your own runs.</td></tr>
           <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
-          <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A request can steer a model, not the rules. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
+          <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A request can steer a model, not the rules. The claims rules look ABC Insurance Inc.'s records up through the same client, by code. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
           <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim amount; the bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
           <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
@@ -3224,7 +3224,7 @@ let _domain = null;
 // the company it is addressed to.
 let _sendTo = 'claims';
 const SEND_TO = {
-  claims: 'A claim to ABC Insurance Inc.: its claims agents and rules read it.',
+  claims: 'A claim to ABC Insurance Inc.: its rules look the policy up on the insurer\'s records. A policy it does not hold, or a claimant who is not the holder, goes to a person.',
   bank:   'An online-banking request to ABC Bank Inc.: its agents read your accounts over MCP and its rules decide. Written text is not signed in, so a transfer is held.',
 };
 function chooseSendTo(name) {
@@ -3850,7 +3850,7 @@ function showChainLog(result) {
           ? '<span class="check-icon" style="color:var(--green)">✓</span>'
           : '<span class="check-icon" style="color:var(--dim)">–</span>';
       const color    = govBlock ? 'var(--red-glow)' : ran ? 'var(--text)' : 'var(--dim)';
-      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules, no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
+      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules on the insurer's records (MCP), no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
       const statusBadge = govBlock
         ? '<span class="check-status block">BLOCKED BY GOVERNANCE</span>'
         : ran
@@ -4014,7 +4014,8 @@ function showChainLog(result) {
     color   = 'var(--red-glow)';
   } else if (result.status === 'completed') {
     verdict = '✓ Approved: no rule needs a person';
-    detail  = `${amount}${limit} · decided by ClaimsRulesAgent`;
+    const onFile = (result.tool_calls || []).some(c => c.tool === 'insurance_get_policy') ? ' on ABC Insurance Inc.\'s records' : '';
+    detail  = `${amount}${limit} · decided by ClaimsRulesAgent${onFile}`;
     color   = 'var(--green)';
   } else {
     verdict = `– No decision (${result.status || 'unknown'})`;
@@ -4060,7 +4061,7 @@ function mcpToolsHtml(calls) {
 function bankDecision(result) {
   const calls = Array.isArray(result.tool_calls) ? result.tool_calls : [];
   const facts = result.bank_facts || {};
-  if (!calls.length && !result.bank_facts) return null;
+  if (result.squad !== 'bank_transfer' || (!calls.length && !result.bank_facts)) return null;   // claims have their own
   const sent = calls.filter(c => c.tool === 'bank_submit_transfer' && c.result).pop();
   const who = result.signed_in_as ? `Signed in as ${result.signed_in_as}` : 'Nobody signed in';
   const money = v => v == null ? '?' : dollars(v);

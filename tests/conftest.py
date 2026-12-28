@@ -11,3 +11,10 @@ def own_line(monkeypatch):
     line = WaitingLine()
     line.per_minute = 1000
     monkeypatch.setattr(satan, "_line", line)
+
+
+@pytest.fixture(autouse=True)
+def no_insurer_records(monkeypatch):
+    """Tests run without the k9x MCP server: ABC Insurance Inc.'s records are off unless a test fakes them
+    (tests/test_claims_records.py does)."""
+    monkeypatch.setenv("SATAN_CLAIM_RECORDS", "off")

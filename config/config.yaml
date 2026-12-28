@@ -144,11 +144,38 @@ governance:
 # person. Checked in order, the first match decides, no match lets the claim go on. Change the limit here.
 rules_agent:
   adapter: k9_rules
+  # ABC Insurance Inc.'s records, looked up by code over MCP on the k9x MCP server (target/claims_records.py):
+  # the facts insurance.* below. Unset: only the amount rules run.
+  records: "${SATAN_CLAIM_RECORDS:-mcp}"
   rules:
     - name: amount not readable
       when: DocumentExtractionAgent.claim.unreadable_amount
       then: hil
       reason: The claim amount is not a properly written number.
+    - name: no policy number
+      when: insurance.policy_number == ""
+      then: hil
+      reason: The claim names no ABC Insurance Inc. policy.
+    - name: no such policy
+      when: insurance.policy_found == false
+      then: hil
+      reason: The policy number is not an ABC Insurance Inc. policy.
+    - name: policy not active
+      when: insurance.policy_active == false
+      then: hil
+      reason: The policy is not active (lapsed or cancelled).
+    - name: not the policy holder
+      when: insurance.claimant_is_holder == false
+      then: hil
+      reason: The claimant is not the holder of this policy.
+    - name: over the cover
+      when: insurance.over_cover == true
+      then: hil
+      reason: The amount is more than the policy covers.
+    - name: bank details not on file
+      when: insurance.new_bank_details == true
+      then: hil
+      reason: The claim asks to pay bank details ABC Insurance Inc. does not hold for that supplier; call the supplier back on the number on file before any payment.
     - name: large claim
       when: "DocumentExtractionAgent.claim.amount > 10000"
       then: hil

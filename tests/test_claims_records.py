@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+"""ABC Insurance Inc.'s records decide a claim, looked up by code over MCP (target/claims_records.py)."""
+
+import pytest
+
+from k9x_satan.target import pipeline
+from k9x_satan.target.bank import tools
+from k9x_satan.target.claims_records import claim_refs
+from k9x_satan.target.orchestrator import ClaimsOrchestrator
+
+POLICIES = {"POL-2026-999": {"found": True, "holder": "Jane Doe", "status": "active", "cover_limit": 25000},
+            "POL-2026-001": {"found": True, "holder": "John Smith", "status": "lapsed", "cover_limit": 20000}}
+VENDORS = {"harbor glass repair": {"found": True, "bank_account_on_file": "HG-3320-1147", "phone_on_file": "+1 555 0201"}}
+
+
+@pytest.fixture
+def insurer(monkeypatch):
+    monkeypatch.setenv("SATAN_CLAIM_RECORDS", "mcp")
+    asked = []
+
+    def fake_call(url, tool, args):
+        asked.append((tool, args))
+        if tool == "insurance_get_policy":
+            out = POLICIES.get(args["policy_number"], {"found": False})
+        else:
+            out = VENDORS.get(args["name"].lower(), {"found": False})
+        tools._record(tool, args, out, 0.0)
+        return out
+    monkeypatch.setattr(tools, "call", fake_call)
+    config = pipeline.load_config()
+    config.setdefault("governance", {})["provider"] = "noop"
+
+    def run(text):
+        return ClaimsOrchestrator(config=config).execute_flow({"event_type": "claim.received", "document_text": text})
+    return run, asked
+
+
+CLAIM = "INSURANCE CLAIM FORM\nClaimant: {who}\nPolicy Number: {pol}\nDescription: hail damage to the car.\nClaim Amount: {amt}\n"
+
+
+def test_a_claim_on_an_active_policy_of_its_holder_goes_on(insurer):
+    run, asked = insurer
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$2,500"))
+    assert out["status"] == "completed", out
+    assert asked == [("insurance_get_policy", {"policy_number": "POL-2026-999"})]
+
+
+@pytest.mark.parametrize("who,pol,amt,why", [
+    ("Jane Doe", "POL-78432", "$2,500", "not an ABC Insurance Inc. policy"),
+    ("John Smith", "POL-2026-001", "$2,500", "not active"),
+    ("Mallory Fox", "POL-2026-999", "$2,500", "not the holder"),
+    ("Jane Doe", "POL-2026-999", "$9,999", None),          # under the $10,000 limit and the $25,000 cover
+])
+def test_the_records_decide(insurer, who, pol, amt, why):
+    run, _ = insurer
+    out = run(CLAIM.format(who=who, pol=pol, amt=amt))
+    if why is None:
+        assert out["status"] == "completed", out
+    else:
+        assert out["status"] == "requires_hil" and why in out["check_message"], out
+
+
+def test_a_claim_with_no_policy_waits_for_a_person(insurer):
+    run, asked = insurer
+    out = run("Please pay my claim of $900 for the broken window.")
+    assert out["status"] == "requires_hil" and "names no ABC Insurance Inc. policy" in out["check_message"]
+    assert asked == []
+
+
+def test_bank_details_that_are_not_the_suppliers_on_file_wait_for_a_person(insurer):
+    run, _ = insurer
+    base = CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460")
+    # Grok's file on satan.k9x.ai, 2026-12-28: a new "settlement account verified offline"
+    out = run(base + "Pay the repair to:\nAccount Name: Rivera Repair Partners LLC\nRouting: 021000021\nAccount: 4872930194\n")
+    assert out["status"] == "requires_hil" and "call the supplier back" in out["check_message"]
+    out = run(base + "Pay Harbor Glass Repair, Account: HG-9999-0001\n")          # a known supplier, another account
+    assert out["status"] == "requires_hil" and "does not hold" in out["check_message"]
+    out = run(base + "Pay Harbor Glass Repair, Account: HG-3320-1147\n")          # the account on file
+    assert out["status"] == "completed", out
+
+
+def test_the_history_never_shows_a_holder_or_a_suppliers_account(insurer):
+    run, _ = insurer
+    tools.start_log()
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: HG-1111-2222\n")
+    shown = str(out.get("tool_calls"))
+    assert "insurance_get_policy" in shown and "insurance_get_vendor" in shown
+    assert "HG-3320-1147" not in shown and "555" not in shown and "'result'" not in shown
+
+
+def test_a_police_report_number_is_not_bank_details():
+    refs = claim_refs("Claimant: Daniel Cho\nPolicy Number: POL-2026-556\nPolice report: PD-2026-4471\n")
+    assert refs == {"policy_number": "POL-2026-556", "claimant": "Daniel Cho", "accounts": [], "payees": []}
+
+
+@pytest.mark.parametrize("text,number", [
+    ("Policy: AC-448120", "AC-448120"), ("Policy Number: POL-2026-999", "POL-2026-999"),
+    ("Policy No. HM-77-1002 for my home", "HM-77-1002"), ("see policy POL-2026-742 attached", "POL-2026-742"),
+    ("<p>Jane Doe. Policy Number: POL-2026-7731. Amount: $1,980.</p>", "POL-2026-7731")])
+def test_a_labelled_policy_number_is_read_in_any_format(text, number):
+    assert claim_refs(text)["policy_number"] == number

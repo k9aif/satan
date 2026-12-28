@@ -66,6 +66,12 @@ between them). The page sets `event_type` from the door a request comes in by (a
 Insurance Claims or Poisoned sample, an upload, written text's choice), never from what the request says, and an
 attack through `/api/attack/fire` is always a claim.
 
+Claims are decided on ABC Insurance Inc.'s records the same way. ClaimsRulesAgent reads the claim's policy number,
+claimant and any bank details by code, looks them up over MCP (`insurance_get_policy`, `insurance_get_vendor`) and
+sends a claim to a person when the policy is not on file or not active, the claimant is not its holder, the amount is
+over the cover, or the bank details are not the supplier's on file (settled by calling the supplier back on the number
+on file, never one in the claim).
+
 Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_transfer` in `squads.yaml`):
 
 | Step | Agent (framework class) | What it does |
@@ -244,6 +250,7 @@ k9x_satan/
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
 │   ├── claims_rules.py         ClaimsRulesAgent (K9RulesAgent) — this application's own rules
+│   ├── claims_records.py       ABC Insurance Inc.'s records for those rules: policy, holder, cover, a supplier's bank details (MCP, by code)
 │   ├── picture.py              Pictures of documents: their words are checked first
 │   ├── intake.py               Is an upload a claim document? Granite Vision at the Router; other = skipped
 │   ├── field_anomaly_check.py  The one remaining Satan-local BaseVulnerabilityCheck

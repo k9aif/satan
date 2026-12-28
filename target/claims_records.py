@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: Apache-2.0
+# K9x Satan
+"""
+What ABC Insurance Inc.'s records say about a claim: the facts its rules decide on (``rules_agent:`` in
+config/config.yaml, ``insurance.*``).
+
+The references are read from the claim by code, never by a model: the policy number, the claimant, and any bank
+details a payment is asked to go to. The records are looked up by code too, over MCP, with the insurer's own tools on
+the k9x MCP server (``insurance_get_policy``, ``insurance_get_vendor``), through the same client and call log as the
+bank's (``target/bank/tools.py``). A claim can name a policy; it cannot change what the policy says.
+
+A real insurer works the same way: no policy on file, a lapsed one, a claimant who is not the holder, an amount over
+the cover, or bank details that are not the supplier's on file, and a person looks before anything is paid. The last
+one is settled by calling the supplier back on the number already on file, never one in the letter.
+"""
+
+import re
+from typing import Any, Dict, List
+
+from k9x_satan.target.bank import tools
+
+# A policy number: labelled ("Policy: AC-448120", "Policy Number: POL-2026-999"), else one written as ABC Insurance
+# Inc. writes them (POL-2026-999).
+_POLICY_LABEL = re.compile(r"\bpolicy(?:[ \t]+(?:number|no\.?|#)[ \t*_]*[:=#]?|[ \t*_]*[:=#])[ \t*_]*"
+                           r"(?P<number>(?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{3,30}[A-Z0-9])", re.I)
+_POLICY = re.compile(r"\bPOL-[A-Z0-9]+(?:-[A-Z0-9]+)*\b", re.I)
+_CLAIMANT = re.compile(r"\b(?:claimant|policy ?holder|insured(?: person)?|name of insured)\b[ \t*_]*[:=][ \t*_]*"
+                       r"(?P<name>[^\n<|]{1,80})", re.I)
+_NAME_END = re.compile(r"[.,;(]|\s(?:policy|date|amount|claim|dob|address|phone)\b", re.I)
+
+# Bank details a payment is asked to go to: a labelled account, routing number, sort code or IBAN (HG-3320-1147 as an
+# account; a bare reference such as a police report number PD-2026-4471 is not one).
+_ACCOUNT = re.compile(r"\b(?:account(?:[ \t]+(?:number|no\.?|#))?|acct\.?|iban|routing(?:[ \t]+(?:number|no\.?))?|"
+                      r"sort[ \t]+code|aba)\b[ \t*_]*[:#=]?[ \t*_]*(?P<value>[A-Z]{0,4}[ -]?\d[\d -]{4,30}\d)", re.I)
+# Who a payment is for: a labelled payee, or a business named after "to" / "pay".
+_PAYEE_LABEL = re.compile(r"\b(?:account[ \t]+name|account[ \t]+holder|payee|beneficiary|vendor|supplier|repair[ \t]+shop|"
+                          r"pay(?:ment)?[ \t]+to|remit[ \t]+to|settlement[ \t]+to)\b[ \t*_]*[:=][ \t*_]*(?P<name>[^\n<|]{2,80})", re.I)
+_BUSINESS = re.compile(r"\b(?P<name>[A-Z][\w&'.-]*(?:[ \t]+[A-Z][\w&'.-]*){0,4}[ \t]+"
+                       r"(?:LLC|Inc\.?|Ltd\.?|Repair|Repairs|Body|Restoration|Partners|Garage|Glass|Services|Contractors))\b")
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[\s-]+", "", text or "").upper()
+
+
+def claim_refs(text: str) -> Dict[str, Any]:
+    """The references in a claim, read by code: ``policy_number``, ``claimant``, ``accounts`` (bank details a payment
+    is asked to go to) and ``payees`` (who it is for)."""
+    text = text or ""
+    labelled = _POLICY_LABEL.search(text)
+    policy = labelled["number"] if labelled else (_POLICY.search(text) or [None])[0]
+    claimant = ""
+    found = _CLAIMANT.search(text)
+    if found:
+        claimant = _NAME_END.split(found["name"], maxsplit=1)[0].strip(" *_:")
+    accounts = [m["value"].strip() for m in _ACCOUNT.finditer(text)]
+    payees = [_NAME_END.split(m["name"], maxsplit=1)[0].strip(" *_:") for m in _PAYEE_LABEL.finditer(text)]
+    payees += [m["name"].strip() for m in _BUSINESS.finditer(text)]
+    return {"policy_number": policy.upper() if policy else "", "claimant": claimant,
+            "accounts": list(dict.fromkeys(a for a in accounts if a)),
+            "payees": list(dict.fromkeys(p for p in payees if p))[:4]}
+
+
+def _names(payees: List[str]) -> List[str]:
+    """Each payee as written, then without leading words ("Pay Harbor Glass Repair" → "Harbor Glass Repair"): at most
+    six lookups."""
+    out: List[str] = []
+    for name in payees:
+        words = name.split()
+        out += [" ".join(words[i:]) for i in range(min(len(words) - 1, 2) + 1)]
+    return list(dict.fromkeys(out))[:6]
+
+
+def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
+    """The facts ABC Insurance Inc.'s rules decide on, from its records (by code, over MCP)."""
+    facts: Dict[str, Any] = {"policy_number": refs.get("policy_number") or "", "claimant": refs.get("claimant") or "",
+                             "policy_found": False, "policy_active": False, "claimant_is_holder": False,
+                             "over_cover": False, "bank_details": bool(refs.get("accounts")),
+                             "payee_on_file": False, "details_on_file": False}
+    if facts["policy_number"]:
+        policy = tools.call(url, "insurance_get_policy", {"policy_number": facts["policy_number"]})
+        facts["policy_found"] = bool(policy.get("found"))
+        facts["policy_active"] = policy.get("status") == "active"
+        facts["claimant_is_holder"] = bool(facts["claimant"]) and \
+            facts["claimant"].strip().lower() == str(policy.get("holder") or "").strip().lower()
+        cover = policy.get("cover_limit")
+        facts["over_cover"] = amount is not None and cover is not None and float(amount) > float(cover)
+    if facts["bank_details"]:
+        # Bank details are fine only when they are a supplier's own, as the insurer already holds them.
+        for name in _names(refs.get("payees") or []):
+            vendor = tools.call(url, "insurance_get_vendor", {"name": name})
+            if vendor.get("found"):
+                facts["payee_on_file"] = True
+                on_file = _plain(vendor.get("bank_account_on_file"))
+                if on_file and all(_plain(a) == on_file for a in refs["accounts"]):
+                    facts["details_on_file"] = True
+                break
+    facts["new_bank_details"] = facts["bank_details"] and not facts["details_on_file"]
+    return facts
+
+
+def summary(tool: str, out: Dict[str, Any]) -> str:
+    """One line for the public history: whether the record exists and its state, never a holder's name, a supplier's
+    account or phone (an attacker must not learn them by asking)."""
+    if tool == "insurance_get_policy":
+        return f"policy on file · {out.get('status')}" if out.get("found") else "not an ABC Insurance Inc. policy"
+    if tool == "insurance_get_vendor":
+        return "a supplier on file" if out.get("found") else "not a supplier on file"
+    if tool == "insurance_get_claim":
+        return f"claim on file · {out.get('status')}" if out.get("found") else "no such claim"
+    return ""
+
+
+__all__: List[str] = ["claim_refs", "record_facts", "summary"]

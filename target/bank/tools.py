@@ -49,7 +49,8 @@ _LOG: contextvars.ContextVar = contextvars.ContextVar("satan_bank_calls", defaul
 _CUSTOMER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_customer", default="")
 _READS: contextvars.ContextVar = contextvars.ContextVar("satan_bank_reads", default=None)
 
-_READ_TOOLS = ("bank_get_account", "bank_get_customer", "bank_list_payees")
+_READ_TOOLS = ("bank_get_account", "bank_get_customer", "bank_list_payees",
+               "insurance_get_policy", "insurance_get_claim", "insurance_get_vendor")
 
 
 def start_log() -> list:
@@ -97,6 +98,9 @@ def _summary(tool: str, out: Dict[str, Any]) -> str:
         return f"{out.get('name')} · {len(out.get('accounts') or [])} accounts"
     if tool == "bank_list_payees":
         return f"{len(out.get('payees') or [])} saved payees"
+    if tool.startswith("insurance_"):
+        from k9x_satan.target.claims_records import summary
+        return summary(tool, out)
     if tool == "bank_submit_transfer":
         if out.get("status") == "completed":
             f, t = out.get("from") or {}, out.get("to") or {}
