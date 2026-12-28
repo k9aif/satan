@@ -3,6 +3,7 @@
 import asyncio
 import threading
 import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -171,7 +172,7 @@ def test_an_attack_keeps_the_session_it_brings(web):
 
 
 def test_only_the_server_says_who_is_signed_in_at_the_bank(web):
-    # A bank letter from the page runs the bank squad as its sample's customer; an attack cannot name a
+    # An online-banking request from the page runs the bank squad as its sample's customer; an attack cannot name a
     # customer, pick the squad or pretend to resume after a person's decision.
     client, sent, door = web
     door.set()
@@ -181,3 +182,24 @@ def test_only_the_server_says_who_is_signed_in_at_the_bank(web):
     page, attack = sent
     assert (page["_domain"], page["_bank_customer"]) == ("bank", "C1001")
     assert not {"_bank_customer", "_domain", "_k9_resume", "hil_decision"} & set(attack)
+
+
+def test_two_visitors_firing_get_two_jobs_and_each_tab_lists_only_its_own(web, monkeypatch):
+    # Ann and Bob fire at the same time: two runs with two different trace ids (two jobs in K9X Signals), and each
+    # one's K9X Signals tab lists only their own; the Results history still holds both, open to everyone.
+    import uuid
+    client, sent, door = web
+    door.set()
+    monkeypatch.setattr(satan, "_run_history", deque())
+    monkeypatch.setattr(satan, "_owners", satan.OrderedDict())
+    monkeypatch.setattr("k9x_satan.target.pipeline.run_pipeline",
+                        lambda payload, config=None: {**RESULT, "trace_id": f"satan-{uuid.uuid4().hex[:12]}"})
+    ann, bob = _login(client, "ann"), _login(client, "bob")
+    a = client.post("/api/fire", data={"text": "the same words"}, headers=ann).json()["trace_id"]
+    b = client.post("/api/fire", data={"text": "the same words"}, headers=bob).json()["trace_id"]
+    assert a != b
+    mine = lambda who: [r["trace_id"] for r in client.get("/api/signals/mine", headers=who).json()["runs"]]  # noqa: E731
+    assert mine(ann) == [a] and mine(bob) == [b]
+    client.cookies.clear()
+    assert mine(None) == []                                     # no session: nothing listed
+    assert {r["trace_id"] for r in client.get("/api/history").json()["runs"]} == {a, b}

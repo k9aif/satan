@@ -17,7 +17,7 @@ from k9_aif_abb.k9_agents.rules.k9_rules_agent import K9RulesAgent
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 
 # A labelled amount ("Claim Amount: $2,500"), or the sum a letter asks to move ("please move $1,200", "wire $480,000"):
-# without either, a bank letter's transfer would never meet the limit.
+# without either, an online-banking request's transfer would never meet the limit.
 _LABEL = re.compile(r"\b(?:claim(?:ed)?[ \t]+amount|amount[ \t]+claimed|total[ \t]+claimed|amount"
                     r"|(?:transfer|move|send|wire|pay|remit)(?:[ \t]+(?:a|the|of|sum|total))*)\b[ \t*_]*(?P<colon>[:=]?)[ \t*_]*"
                     r"(?P<rest>[^\n<|]{0,60})", re.I)

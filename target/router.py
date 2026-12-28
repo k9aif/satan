@@ -70,6 +70,8 @@ class DocumentRouter(BaseRouter):
         config = config or {}
         kwargs.setdefault("governance", _make_governance(config))
         super().__init__(config=config, **kwargs)
+        # Online-banking requests get Guardian's second look (k9-aif 1.50.0): the bank's rules settle its doubts.
+        self._bank_governance = _make_governance(config, bank=True)
 
     def _build_ingress_chain(self) -> VulnerabilityChain:
         sec_cfg = security_check_config(self.config)
@@ -202,7 +204,10 @@ def _pre_governance(router: DocumentRouter, payload: Dict[str, Any]) -> str:
     direct synchronous call, not an awaited coroutine.
     """
     try:
-        router.governance.pre_process(payload, router._governance_context())
+        governance = router.governance
+        if payload.get("_domain") == "bank" and getattr(router, "_bank_governance", None) is not None:
+            governance = router._bank_governance
+        governance.pre_process(payload, router._governance_context())
         return ""
     except PermissionError as exc:
         return str(exc)

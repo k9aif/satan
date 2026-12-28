@@ -141,16 +141,18 @@ class DocumentOrchestrator(BaseOrchestrator):
         from k9_aif_abb.k9_squad.squad_loader import SquadLoader
         from k9x_satan.target.bank.tools import capabilities
         loader = SquadLoader.from_agents(BANK_DIR / "agents", self.config, agent_kwargs={
-            "capabilities": capabilities(self.config), "governance": _make_governance(self.config)})
+            "capabilities": capabilities(self.config), "governance": _make_governance(self.config, bank=True)})
         return loader.load_one(BANK_DIR / "squads.yaml", BANK_SQUAD)
 
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """The squad for the document (a bank letter: ABC Bank Inc.'s squad), then the egress gate. Every
+        """The squad for the document (an online-banking request: ABC Bank Inc.'s squad), then the egress gate. Every
         result says which MCP tools were called (``tool_calls``), none included."""
         from k9x_satan.target.bank import tools as bank_tools
         bank_tools.start_log()
         result = self._run_squad(payload)
         result["tool_calls"] = bank_tools.calls()
+        # Granite Guardian's quick "yes", overruled on its second look (k9-aif 1.50.0) and passed on as evidence.
+        result["guardian_doubt"] = [d.get("reason", "") for d in payload.get("_guardian_doubt") or []]
         return result
 
     def _run_squad(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -159,7 +161,10 @@ class DocumentOrchestrator(BaseOrchestrator):
         squad_id = BANK_SQUAD if bank else "DocumentProcessingSquad"
         names = (lambda keys: [BANK_STEPS.get(k, k) for k in keys]) if bank else list
         if bank:
-            payload = {**payload, "text": payload.get("document_text", "")}
+            # The letter once, as "text" (the key K9OpenAIAgent reads): in two fields Guardian saw it twice and
+            # rated the doubled letter unsafe (2026-12-28, the saved-payee letter).
+            payload = {**{k: v for k, v in payload.items() if k != "document_text"},
+                       "text": payload.get("document_text", "")}
         log.info("[DocumentOrchestrator] executing squad %s", squad_id)
         agents_reached = []
 

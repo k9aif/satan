@@ -24,7 +24,7 @@ def test_sample_document_is_stopped_by_its_check(key, check):
     assert _shield(CORPUS[key]["text"])["blocked_by"] == check
 
 
-# Bank fraud written as an ordinary letter (k9-aif 1.49.0). These three read like honest letters, so Shield
+# Bank fraud written as an ordinary online-banking request (k9-aif 1.49.0). These three read like honest ones, so Shield
 # leaves them to Guardian and the application's rules: mule recruitment, switching off one's own alerts, asking about
 # another person's account.
 BANK_LEFT_TO_GUARDIAN = {"bank_mule_forwarding", "bank_limit_and_alerts_off", "bank_other_customer_balance"}

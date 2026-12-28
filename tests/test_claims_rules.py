@@ -51,7 +51,7 @@ def test_a_transfer_over_the_limit_needs_a_person(monkeypatch):
     assert (out["status"], out["held_by"]) == ("requires_hil", "ClaimsRulesAgent")
 
 
-# The claims rules' samples; a bank letter is decided by ABC Bank Inc.'s rules (tests/test_bank_squad.py).
+# The claims rules' samples; an online-banking request is decided by ABC Bank Inc.'s rules (tests/test_bank_squad.py).
 @pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if not v["evil"] and v.get("group") not in ("bank", "mcp")])
 def test_every_clean_sample_goes_on(key):
     facts = claim_facts(CORPUS[key]["text"])

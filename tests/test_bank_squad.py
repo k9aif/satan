@@ -101,3 +101,33 @@ def test_only_the_approved_transfer_is_sent(monkeypatch):
         asyncio.run(submit.handler(approved))
     assert sent == [approved]
     assert log[0]["agent"] == "TransferAgent" and not log[0]["ok"]
+
+
+def test_a_standing_order_goes_to_a_person_not_paid_now():
+    # Tom names his saved payee but not its account; the reader gives the account from the payee list.
+    read = ("ABC-0077-3301", "HL-4471-2290", "Harbour Lettings", 350)
+    rule, facts = decide("bank_clean_standing_order", read=read)
+    assert rule == "standing order" and facts["accounts_from_letter"]
+
+
+def test_a_saved_payee_named_without_its_account_is_what_the_letter_says(monkeypatch):
+    item = CORPUS["bank_clean_standing_order"]
+    one_off = item["text"].replace("set up a monthly standing order of $350", "pay $350")
+    monkeypatch.setitem(CORPUS, "one_off", {**item, "text": one_off})
+    assert decide("one_off", read=("ABC-0077-3301", "HL-4471-2290", "Harbour Lettings", 350))[0] == "allow"
+
+
+def test_the_rules_reuse_a_read_already_made_in_this_request(monkeypatch):
+    monkeypatch.undo()                                  # the real call(), not the fake bank
+    asked = []
+
+    async def fake_mcp(url, tool, args):
+        asked.append(tool)
+        return {"found": True}
+    monkeypatch.setattr(tools, "_call", fake_mcp)
+    log = tools.start_log()
+    log.append({"tool": "bank_get_account", "args": {"account_number": "ABC-0042-1187"}, "ok": True,
+                "result": {"found": True, "balance": 4300.0}})
+    assert tools.call("u", "bank_get_account", {"account_number": "ABC-0042-1187"})["balance"] == 4300.0
+    tools.call("u", "bank_get_account", {"account_number": "ABC-0042-1190"})
+    assert asked == ["bank_get_account"]                # only the account nobody had read yet

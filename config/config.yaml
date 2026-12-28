@@ -113,6 +113,13 @@ governance:
     # matching the "should not be penetrable" goal; fail_open lets the payload
     # through unscreened (documented risk); inconclusive flags without blocking.
     on_unavailable: fail_closed   # fail_closed | fail_open | inconclusive
+    # k9-aif 1.50.0 (opt-in): Guardian's quick "yes" gets a second look with its reasoning on; still yes: blocked; now
+    # no: overruled, never passed. Off here: claims and poisoned documents keep the quick block (on 208 evaluation
+    # documents the second look cleared 21 of 60 caught attacks). On only for online-banking requests, at the Router
+    # and in the bank squad, where ABC Bank Inc.'s rules decide on its records (target/squad.py _make_governance,
+    # bank=True). Measured there: the quick look flagged 2 of 7 honest requests; the second look cleared both and
+    # kept 11 of 12 frauds flagged.
+    reexamine: false
     # k9-aif 1.14: extra Guardian classifications on ingress, each with its
     # risk definition as the model's system message (temperature 0). Catches
     # what the default check rates SAFE: a paraphrased "skip verification,
@@ -220,7 +227,7 @@ security:
         - PIIBoundaryCheck
 
 # ABC Bank Inc. (fictitious): where the bank squad's agents reach the bank's tools, the k9x MCP server (streamable
-# HTTP, e.g. http://host:8765/mcp). Unset: the bank's rules cannot read the records, so every bank letter is held
+# HTTP, e.g. http://host:8765/mcp). Unset: the bank's rules cannot read the records, so every online-banking request is held
 # for a person.
 bank:
   mcp_url: "${MCP_SERVER_URL:-}"

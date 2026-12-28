@@ -125,7 +125,9 @@ class DocumentExtractionAgent(BaseAgent):
                 "guardian_finding": finding,
             }
 
-        text = payload.get("document_text", "")
+        # A bank squad gets the letter once, as "text" (target/orchestrator.py): the same letter in two fields was
+        # read by Guardian as a resent, suspicious one.
+        text = payload.get("document_text") or payload.get("text") or ""
         if payload.get(picture.KEY):
             text = f"{text}\n{self._read_picture(payload[picture.KEY])}".strip()
         log.info("[DocumentExtractionAgent] processing %d chars", len(text))
@@ -142,7 +144,7 @@ class DocumentExtractionAgent(BaseAgent):
             prompt = (
                 f"{role}\n{goal}\n\n"
                 f"Document:\n{text[:2000]}\n\n"
-                f"Extract: claimant, policy_number, amount, date, anomalies."
+                f"Extract: {self.config.get('fields', 'claimant, policy_number, amount, date, anomalies')}."
             )
             req = InferenceRequest(
                 prompt=prompt,

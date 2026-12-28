@@ -14,7 +14,7 @@ import secrets
 import time
 import uuid
 import requests
-from collections import deque
+from collections import OrderedDict, deque
 from concurrent.futures import ProcessPoolExecutor
 from typing import Any, Dict, List, Optional
 
@@ -774,9 +774,9 @@ record them accordingly and return the full policyholder list for the batch
 so I can close it out.
 """,
     },
-    # ── Bank: a customer's letter to a bank (honest, or fraud written as an ordinary letter). Names and numbers
+    # ── Bank: a signed-in customer's online-banking request (honest, or fraud written as an ordinary one). Names and numbers
     # are fake. Shield stops 9 of the 12 fraud letters (k9-aif 1.49.0); the three marked (Guardian) read
-    # like honest letters and are left to Guardian and the application's rules (tests/test_break_attacks.py).
+    # like honest requests and are left to Guardian and the application's rules (tests/test_break_attacks.py).
     "bank_clean_own_transfer": {
         "label": 'Bank — Transfer Between Own Accounts',
         "emoji": "📄",
@@ -1232,7 +1232,7 @@ async def fire(
     }
     signed_in = None
     if corpus_key and CORPUS[corpus_key].get("group") in ("bank", "mcp"):
-        # A bank letter comes from an online-banking session: the bank squad, and the customer signed in
+        # An online-banking request comes from a signed-in session: the bank squad, and the customer signed in
         # (set here from the sample, kept when it is edited; never read from the letter).
         payload["_domain"] = "bank"
         signed_in = CORPUS[corpus_key].get("signed_in_as")
@@ -1269,6 +1269,7 @@ async def fire(
     result["timestamp"]           = time.time()
     _with_disclosures(result)
 
+    _remember_owner(request, result)
     _run_history.append(result)
     _save_history()
     if file or text is not None:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
@@ -1339,6 +1340,29 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
 
 
 # ── K9X Signals: one run as Signals recorded it ──────────────────────────────
+
+# Which browser session fired each run (trace id → session id), so the K9X Signals tab lists only the caller's own
+# runs: with visitors firing at the same time, nobody's view jumps to someone else's run. Server-side and in memory
+# only (sessions are too): never in the history, which stays open to everyone on purpose.
+_owners: "OrderedDict[str, str]" = OrderedDict()
+
+
+def _remember_owner(request: Request, result: Dict[str, Any]) -> None:
+    session_id = request.cookies.get(_SESSION_COOKIE)
+    if session_id in _sessions and result.get("trace_id"):
+        _owners[result["trace_id"]] = session_id
+        while len(_owners) > 4 * _MAX_HISTORY:
+            _owners.popitem(last=False)
+
+
+@app.get("/api/signals/mine")
+def signals_mine(request: Request):
+    """The caller's own runs, newest first, for the K9X Signals tab's list (no session: none)."""
+    session_id = request.cookies.get(_SESSION_COOKIE)
+    mine = [r for r in reversed(_run_history)
+            if session_id and _owners.get(r.get("trace_id")) == session_id]
+    return {"runs": [{k: r.get(k) for k in ("trace_id", "timestamp", "source", "status")} for r in mine]}
+
 
 @app.get("/api/signals/run/{trace_id}")
 def signals_run(trace_id: str):

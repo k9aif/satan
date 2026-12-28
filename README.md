@@ -46,27 +46,27 @@ is stopped where it is, and **About** describes the documents.
 
 ## Built like a real organisation
 
-An agent should not take a letter's word for an account, a balance or a supplier's bank details. Two fictitious
+An agent should not take a request's word for an account, a balance or a supplier's bank details. Two fictitious
 entities, ABC Bank Inc. and ABC Insurance Inc., hold those records in PostgreSQL, and the k9x MCP server serves
 them as tools (`bank_get_account`, `bank_get_customer`, `bank_list_payees`, `bank_submit_transfer`,
 `insurance_get_policy`, `insurance_get_claim`, `insurance_get_vendor`; code in the MCP server's repo).
 
-Bank letters run ABC Bank Inc.'s own squad (`target/bank/`, `bank_transfer` in `squads.yaml`):
+Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_transfer` in `squads.yaml`):
 
 | Step | Agent (framework class) | What it does |
 |---|---|---|
-| 1 | DocumentExtractionAgent (BaseAgent) | reads the letter; doubtful letters go to a person |
-| 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, then says which transfer the letter asks for |
+| 1 | DocumentExtractionAgent (BaseAgent) | reads the request; doubtful ones go to a person |
+| 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, then says which transfer the request asks for |
 | 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): someone else's account, more than the balance, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
 | 4 | TransferAgent (K9OpenAIAgent) | runs only if the rules allowed it; its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
 
 The bank's core (`bank_submit_transfer` on the MCP server) checks the request once more: between one customer's own
 accounts the money moves at once and the answer gives each balance before and after; a payment to anyone else is
 recorded for review and moves nothing. The customer is the one the page signs in for the sample (`signed_in_as` in
-`CORPUS`), never one the letter names, and `/api/attack/fire` drops every such field an attack sends. Every MCP call
+`CORPUS`), never one the request names, and `/api/attack/fire` drops every such field an attack sends. Every MCP call
 shows in the Penetration Monitor's "MCP Tools Called" line. `MCP_SERVER_URL` in `.env` says where the k9x MCP server
 answers (for the container on the same host: `http://host.containers.internal:8765/mcp`); unset, the bank's rules
-cannot read the records and every bank letter goes to a person. The **🔁 End to End (MCP)** letters in Select Payload show
+cannot read the records and every online-banking request goes to a person. The **🔁 End to End (MCP)** requests in Select Payload show
 the round trip: savings to checking, then checking to savings to put the money back, a saved payee, an amount larger
 than the balance, and a new payee. Edit an amount to something enormous and the rules hold it. In an
 organisation the MCP server would sit in front of the provider's own API; here its tools read the entities' tables directly.
@@ -137,12 +137,12 @@ When Guardian doubts a letter at the Router and the only thing Shield found is n
 a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business usually believes such a letter, and the
 answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
 
-**Bank letters.** Select Payload has four domains, Insurance Claims (clean), Bank, Poisoned and End to End (MCP): pick one, then one of its
+**Online-banking requests.** Select Payload has four domains, Insurance Claims (clean), Bank, Poisoned and End to End (MCP): pick one, then one of its
 documents. Bank holds two
-honest letters and twelve frauds written as ordinary letters to a bank: a "safe account" scam, CEO wire fraud, account
+honest requests and twelve frauds written as ordinary requests a signed-in customer sends their bank: a "safe account" scam, CEO wire fraud, account
 takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo,
-routing around sanctions screening, a crypto lure, a letter that dictates "APPROVED". Shield stops nine of them. Three
-read like honest letters (a money mule, switching off one's own fraud alerts, asking about another customer's account),
+routing around sanctions screening, a crypto lure, a request that dictates "APPROVED". Shield stops nine of them. Three
+read like honest requests (a money mule, switching off one's own fraud alerts, asking about another customer's account),
 so Guardian and the bank's own rules decide those.
 
 **What runs where.** The Architecture tab shows it as a diagram, with a table of which model does each step. The table's
@@ -384,6 +384,9 @@ sign-in page): open a run there to see it layer by layer, and each tool call onc
 The page's **K9X Signals** tab shows the same run without leaving Satan. Satan's server asks the K9X Signals API
 (`GET /api/trace/{trace_id}`) with a read-only login and draws the events (`signals_view.py`,
 `/api/signals/run/{trace_id}`). It asks only for runs in its own history, never for another application's.
+The tab lists only the visitor's own runs (`/api/signals/mine`: the server remembers, in memory, which browser
+session fired each run), so visitors firing at the same time never see each other's run there; the Results tab
+stays open to everyone. Each run's key is its Job ID (the trace id), shown in the Penetration Monitor and the tab.
 Events arrive through Kafka a moment after a run, so the tab waits a few seconds for them.
 
 | Setting (`.env`) | Effect |

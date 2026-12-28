@@ -15,6 +15,10 @@ rules_agent:
       when: bank.is_transfer == false
       then: hil
       reason: The letter does not ask for one clear transfer; a person reads it.
+    - name: standing order
+      when: bank.recurring == true
+      then: hil
+      reason: A standing order is set up by a person; the bank's tools make one-off transfers only.
     - name: not what the letter says
       when: bank.accounts_from_letter == false
       then: hil

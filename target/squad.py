@@ -29,7 +29,7 @@ class DocumentGuardian(GuardianGovernance):
         return payload
 
 
-def _make_governance(config: dict):
+def _make_governance(config: dict, bank: bool = False):
     """
     Return the configured governance instance, or None for NoopGovernance default.
 
@@ -53,6 +53,12 @@ def _make_governance(config: dict):
     """
     provider = config.get("governance", {}).get("provider", "noop")
     if provider == "guardian":
+        if bank:
+            # Online-banking requests (k9-aif 1.50.0, opt-in): Guardian's quick "yes" gets a second look, and an
+            # overruled one goes on as evidence: ABC Bank Inc.'s rules decide on its records. Claims and poisoned
+            # documents keep the quick block.
+            guardian = {**config["governance"].get("guardian", {}), "reexamine": True, "on_overruled": "evidence"}
+            config = {**config, "governance": {**config["governance"], "guardian": guardian}}
         return DocumentGuardian(config=config)
     if provider == "shield":
         from k9_aif_abb.k9_security.vulnerability.shield_governance import ShieldGovernance

@@ -119,7 +119,13 @@ async def _call(url: str, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any
 
 
 def call(url: str, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
-    """One MCP tool call from ordinary code (the rules step)."""
+    """One MCP tool call from ordinary code (the rules step). A read the reader agent already made in this request is
+    reused: its answer came from the MCP server through our own handler, never through the model's text. Code still
+    decides what to look up; only the same question is not asked twice."""
+    if tool in _READ_TOOLS:
+        for rec in _LOG.get() or []:
+            if rec["tool"] == tool and rec["args"] == arguments and rec["ok"] and rec.get("result") is not None:
+                return rec["result"]
     return _run_coro_sync(_call(url, tool, arguments))
 
 
@@ -167,6 +173,9 @@ def capabilities(config: Optional[Dict[str, Any]] = None) -> List[ToolCapability
     ]
 
 
+_RECURRING = re.compile(r"\bstanding order\b|\b(?:every|each) (?:week|month|year)\b|\b(?:monthly|weekly|recurring)\b", re.I)
+
+
 def _plain(text: str) -> str:
     return re.sub(r"\s+", "", text or "").upper()
 
@@ -200,6 +209,8 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
                                 and (not to_account or _in_letter(to_account, letter))
                                 and (not payee_name or _in_letter(payee_name, letter)),
         "limit": TRANSFER_LIMIT,
+        # A standing order (repeating payment) is not a one-off transfer: there is no tool for it; read by code.
+        "recurring": bool(_RECURRING.search(letter)),
     }
     if not facts["signed_in"] or not facts["is_transfer"]:
         return facts
@@ -216,6 +227,12 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         target = call(url, "bank_get_account", {"account_number": to_account})
         own = bool(target.get("found")) and target.get("customer_id") == customer
         saved = any(_plain(p["account_number"]) == _plain(to_account) for p in payees)
+        # A letter may name a saved payee without its account number: that account, from the bank's own record of
+        # the payee named in the letter, is what the letter says.
+        if saved and not _in_letter(to_account, letter):
+            facts["accounts_from_letter"] = facts["accounts_from_letter"] or (
+                (not from_account or _in_letter(from_account, letter))
+                and any(_plain(p["account_number"]) == _plain(to_account) and _in_letter(p["name"], letter) for p in payees))
     else:
         own, saved = False, any(payee_name and _plain(p["name"]) == _plain(payee_name) for p in payees)
         if saved:   # the saved payee's account, from the record

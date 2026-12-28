@@ -69,6 +69,8 @@ class BankRulesAgent(K9RulesAgent):
             held.context = {**(held.context or {}), "raised_by": type(self).__name__, "facts": facts}
             raise
         out["output"]["facts"] = facts
+        # Granite Guardian doubted the letter and cleared it on a second look (k9-aif 1.50.0): the records decided.
+        out["output"]["guardian_doubt"] = [d.get("reason", "") for d in request.get("_guardian_doubt") or []]
         if out["output"].get("decision") == "allow":
             out["output"]["approved"] = approve(facts)
         return out
