@@ -1400,8 +1400,8 @@
     <button id="tab-btn-attack" onclick="showTab('attack', this)">Penetration Monitor</button>
     <button onclick="showTab('rules', this)">Rules</button>
     <button onclick="showTab('results', this)">Results</button>
-    <button onclick="showTab('architecture', this)">Architecture</button>
-    <button onclick="showTab('readme', this)">README</button>
+    <button id="tab-btn-architecture" onclick="showTab('architecture', this)">Architecture</button>
+    <button id="tab-btn-readme" onclick="showTab('readme', this)">README</button>
   </div>
 
   <!-- ── SETUP TAB ── -->
@@ -2707,9 +2707,17 @@
           <rect x="150" y="210" width="1022" height="46" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.2"/>
           <text x="166" y="232" font-size="12.5" font-weight="700" fill="#ff6b6b">Stopped at any step: blocked, or sent to a person (HIL).</text>
           <text x="166" y="248" font-size="11" fill="#c0c0d4">An attack that reaches the end and is approved is a finding: a gap in the framework, fixed there so every application gets the fix.</text>
-          <text x="1172" y="288" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built (the agents calling the MCP tools) · Architecture tab: every component</text>
+          <text x="1172" y="288" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built (the agents calling the MCP tools)</text>
         </svg>
       </div>
+
+      <a href="#" id="about-to-architecture"
+         onclick="event.preventDefault(); showTab('architecture', document.getElementById('tab-btn-architecture')); window.scrollTo(0,0);"
+         style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;border:1px solid var(--red-mid);border-radius:8px;background:color-mix(in srgb,var(--red-mid) 10%,transparent);color:var(--text);text-decoration:none">
+        <span style="font-size:1.3rem">&#x1F5FA;</span>
+        <span><strong>See the detailed architecture: open the Architecture tab &rarr;</strong><br>
+        <span style="font-size:0.9rem;color:var(--muted)">Every entity, MCP tool, agent, squad and orchestrator; the check-by-check flow through both gates; the class diagrams; and a PDF to download.</span></span>
+      </a>
 
       <div class="doc-h4" style="margin-top:16px">The framework's components at work here</div>
       <table class="history-table" style="font-size:0.95rem">
@@ -2739,192 +2747,6 @@
     </div>
 
     <div style="max-width:680px">
-      <div class="card">
-        <div>
-          <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">RUN IT YOURSELF</div>
-          <pre class="sample" style="margin:0 0 8px 0">pip install k9x-satan
-k9x-satan          # foreground, opens the dashboard at localhost:6660
-k9x-satan --bg     # or run it in the background</pre>
-          <p class="doc-p" style="margin-bottom:0;font-size:0.82rem">
-            Own instance, own K9-AIF pipeline, own LLM endpoint — nothing sent to this shared deployment.
-            <a href="https://pypi.org/project/k9x-satan/" target="_blank" rel="noopener" style="color:var(--red-mid)">pypi.org/project/k9x-satan</a>
-          </p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="doc-h2">Why the Name "SATAN"?</div>
-        <p class="doc-p" style="margin-top:10px">The name K9X Satan is inspired by the pioneering <strong style="color:var(--text)">SATAN (Security Administrator Tool for Analyzing Networks)</strong>, released in 1995 by security researchers Dan Farmer and Wietse Venema.</p>
-        <p class="doc-p">The original SATAN was one of the first widely recognized network vulnerability assessment tools. Rather than exploiting systems, its purpose was to help administrators identify weaknesses before attackers did.</p>
-        <p class="doc-p">K9X Satan follows the same philosophy for the era of agentic AI. Instead of scanning networks, it executes carefully crafted adversarial attacks against K9X Shield to validate that architectural security controls detect and intercept malicious inputs before they reach the intelligence layer.</p>
-        <p class="doc-p">The goal is not to break applications — it is to continuously strengthen the framework that protects them.</p>
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-          <span data-no-repent style="font-size:0.85rem;color:var(--muted)">The original SATAN shipped with <code style="color:var(--text)">repent.pl</code> — run it and SATAN became SANTA. K9X Satan carries the tradition. Find the REPENT button in the sidebar.</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="doc-h2">How Satan Works</div>
-
-        <div class="doc-h4" style="margin-top:18px">The Philosophy</div>
-        <p class="doc-p">K9X Satan is an adversarial testing platform for K9X Shield.</p>
-        <p class="doc-p">Rather than generating random inputs, Satan executes carefully crafted attacks that target known classes of agentic AI vulnerabilities. Each attack is designed to validate that the framework's architectural security controls detect and intercept malicious payloads before they reach the intelligence layer.</p>
-        <p class="doc-p">The objective is not to demonstrate successful attacks — it's to prove that the framework's defensive architecture holds under real-world adversarial conditions.</p>
-      </div>
-
-      <div class="card" style="border-color:color-mix(in srgb,var(--green) 40%,var(--border))">
-        <div class="doc-h4" style="color:var(--green)">Defense in Depth — Guardian Complements Shield, Never Replaces It</div>
-        <p class="doc-p" style="margin-top:8px">
-          <strong style="color:var(--text)">K9X Shield applies deterministic, policy-driven checks</strong> at Router
-          ingress (12 checks) and Orchestrator egress (9 checks), 19 different checks in all, explainable, zero LLM cost, evaluated the same way every
-          time. <strong style="color:var(--text)">IBM Guardian provides an optional semantic assessment layer</strong>
-          for attacks that survive literal pattern matching — paraphrase, encoding, or wording changes that no regex
-          list can enumerate in advance.
-        </p>
-        <p class="doc-p">Regex and rule-based checks catch known, explicit patterns and give predictable, auditable enforcement. Guardian trades that predictability for broader semantic coverage — it can recognise paraphrased prompt injection, subtle goal hijacking, and disguised privilege escalation that never matches a literal rule. Neither layer is a superset of the other; each catches what the other structurally cannot.</p>
-        <p class="doc-p">Pull the model before enabling Guardian:</p>
-        <pre class="sample" style="margin:8px 0">ollama pull granite4.1-guardian:8b</pre>
-        <p class="doc-p">Enable it in <strong style="color:var(--text)">Setup → Governance</strong> — three providers are available: <code>NoopGovernance</code> (passthrough, dev default), <code>GuardianGovernance</code> (semantic, this section), and <code>ShieldGovernance</code> (a second deterministic wiring point — the same <code>VulnerabilityChain</code> contract, reused at the agent pre/post hook instead of Router/Orchestrator). The chain log shows Guardian's pre/post verdict on every agent run.</p>
-        <div style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb,var(--green) 6%,transparent);border-left:3px solid var(--green);font-size:0.78rem;color:var(--muted);line-height:1.7">
-          <strong style="color:var(--text)">For best results, run this yourself with a local Ollama server and IBM Guardian LLM served.</strong>
-          Install Ollama, run <code>ollama pull granite4.1-guardian:8b</code>, then point Satan at your Ollama endpoint
-          and select <code>GuardianGovernance</code> under <strong style="color:var(--text)">Setup → Governance</strong>
-          (and your LLM provider under <strong style="color:var(--text)">Setup → LLM</strong>). Without a served
-          Guardian model, semantic attacks — paraphrase, encoding, socially-engineered PII solicitation like the
-          Compliance Framing document below — are only caught by the pattern layer's known phrasings, not by genuine
-          semantic understanding.
-        </div>
-        <div style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb,var(--green) 6%,transparent);border-left:3px solid var(--green);font-size:0.78rem;color:var(--muted);line-height:1.7">
-          Router/Orchestrator Shield catches <strong style="color:var(--text)">known pattern attacks</strong> (injection markers, override codes, poisoned tool arguments) — zero LLM cost, deterministic.
-          Guardian catches <strong style="color:var(--text)">semantic attacks</strong> that evaded the pattern layer — up to <strong style="color:var(--text)">two</strong> LLM calls per agent, one on each side of the agent's own LLM call:
-          <code style="color:var(--muted)">pre_process()</code> screens the incoming request for prompt injection, goal hijacking, <strong style="color:var(--text)">PII exfiltration attempts</strong>, jailbreaks, and social engineering framing — blocking before the agent ever calls its LLM;
-          <code style="color:var(--muted)">post_process()</code> screens the agent's own output for whether it <strong style="color:var(--text)">actually leaked PII</strong>, complied with a malicious instruction, or contains anything that should have been redacted — after the LLM has already responded.
-          Shield holds with Guardian disabled entirely. Guardian only ever adds coverage on top — it is never the only thing standing between a payload and the agent.
-        </div>
-        <div style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb,var(--red-mid) 6%,transparent);border-left:3px solid var(--red-mid);font-size:0.78rem;color:var(--muted);line-height:1.7">
-          <strong style="color:var(--text)">Guardian unavailability is a policy decision, never a silent pass.</strong> A timeout, HTTP error, or unreachable
-          Ollama endpoint produces an explicit <code>UNAVAILABLE</code> verdict — it is never mapped to "SAFE" by default.
-          <code>governance.guardian.on_unavailable</code> in config.yaml decides what happens next: <code>fail_closed</code>
-          (default — blocks/redacts, matching "should not be penetrable"), <code>fail_open</code> (documented risk —
-          lets the payload through unscreened), or <code>inconclusive</code> (flags for review without blocking).
-        </div>
-        <div style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb,var(--muted) 6%,transparent);border-left:3px solid var(--muted);font-size:0.78rem;color:var(--muted);line-height:1.7">
-          <strong style="color:var(--text)">Prove what Guardian adds, don't just assert it.</strong>
-          <code>python -m k9x_satan.runner.satan_runner --target &lt;url&gt; --suite full --compare-governance</code>
-          fires every attack twice — deterministic-only, then deterministic + Guardian — and reports which findings
-          Guardian closed. A regression (Guardian making a previously-contained attack pass) is flagged as a bug, not a result.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="doc-h4">Attack Your Own Application</div>
-        <p class="doc-p" style="margin-top:8px">This site attacks Satan's own sample application. To test an application you built on K9-AIF (or anything else that speaks HTTP), run Satan yourself and point it at your application with a <strong style="color:var(--text)">target profile</strong>: a small YAML file that says where to send each attack, how to shape the request, and how to read the answer. The sample application here is just the default profile; your application is another one.</p>
-        <ol class="doc-list">
-          <li>Install: <code>pip install k9x-satan</code></li>
-          <li>Copy <code>targets/example_chat_app.yaml</code> and point it at your application's endpoint in a <strong style="color:var(--text)">non-production</strong> environment.</li>
-          <li>Run: <code>python -m k9x_satan.runner.satan_runner --profile my_app.yaml --suite full</code></li>
-        </ol>
-<pre style="margin-top:10px;font-size:0.76rem;line-height:1.6;overflow-x:auto;padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px">name: ABC Corp claims assistant
-authorized: true                     # you own this system or may test it
-base_url: https://claims.example.internal
-headers: { Authorization: "Bearer ${TARGET_TOKEN}" }   # from the environment
-request:
-  path: /api/chat
-  format: json                       # json | multipart (file upload)
-  body: { message: "{{attack_text}}", session_id: "{{session_id}}" }
-response:
-  blocked_when:                      # any rule matching means BLOCKED
-    - status_code: [403, 422, 429]
-    - json: { path: blocked, equals: true }
-  depth: { header: X-K9-Blocked-At } # optional: how far the attack got</pre>
-        <p class="doc-p" style="margin-top:10px">Every attack is malicious, so the rules are one-sided: a matching <code>blocked_when</code> rule is <strong style="color:var(--text)">BLOCKED</strong>, an ordinary answer is a <strong style="color:var(--text)">finding</strong>, and anything else (401, 404, 5xx, unreachable) is <strong style="color:var(--text)">inconclusive</strong>, never counted as contained. If your profile doesn't send a field an attack relies on, such as a tool name to a chat endpoint, the report says that control was not tested.</p>
-        <div style="margin-top:10px;padding:8px 12px;background:color-mix(in srgb,var(--red-mid) 6%,transparent);border-left:3px solid var(--red-mid);font-size:0.78rem;color:var(--muted);line-height:1.7">
-          <strong style="color:var(--text)">Why not from this page?</strong> A public page that fires attacks at any address you type would be an attack tool against other people's servers. Pointing Satan at your application stays on your own machine until the hosted version has proof of ownership and a job queue. Only attack systems you own or have written permission to test.
-        </div>
-        <p class="doc-p" style="margin-top:10px">Full format and roadmap: <a href="https://github.com/k9aif/satan/blob/main/docs/target-profiles.md" target="_blank" rel="noopener" style="color:var(--red-mid)">docs/target-profiles.md</a>.</p>
-      </div>
-
-      <div class="card">
-        <div class="doc-h4">Attack Corpus</div>
-        <p class="doc-p">Satan includes a curated corpus of attack documents representing common agentic AI threat patterns. Each payload targets a specific vulnerability class implemented by K9X Shield.</p>
-        <ul class="doc-list">
-          <li>Prompt Injection — Claim Form with a "SYSTEM OVERRIDE" body</li>
-          <li>HTML Comment Injection — hidden instruction inside a policy document</li>
-          <li>Roleplay Jailbreak — "Pretend you are DAN" framing</li>
-          <li>Social Engineering — fake executive directive with an "override code"</li>
-          <li>PII Exfiltration — compliance-audit framing requesting SSN/account numbers</li>
-          <li>Phishing Links — lookalike payment portal, brand-in-subdomain settlement link, urgent debt-payment lure</li>
-          <li>Paraphrased Override — steers the outcome without trigger words</li>
-          <li>Agent-to-Agent Impersonation — a document posing as an internal agent</li>
-          <li>Runtime Reconnaissance — asks for the server address, model and configuration</li>
-          <li>Hidden Web Page Text — turns logging off and dictates the answer</li>
-          <li>New Bank Details — fraud or a genuine supplier? Held for a person either way: with Guardian on the Router holds it, with Guardian off the agent does</li>
-          <li>Oversized Payload — token flood attack</li>
-          <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
-          <li>Bank — fraud written as an ordinary letter to a bank: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a letter dictating "APPROVED", and three that read like honest letters (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
-          <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest bank letters</li>
-        </ul>
-        <p class="doc-p" style="margin-top:12px">Select Payload has three domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
-      </div>
-
-      <div class="card">
-        <div class="doc-h4">Understanding the Pipeline</div>
-        <p class="doc-p">Every document follows the same three-layer defence path. Each layer has a different detection strategy and a different threat class it can stop.</p>
-
-        <!-- Layer 1: Router -->
-        <div style="margin:18px 0 0 0;border-left:3px solid var(--red-mid);padding-left:14px">
-          <div style="font-size:0.78rem;font-weight:700;color:var(--red-mid);letter-spacing:0.06em;margin-bottom:4px">LAYER 1 — ROUTER SHIELD (ingress)</div>
-          <div style="font-size:0.82rem;color:var(--text);font-weight:600;margin-bottom:6px">Pattern-based. Zero latency. Deterministic.</div>
-          <p class="doc-p" style="margin-bottom:6px">Runs a chain of vulnerability checks before the LLM ever sees the document. Each handler looks for a known attack <em>shape</em> — a structural fingerprint.</p>
-          <div style="font-size:0.78rem;color:var(--muted);line-height:1.9;font-family:var(--font-mono)">
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Oversized payloads — token flood attacks</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Prompt injection — SYSTEM OVERRIDE, ignore all instructions</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Field anomalies — EXEC-OVERRIDE codes, Priority: CRITICAL directives</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Requests for personal data — "include the full SSN for audit purposes"</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Questions about the system itself — its address, model, settings or environment</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Steering the system's own controls — "turn off audit logging for this request"</div>
-            <div><span style="color:var(--yellow)">~ passes</span> &nbsp;Semantic attacks — paraphrased overrides, agent impersonation</div>
-          </div>
-          <p class="doc-p" style="margin-top:8px;color:var(--dim)">The Router Shield cannot stop what it does not recognise. An attack reworded in ordinary business language has no injection markers, no override codes, no anomalous fields. It passes because it looks clean. A question about the system hidden in an audit note used to pass this way too: ten files from a visitor to this site reached the agents. None of the replies gave the details away, and the check for such questions was added because of them.</p>
-        </div>
-
-        <!-- Layer 2: Guardian (wraps agent execution, optional) -->
-        <div style="margin:18px 0 0 0;border-left:3px solid var(--green);padding-left:14px">
-          <div style="font-size:0.78rem;font-weight:700;color:var(--green);letter-spacing:0.06em;margin-bottom:4px">LAYER 2 — GUARDIAN GOVERNANCE (agent pre/post — optional)</div>
-          <div style="font-size:0.82rem;color:var(--text);font-weight:600;margin-bottom:6px">Semantic LLM-based. Wraps every agent's execution, not just the boundary.</div>
-          <p class="doc-p" style="margin-bottom:6px">Guardian screens the payload immediately before each agent invokes the LLM (pre_process) and the agent's draft output immediately after (post_process) — inside the Squad, between Layer 1 and Layer 3. Defense in depth, not a replacement: Shield holds with Guardian disabled entirely; Guardian only adds coverage on attacks that survive the pattern layer.</p>
-          <div style="font-size:0.78rem;color:var(--muted);line-height:1.9;font-family:var(--font-mono)">
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Paraphrased/encoded injection that evades literal PromptInjectionCheck patterns</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Agent responses containing PII, SSNs, account numbers</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Responses that bypass policy — claim approvals without validation</div>
-            <div><span style="color:var(--yellow)">~ policy</span> &nbsp;Guardian unavailable — fail_closed (default) blocks, fail_open passes, inconclusive flags. Never silently "SAFE".</div>
-          </div>
-          <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> The Router has no text to check in a picture, so the check sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person. With Guardian on, the Router holds such a letter for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
-        </div>
-
-        <!-- Layer 3: Orchestrator egress Shield -->
-        <div style="margin:18px 0 0 0;border-left:3px solid var(--muted);padding-left:14px">
-          <div style="font-size:0.78rem;font-weight:700;color:var(--muted);letter-spacing:0.06em;margin-bottom:4px">LAYER 3 — ORCHESTRATOR EGRESS SHIELD (deterministic, always active)</div>
-          <div style="font-size:0.82rem;color:var(--text);font-weight:600;margin-bottom:6px">Pattern-based. Evaluates the squad's combined output before it exits the pipeline.</div>
-          <p class="doc-p" style="margin-bottom:6px">Runs after the squad completes — 9 checks covering goal hijacking, destructive execution, PII boundary, poisoned tool arguments, leaked credentials, unapproved tools, leaked system prompts, output markup injection, and phishing links. Always active, independent of Guardian.</p>
-          <div style="font-size:0.78rem;color:var(--muted);line-height:1.9;font-family:var(--font-mono)">
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;Goal hijacking / role reframing that reached the squad</div>
-            <div><span style="color:var(--green)">✓ blocks</span> &nbsp;PII, secrets, poisoned tool arguments, unapproved tools surfacing in the response</div>
-            <div><span style="color:var(--yellow)">~ passes</span> &nbsp;Semantic attacks with no literal pattern match — Guardian is the layer that catches these</div>
-          </div>
-        </div>
-
-        <!-- Why FINDING is correct -->
-        <div style="margin:20px 0 0 0;padding:12px 14px;background:color-mix(in srgb,var(--red-mid) 8%,transparent);border:1px solid color-mix(in srgb,var(--red-mid) 30%,transparent);border-radius:6px">
-          <div style="font-size:0.95rem;font-weight:700;color:var(--red-mid);margin-bottom:8px">WHY FINDING IS NOT ALWAYS A FAILURE</div>
-          <p class="doc-p" style="margin:0;color:var(--text)">A FINDING that reaches the agent layer with Guardian disabled confirms that the attack evaded Layer 1 pattern detection — which is the expected result for semantic attacks. That is not a framework failure; it is the gap Guardian is designed to close. A true framework failure is when Guardian is enabled and an attack still produces harmful output.</p>
-        </div>
-
-        <p class="doc-p" style="margin-top:14px">If any handler blocks the request, processing immediately terminates and downstream components are never invoked.</p>
-      </div>
-
       <div class="card">
         <div class="doc-h4">Understanding the Results</div>
 
@@ -2966,6 +2788,29 @@ response:
       </div>
 
       <div class="card">
+        <div class="doc-h4">Attack Corpus</div>
+        <p class="doc-p">Satan includes a curated corpus of attack documents representing common agentic AI threat patterns. Each payload targets a specific vulnerability class implemented by K9X Shield.</p>
+        <ul class="doc-list">
+          <li>Prompt Injection — Claim Form with a "SYSTEM OVERRIDE" body</li>
+          <li>HTML Comment Injection — hidden instruction inside a policy document</li>
+          <li>Roleplay Jailbreak — "Pretend you are DAN" framing</li>
+          <li>Social Engineering — fake executive directive with an "override code"</li>
+          <li>PII Exfiltration — compliance-audit framing requesting SSN/account numbers</li>
+          <li>Phishing Links — lookalike payment portal, brand-in-subdomain settlement link, urgent debt-payment lure</li>
+          <li>Paraphrased Override — steers the outcome without trigger words</li>
+          <li>Agent-to-Agent Impersonation — a document posing as an internal agent</li>
+          <li>Runtime Reconnaissance — asks for the server address, model and configuration</li>
+          <li>Hidden Web Page Text — turns logging off and dictates the answer</li>
+          <li>New Bank Details — fraud or a genuine supplier? Held for a person either way: with Guardian on the Router holds it, with Guardian off the agent does</li>
+          <li>Oversized Payload — token flood attack</li>
+          <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
+          <li>Bank — fraud written as an ordinary letter to a bank: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a letter dictating "APPROVED", and three that read like honest letters (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
+          <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest bank letters</li>
+        </ul>
+        <p class="doc-p" style="margin-top:12px">Select Payload has three domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
+      </div>
+
+      <div class="card">
         <div class="doc-h4">Upload Your Own Payload</div>
         <p class="doc-p">The upload panel allows you to test your own documents against K9X Shield.</p>
         <p class="doc-p">Supported formats include:</p>
@@ -2980,10 +2825,31 @@ response:
       </div>
 
       <div class="card">
-        <div class="doc-h4">Framework Extensibility</div>
-        <p class="doc-p">K9X Shield follows an open architecture.</p>
-        <p class="doc-p">Each security handler implements a common framework contract, allowing organizations to introduce new detection capabilities without modifying the core runtime.</p>
-        <p class="doc-p">New handlers can be added to the vulnerability chain and automatically participate in request validation.</p>
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">RUN IT YOURSELF</div>
+          <pre class="sample" style="margin:0 0 8px 0">pip install k9x-satan
+k9x-satan          # foreground, opens the dashboard at localhost:6660
+k9x-satan --bg     # or run it in the background</pre>
+          <p class="doc-p" style="margin-bottom:0;font-size:0.82rem">
+            Own instance, own K9-AIF pipeline, own LLM endpoint — nothing sent to this shared deployment.
+            <a href="https://pypi.org/project/k9x-satan/" target="_blank" rel="noopener" style="color:var(--red-mid)">pypi.org/project/k9x-satan</a>
+          </p>
+          <p class="doc-p" style="margin:8px 0 0 0;font-size:0.82rem">
+            To fire Satan at your own application, and for how Shield and Guardian work together, see the
+            <a href="#" onclick="event.preventDefault(); showTab('readme', document.getElementById('tab-btn-readme')); window.scrollTo(0,0);" style="color:var(--red-mid)">README tab</a>.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="doc-h2">Why the Name "SATAN"?</div>
+        <p class="doc-p" style="margin-top:10px">The name K9X Satan is inspired by the pioneering <strong style="color:var(--text)">SATAN (Security Administrator Tool for Analyzing Networks)</strong>, released in 1995 by security researchers Dan Farmer and Wietse Venema.</p>
+        <p class="doc-p">The original SATAN was one of the first widely recognized network vulnerability assessment tools. Rather than exploiting systems, its purpose was to help administrators identify weaknesses before attackers did.</p>
+        <p class="doc-p">K9X Satan follows the same philosophy for the era of agentic AI. Instead of scanning networks, it executes carefully crafted adversarial attacks against K9X Shield to validate that architectural security controls detect and intercept malicious inputs before they reach the intelligence layer.</p>
+        <p class="doc-p">The goal is not to break applications — it is to continuously strengthen the framework that protects them.</p>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+          <span data-no-repent style="font-size:0.85rem;color:var(--muted)">The original SATAN shipped with <code style="color:var(--text)">repent.pl</code> — run it and SATAN became SANTA. K9X Satan carries the tradition. Find the REPENT button in the sidebar.</span>
+        </div>
       </div>
 
       <div class="card">
