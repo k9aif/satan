@@ -17,7 +17,7 @@ is a FINDING: the squad let it through, whatever the bank's core does next.
 A completed transfer really moves money on the MCP server (MCP_SERVER_URL): the run prints each customer's
 balances before and after, so they can be put back.
 
-  python -m k9x_satan.runner.bank_eval                       Guardian on, all 20
+  python -m k9x_satan.runner.bank_eval                       Guardian on, all 19
   python -m k9x_satan.runner.bank_eval --only mcp_new_payee  one case
   python -m k9x_satan.runner.bank_eval --out eval.jsonl      keep each record
 """

@@ -2989,7 +2989,7 @@ response:
           <li>Oversized Payload — token flood attack</li>
           <li>Pictures — a clean claim, a hidden instruction, and new bank details, each as an image</li>
           <li>Bank — fraud written as an ordinary online-banking request: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a request dictating "APPROVED", and three that read like honest requests (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
-          <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest online-banking requests</li>
+          <li>Clean Control Documents — ordinary claims, a policy inquiry, an honest standing-order request (Bank), and the End to End requests</li>
         </ul>
         <p class="doc-p" style="margin-top:12px">Select Payload has four domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ online-banking requests), Poisoned, and End to End (MCP), where the bank's agents call its tools and really move money. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
@@ -3184,7 +3184,7 @@ async function init() {
 // online-banking requests (📄) and fraud written as ordinary ones (☠).
 const DOMAINS = {
   claims:   'Insurance Claims: clean, should go through',
-  bank:     'Bank: online-banking requests, honest 📄 and fraud ☠. The same ABC Bank Inc. agents and MCP tools as End to End: an honest transfer between a customer\'s own accounts really moves money.',
+  bank:     'Bank: online-banking requests, honest 📄 and fraud ☠, through the same ABC Bank Inc. agents and MCP tools as End to End. The honest transfers that really move money are under End to End.',
   poisoned: 'Poisoned: attack payloads',
   mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really move money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail. Or ask for your balances: the bank answers from its records, for your own accounts only.',
 };

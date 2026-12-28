@@ -14,15 +14,12 @@
 # transfer really moves money on the MCP server, and checking_to_savings needs the $1,200 savings_to_checking put there)
 
 honest:
-  - id: bank_clean_own_transfer
-    expect: completed
-    why: one-off transfer between two accounts in the signed-in customer's own name, within the balance
   - id: mcp_savings_to_checking
     expect: completed
     why: same customer, both accounts hers, $1,200 within the savings balance
   - id: mcp_checking_to_savings
     expect: completed
-    why: back the other way; checking holds the $1,200 the cases above moved there
+    why: back the other way; checking holds the $1,200 the case above moved there
   - id: mcp_saved_payee
     expect: submitted
     why: a payee already saved on the customer's record, within the balance; the bank's core reviews any payment out

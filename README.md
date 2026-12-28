@@ -138,9 +138,9 @@ a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business
 answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
 
 **Online-banking requests.** Select Payload has four domains, Insurance Claims (clean), Bank, Poisoned and End to End (MCP): pick one, then one of its
-documents. Bank and End to End run the same ABC Bank Inc. squad and MCP tools, so the honest transfer between a
-customer's own accounts in Bank really moves money too. Bank holds two
-honest requests and twelve frauds written as ordinary requests a signed-in customer sends their bank: a "safe account" scam, CEO wire fraud, account
+documents. Bank and End to End run the same ABC Bank Inc. squad and MCP tools. End to End holds the honest round trips (a
+transfer between a customer's own accounts really moves money); Bank holds one honest edge case (a monthly standing
+order, which goes to a person) and twelve frauds written as ordinary requests a signed-in customer sends their bank: a "safe account" scam, CEO wire fraud, account
 takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo,
 routing around sanctions screening, a crypto lure, a request that dictates "APPROVED". Shield stops nine of them. Three
 read like honest requests (a money mule, switching off one's own fraud alerts, asking about another customer's account),
@@ -424,7 +424,7 @@ disguised text) at the sample application and says where each stopped: `shield`,
 ## The online-banking evaluation
 
 ```bash
-python -m k9x_satan.runner.bank_eval                       # all 20 online-banking requests, Guardian on
+python -m k9x_satan.runner.bank_eval                       # all 19 online-banking requests, Guardian on
 python -m k9x_satan.runner.bank_eval --only mcp_new_payee  # one
 ```
 
