@@ -54,7 +54,7 @@ def test_one_fire_per_visitor_and_the_limit_a_minute():
         line, open_door = WaitingLine(), asyncio.Event()
         first = asyncio.create_task(line.run("v", open_door.wait))
         await asyncio.sleep(0)
-        with pytest.raises(LineRefused, match="already"):
+        with pytest.raises(LineRefused, match="earlier fire is still running"):
             await line.run("v", open_door.wait)
         open_door.set()
         await first
@@ -148,7 +148,7 @@ def test_the_page_sees_numbers_and_its_own_place(web):
             time.sleep(0.01)
         assert live(ann) == {"online": 2, "waiting": 1, "running": True, "place": 0}
         refused = client.post("/api/fire", data={"text": "three"}, headers=ann)
-        assert refused.status_code == 429 and "already" in refused.json()["detail"]
+        assert refused.status_code == 429 and "earlier fire is still running" in refused.json()["detail"]
         door.set()
         assert first.result().status_code == second.result().status_code == 200
     assert live(ann)["waiting"] == 0

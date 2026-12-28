@@ -3310,7 +3310,7 @@ function onEditorInput() {
   document.getElementById('doc-tag-row').style.visibility = edited ? 'hidden' : '';   // it speaks for the sample as it was
   document.getElementById('editor-edited').hidden = !edited || isOwnText();
   document.getElementById('editor-reset').disabled = !edited || !editorText().value;
-  if (!document.querySelector('.fire-btn.firing')) document.getElementById('fire-btn').disabled = isEdited() && !editorText().value.trim();
+  if (!document.querySelector('.fire-btn.firing, .fire-btn.earlier')) document.getElementById('fire-btn').disabled = isEdited() && !editorText().value.trim();
 }
 
 function resetEditor() {
@@ -3376,7 +3376,7 @@ function onCorpusSelect(sel) {
     tagRow.style.display = 'none';
   }
 
-  document.getElementById('fire-btn').disabled = !_selectedCorpus || isOwnText();
+  document.getElementById('fire-btn').disabled = !_selectedCorpus || isOwnText() || _earlierBusy();
 }
 
 function onFileSelect(input) {
@@ -3389,7 +3389,7 @@ function onFileSelect(input) {
   document.getElementById('doc-tag-row').style.display = 'none';
 
   showUpload(_selectedFile);
-  document.getElementById('fire-btn').disabled = false;
+  document.getElementById('fire-btn').disabled = _earlierBusy();
 }
 
 // ── FIRE
@@ -3422,11 +3422,31 @@ async function refreshLive() {
     document.getElementById('live-numbers').hidden = false;
     if (live.running) next = 4000;      // the line is moving
     if (btn.classList.contains('firing')) btn.textContent = live.place > 0 ? `In line: number ${live.place}` : '⚡ Firing...';
+    else _earlierFire(btn, live.place);
   } catch {
     document.getElementById('live-numbers').hidden = true;   // no number is better than an old one
   }
   clearTimeout(_liveTimer);
-  _liveTimer = setTimeout(refreshLive, btn.classList.contains('firing') ? 2000 : next);
+  _liveTimer = setTimeout(refreshLive, btn.classList.contains('firing') || btn.classList.contains('earlier') ? 2000 : next);
+}
+
+function _earlierBusy() { return document.getElementById('fire-btn').classList.contains('earlier'); }
+
+// A fire of yours that this page did not start (a reload, another tab) is still running or waiting: the server
+// takes one fire per visitor at a time, so say so on the button until it has finished, instead of refusing a click.
+function _earlierFire(btn, place) {
+  const busy = place !== null && place !== undefined;
+  if (busy) {
+    btn.classList.add('earlier');
+    btn.disabled = true;
+    btn.textContent = place > 0 ? `⏳ Your earlier fire is number ${place} in line` : '⏳ Your earlier fire is still running';
+    btn.title = 'Fired from another tab or before a reload. Its result goes to the Results tab; Fire comes back when it finishes.';
+  } else if (btn.classList.contains('earlier')) {
+    btn.classList.remove('earlier');
+    btn.disabled = !_selectedCorpus && !_selectedFile;
+    btn.textContent = '⚡ Fire';
+    btn.title = '';
+  }
 }
 
 function _showWorking(message) {

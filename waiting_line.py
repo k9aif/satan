@@ -52,7 +52,8 @@ class WaitingLine:
         for who in [w for w, times in self._fires.items() if now - times[-1] > 60]:
             del self._fires[who]
         if any(t.visitor == visitor for t in (self._running, *self._waiting) if t):
-            raise LineRefused("You already have a fire in the line. It finishes first.")
+            raise LineRefused("Your earlier fire is still running (from another tab, or before a reload). "
+                              "Its result goes to the Results tab; fire again when it finishes.")
         recent = [t for t in self._fires.get(visitor, ()) if now - t <= 60]
         if limited and len(recent) >= self.per_minute:
             raise LineRefused(f"The limit is {self.per_minute} fires a minute. Please wait a moment.")
