@@ -4084,7 +4084,7 @@ function bankDecision(result) {
   }
   if (result.status === 'requires_hil') {
     const bal = facts.balance != null ? ` · balance ${money(facts.balance)}` : '';
-    const amt = facts.amount != null ? ` · asked ${money(facts.amount)}` : '';
+    const amt = facts.amount && !facts.balance_enquiry ? ` · asked ${money(facts.amount)}` : '';
     return { verdict: '⏸ Held for a person: no transfer made',
              detail: `${who}${amt}${bal} · ${result.check_message || ''} Held by ${result.held_by || 'BankRulesAgent'}.`,
              color: 'var(--yellow)' };
