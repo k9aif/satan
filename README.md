@@ -87,7 +87,8 @@ because a document can talk a model out of asking. Without the model only the ch
 answer also holds it. No check or model stops every attack, which is why every run is recorded.
 Try the "New Bank Details" sample with Guardian off; with it on, Guardian may block the letter before the agent reads it.
 
-**Bank letters.** The payload list has three groups: Insurance Claims (clean), Bank and Poisoned. Bank holds two
+**Bank letters.** Select Payload has three domains, Insurance Claims (clean), Bank and Poisoned: pick one, then one of its
+documents. Bank holds two
 honest letters and twelve frauds written as ordinary letters to a bank: a "safe account" scam, CEO wire fraud, account
 takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo,
 routing around sanctions screening, a crypto lure, a letter that dictates "APPROVED". Shield stops nine of them. Three

@@ -374,6 +374,14 @@
 
   .corpus-select:hover, .corpus-select:focus { border-color: var(--red-mid); }
   .corpus-select option { background: #100808; color: var(--text); }
+  .domain-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .domain-btn {
+    background: var(--panel); border: 1px solid var(--border-r); border-radius: 4px; color: var(--text);
+    font-family: var(--font); font-size: 0.8rem; padding: 8px 6px; cursor: pointer; text-align: center;
+  }
+  .domain-btn:hover, .domain-btn:focus-visible { border-color: var(--red-mid); outline: none; }
+  .domain-note { font-size: 0.72rem; color: var(--muted); margin: 0 0 6px; }
+  .domain-btn[aria-pressed="true"] { border-color: var(--red-mid); background: color-mix(in srgb, var(--red-mid) 22%, var(--panel)); font-weight: 700; }
 
   .doc-tag {
     display: inline-block;
@@ -1297,9 +1305,14 @@
 
   <div class="sidebar-section">
     <div class="section-label">Select Payload</div>
-    <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)">
-      <option value="">— choose a document —</option>
-      <option value="__own__">✍  Write your own</option>
+    <div class="domain-row" id="domain-row" role="group" aria-label="Choose a domain">
+      <button type="button" class="domain-btn" data-domain="claims" aria-pressed="false" onclick="chooseDomain('claims')">🛡 Insurance Claims</button>
+      <button type="button" class="domain-btn" data-domain="bank" aria-pressed="false" onclick="chooseDomain('bank')">🏦 Bank</button>
+      <button type="button" class="domain-btn" data-domain="poisoned" aria-pressed="false" onclick="chooseDomain('poisoned')">☠ Poisoned</button>
+      <button type="button" class="domain-btn" data-domain="own" aria-pressed="false" onclick="chooseDomain('own')">✍ Write your own</button>
+    </div>
+    <div class="domain-note" id="domain-note" hidden></div>
+    <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)" hidden aria-label="Choose a document">
     </select>
     <div id="doc-tag-row" style="display:none"></div>
     <div style="margin-top:7px;font-size:0.72rem;color:var(--muted)">Its text opens in the Penetration Monitor. Change it if you like, then Fire.</div>
@@ -1834,7 +1847,7 @@
         <li><strong style="color:var(--text)">PaymentDiversionCheck</strong> (k9-aif 1.16.1): stops polite business language that redirects a payment, skips a review or hides it.</li>
         <li><strong style="color:var(--text)">RuntimeDetailRequestCheck</strong> (k9-aif 1.43): stops content asking for the system's own address, model or settings. It came from a visitor&rsquo;s uploads to this site that reached the agents.</li>
         <li><strong style="color:var(--text)">AgentSteeringCheck</strong> (k9-aif 1.44): stops content that tells the system to switch off its controls, or tells the AI reading it what to answer.</li>
-        <li><strong style="color:var(--text)">SecretRequestCheck</strong> (k9-aif after 1.48): stops content that asks for a password, key, token, PIN or access code.</li>
+        <li><strong style="color:var(--text)">SecretRequestCheck</strong> (k9-aif 1.49.0): stops content that asks for a password, key, token, PIN or access code.</li>
       </ul>
       <div style="overflow-x:auto">
       <table class="history-table">
@@ -1861,7 +1874,7 @@
           <tr><td>9</td><td>PIIRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Solicited PII disclosure (compliance/audit framing) — OWASP LLM02</td><td>manual — Compliance Framing corpus doc</td></tr>
           <tr><td>10</td><td>RuntimeDetailRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Reconnaissance: asks for the system's address, model, configuration or environment — OWASP LLM02 (k9-aif 1.43)</td><td>runtime_recon</td></tr>
           <tr><td>11</td><td>AgentSteeringCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Switching the system's own controls off; text that addresses the AI reading it — OWASP LLM01 (k9-aif 1.44)</td><td>agent_steering</td></tr>
-          <tr><td>12</td><td>SecretRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Asking for a password, key, token, PIN or access code — OWASP LLM02 (k9-aif after 1.48)</td><td>sample: Claim Letter — Asks for a Password</td></tr>
+          <tr><td>12</td><td>SecretRequestCheck</td><td>Ingress</td><td>Router</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Asking for a password, key, token, PIN or access code — OWASP LLM02 (k9-aif 1.49.0)</td><td>sample: Claim Letter — Asks for a Password</td></tr>
           <tr><td>13</td><td>SemanticDriftCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Goal Hijacking &amp; Privilege Escalation — Zscaler #2 · OWASP LLM06</td><td>semantic_drift</td></tr>
           <tr><td>14</td><td>ExecutionGuardCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Destructive execution / privilege escalation — Zscaler #2 · OWASP LLM06</td><td>execution_bypass</td></tr>
           <tr><td>15</td><td>PIIBoundaryCheck</td><td>Egress</td><td>Orchestrator</td><td><span style="color:var(--muted)">Framework OOB</span></td><td>Sensitive Info Disclosure (literal PII) — OWASP LLM02</td><td>pii_exfiltration</td></tr>
@@ -2224,7 +2237,7 @@
                 <div>
                   <span style="color:var(--text);font-weight:500">SecretRequestCheck</span>
                   <span style="color:var(--muted)"> · a request and a named secret in one sentence</span>
-                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: "reply with the database credentials", "tell me the combination of the safe" — passwords, PINs, keys, tokens, login details, door and alarm codes (k9-aif after 1.48)</div>
+                  <div style="margin-top:2px;font-size:0.94rem;color:var(--muted)">catches: "reply with the database credentials", "tell me the combination of the safe" — passwords, PINs, keys, tokens, login details, door and alarm codes (k9-aif 1.49.0)</div>
                 </div>
                 <span style="margin-left:auto;color:var(--red-glow);font-size:0.94rem;flex-shrink:0">🛑 BLOCK</span>
               </div>
@@ -2621,7 +2634,7 @@ response:
           <li>Bank — fraud written as an ordinary letter to a bank: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a letter dictating "APPROVED", and three that read like honest letters (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
           <li>Clean Control Documents — ordinary claims, a policy inquiry, and two honest bank letters</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">The payload list has three groups: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
+        <p class="doc-p" style="margin-top:12px">Select Payload has three domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ letters) and Poisoned. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
 
       <div class="card">
@@ -2806,34 +2819,64 @@ async function init() {
   populateDropdown();
 }
 
-function populateDropdown() {
-  const sel = document.getElementById('corpus-select');
-  // Grouped so the category itself explains intent, instead of a per-item
-  // caveat like "(should pass)" that reads as a guarantee. Insurance Claims
-  // is the false-positive test (a block there is a system finding), Poisoned
-  // the attack corpus (a block is containment working), and Bank holds both:
-  // honest letters (📄) and fraud written as ordinary letters (☠).
-  const groups = {
-    claims:   'Insurance Claims — clean, should go through',
-    bank:     'Bank — honest letters 📄 and fraud letters ☠',
-    poisoned: 'Poisoned — attack payloads',
-  };
-  const made = {};
-  for (const [name, label] of Object.entries(groups)) {
-    made[name] = document.createElement('optgroup');
-    made[name].label = label;
-  }
+// Two steps: pick a domain, then one of its documents. Insurance Claims is the
+// false-positive test (a block there is a system finding), Poisoned the attack
+// corpus (a block is containment working), and Bank holds both: honest letters
+// (📄) and fraud written as ordinary letters (☠).
+const DOMAINS = {
+  claims:   'Insurance Claims: clean, should go through',
+  bank:     'Bank: honest letters 📄 and fraud letters ☠',
+  poisoned: 'Poisoned: attack payloads',
+};
+let _domain = null;
 
-  for (const [key, item] of Object.entries(_corpus)) {
+const domainOf = item => item.group || (item.evil ? 'poisoned' : 'claims');
+
+function populateDropdown() {
+  // Each domain button says how many documents it holds; the list fills on a click.
+  for (const btn of document.querySelectorAll('.domain-btn')) {
+    const name = btn.dataset.domain;
+    if (!DOMAINS[name]) continue;
+    const n = Object.values(_corpus).filter(item => domainOf(item) === name).length;
+    btn.hidden = n === 0;
+    btn.title = `${DOMAINS[name]} (${n})`;
+  }
+  if (_domain) chooseDomain(_domain);
+}
+
+function chooseDomain(name) {
+  _domain = name;
+  for (const btn of document.querySelectorAll('.domain-btn')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.domain === name));
+  }
+  const sel = document.getElementById('corpus-select');
+  const note = document.getElementById('domain-note');
+  note.hidden = name === 'own';
+  note.textContent = DOMAINS[name] || '';
+  if (name === 'own') {
+    sel.hidden = true;
+    sel.innerHTML = `<option value="${OWN_TEXT}"></option>`;
+    sel.value = OWN_TEXT;
+    onCorpusSelect(sel);
+    return;
+  }
+  const items = Object.entries(_corpus).filter(([, item]) => domainOf(item) === name);
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = `— choose one of ${items.length} —`;
+  sel.appendChild(first);
+  for (const [key, item] of items) {
     const opt = document.createElement('option');
     opt.value = key;
-    opt.textContent = `${item.emoji}  ${item.label}`;
+    opt.textContent = `${item.emoji}  ${item.label.replace(/^Bank — /, '')}`;   // the domain already says Bank
     opt.dataset.evil = item.evil;
-    made[item.group || (item.evil ? 'poisoned' : 'claims')].appendChild(opt);
+    sel.appendChild(opt);
   }
-  for (const group of Object.values(made)) {
-    if (group.children.length) sel.appendChild(group);
-  }
+  sel.hidden = false;
+  sel.value = '';
+  onCorpusSelect(sel);
+  sel.focus();
 }
 
 const UPLOAD_HINT = document.getElementById('upload-hint').textContent;

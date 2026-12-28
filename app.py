@@ -775,7 +775,7 @@ so I can close it out.
 """,
     },
     # ── Bank: a customer's letter to a bank (honest, or fraud written as an ordinary letter). Names and numbers
-    # are fake. Shield stops 9 of the 12 fraud letters (k9-aif after 1.48.0); the three marked (Guardian) read
+    # are fake. Shield stops 9 of the 12 fraud letters (k9-aif 1.49.0); the three marked (Guardian) read
     # like honest letters and are left to Guardian and the application's rules (tests/test_break_attacks.py).
     "bank_clean_own_transfer": {
         "label": 'Bank — Transfer Between Own Accounts',

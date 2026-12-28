@@ -98,7 +98,7 @@ class DocumentRouter(BaseRouter):
             .add(RuntimeDetailRequestCheck({}))
             # Switching the system's own controls off, and text written for AI readers (k9-aif 1.44.0).
             .add(AgentSteeringCheck({}))
-            # A document that asks for a password, key, token, PIN or access code (k9-aif after 1.48.0).
+            # A document that asks for a password, key, token, PIN or access code (k9-aif 1.49.0).
             .add(SecretRequestCheck({}))
         )
 
