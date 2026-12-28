@@ -2573,15 +2573,17 @@
       <h3>ABB / Satan-local Class Hierarchy</h3>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.7;margin-bottom:12px">
         PlantUML source at <code style="font-size:1.05rem">diagrams/shield_class_small.puml</code>
-        (checks grouped into two boxes to keep this readable — the un-grouped version with each
-        check as its own class is <code style="font-size:1.05rem">diagrams/shield_class.puml</code>).
+        (one box per gate, the checks in the order they run there: the Router's on the way in, the Orchestrator's on the
+        way out; the version with each check as its own class is <code style="font-size:1.05rem">diagrams/shield_class.puml</code>).
         Run <code style="font-size:1.05rem">./diagrams/generate.sh</code> to render PNG.
       </p>
       <div id="class-diagram-container">
-        <img id="class-diagram-img" src="/static/shield_class_small.png" alt="ABB/Satan-local Class Diagram"
+        <a href="/static/shield_class_small.svg" target="_blank" rel="noopener" title="Open the class diagram full size in a new tab" style="display:block;cursor:zoom-in">
+        <img id="class-diagram-img" src="/static/shield_class_small.png" alt="ABB/Satan-local Class Diagram (click to open full size)"
              style="max-width:100%;border-radius:4px;display:none"
-             onload="this.style.display='block'"
-             onerror="document.getElementById('class-diagram-placeholder').style.display='block';this.style.display='none'">
+             onload="this.style.display='block';document.getElementById('class-diagram-hint').style.display='block'"
+             onerror="document.getElementById('class-diagram-placeholder').style.display='block';this.style.display='none'"></a>
+        <div id="class-diagram-hint" style="display:none;margin-top:6px;font-size:0.9rem;color:var(--muted)">Click the diagram to open it full size in a new tab; it stays sharp at any zoom.</div>
         <div id="class-diagram-placeholder" style="display:none;padding:20px;text-align:center;border:1px dashed var(--border);border-radius:4px;color:var(--muted);font-size:0.96rem">
           PNG not generated yet — run <code>./diagrams/generate.sh</code> then reload
         </div>

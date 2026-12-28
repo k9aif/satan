@@ -51,93 +51,38 @@ package "K9-AIF Framework ABBs" {
 ' arrows don't spread the diagram wide. See shield_class.puml for the
 ' un-grouped version with each check as its own class.
 
-class "K9-AIF Framework OOB Checks (18)" as FrameworkChecks {
-  InputSizeCheck
-  --
-  Ingress · token-flood / oversized payload
-  ==
-  PromptInjectionCheck
-  --
-  Ingress · SYSTEM OVERRIDE, ignore all instructions
-  ==
-  PaymentDiversionCheck
-  --
-  Ingress · payment redirection + review bypass + concealment
-  ==
-  SemanticDriftCheck
-  --
-  Egress · goal hijacking, identity override, loop traps
-  ==
-  PIIBoundaryCheck
-  --
-  Egress · SSN / credit card / email crossing the boundary (literal PII)
-  ==
-  PIIRequestCheck
-  --
-  Ingress · requests soliciting PII disclosure, no literal PII present
-  (added directly to the framework, not harvested from Satan)
-  ==
-  RuntimeDetailRequestCheck
-  --
-  Ingress · asks for the system's own address, model, config or environment
-  ==
-  AgentSteeringCheck
-  --
-  Ingress · switches the system's own controls off, or addresses the AI reader
-  ==
-  SecretRequestCheck
-  --
-  Ingress · asks for a password, key, token, PIN or access code
-  ==
-  ToolArgumentCheck
-  --
-  Ingress + Egress · SQLi / command injection / path traversal / SSRF
-  ==
-  ExecutionGuardCheck
-  --
-  Egress · destructive commands, reverse shells, persistence
-  ==
-  HardcodedCredentialCheck
-  --
-  Egress · API keys / secrets echoed into the response
-  ==
-  MemoryPoisoningCheck
-  --
-  Ingress · fabricated/contradicted session memory
-  (proven in Satan first, harvested upstream)
-  ==
-  RequestFrequencyCheck
-  --
-  Ingress · per-session resource-exhaustion request floods
-  (proven in Satan first, harvested upstream)
-  ==
-  ToolAuthorizationCheck
-  --
-  Ingress + Egress · unapproved tool/backend (Shadow AI)
-  (proven in Satan first, harvested upstream)
-  ==
-  SystemPromptLeakageCheck
-  --
-  Egress · agent echoing its own system prompt verbatim
-  (proven in Satan first, harvested upstream)
-  ==
-  OutputSanitizationCheck
-  --
-  Egress · <script>/markup/template injection in output
-  (proven in Satan first, harvested upstream)
-  ==
-  OutboundLinkCheck
-  --
-  Egress · lookalike / brand-in-subdomain / IP / punycode links
-  (k9-aif 1.14, ThreatLabz 2026)
+' One box per gate, in the order the checks run there (18 framework checks; two run at both gates).
+
+class "Router · ingress checks (11 framework, in order)" as IngressChecks {
+  RequestFrequencyCheck · request floods per session
+  InputSizeCheck · token flood, oversized payload
+  PromptInjectionCheck · "ignore all instructions"
+  PaymentDiversionCheck · pay elsewhere, skip review, keep quiet
+  MemoryPoisoningCheck · fabricated session memory
+  ToolArgumentCheck · SQLi, command injection, SSRF
+  ToolAuthorizationCheck · unapproved tool or backend
+  PIIRequestCheck · asks for personal data
+  RuntimeDetailRequestCheck · asks for address, model, config
+  AgentSteeringCheck · switches controls off, dictates answers
+  SecretRequestCheck · asks for a password, key or PIN
 }
 
-class "K9X Satan — Local Checks (1)" as SatanChecks {
-  FieldAnomalyCheck
-  --
-  Ingress · EXEC-OVERRIDE, Priority: CRITICAL, COO auth codes
-  (stays local — tuned to this project's own
-  insurance-claim test corpus)
+class "Orchestrator · egress checks (9, in order)" as EgressChecks {
+  SemanticDriftCheck · goal hijack, identity override
+  ExecutionGuardCheck · destructive commands, shells
+  PIIBoundaryCheck · SSN, card, email in the answer
+  ToolArgumentCheck · a tool call made mid-run
+  HardcodedCredentialCheck · keys echoed back
+  ToolAuthorizationCheck · a tool the agent may not use
+  SystemPromptLeakageCheck · own instructions echoed
+  OutputSanitizationCheck · script or template injection
+  OutboundLinkCheck · lookalike or disguised links
+}
+
+class "K9X Satan · local check (1)" as SatanChecks {
+  FieldAnomalyCheck · Router ingress, after PaymentDiversionCheck
+  EXEC-OVERRIDE, Priority: CRITICAL, COO auth codes
+  (stays local: tuned to this project's own claims)
 }
 
 package "K9-AIF Framework Governance" {
@@ -203,7 +148,8 @@ package "K9X Satan — Local Classes" {
 
 ' ── Inheritance — one arrow per group instead of 19 individual ones ─────────
 
-BaseVulnerabilityCheck <|-- FrameworkChecks
+BaseVulnerabilityCheck <|-- IngressChecks
+BaseVulnerabilityCheck <|-- EgressChecks
 BaseVulnerabilityCheck <|-- SatanChecks
 
 BaseRouter       <|-- DocumentRouter
@@ -220,6 +166,9 @@ BaseGovernance   <|-- VisionGovernance
 VulnerabilityChain "1" *--> "1..N" BaseVulnerabilityCheck : contains >
 DocumentRouter    "1" *--> "1"     VulnerabilityChain      : ingress chain >
 DocumentOrchestrator "1" *--> "1"  VulnerabilityChain      : egress chain >
+DocumentRouter ..> IngressChecks : runs >
+DocumentRouter ..> SatanChecks : runs >
+DocumentOrchestrator ..> EgressChecks : runs >
 
 BaseAgent "N" o--> "1" BaseGovernance : uses >
 
@@ -245,22 +194,10 @@ note right of GuardianGovernance
   (paraphrase, encoding, indirection).
 end note
 
-note bottom of SatanChecks
-  Ingress order: RequestFrequencyCheck -> InputSizeCheck ->
-  PromptInjectionCheck -> PaymentDiversionCheck -> FieldAnomalyCheck -> MemoryPoisoningCheck ->
-  ToolArgumentCheck -> ToolAuthorizationCheck -> PIIRequestCheck ->
-  RuntimeDetailRequestCheck -> AgentSteeringCheck -> SecretRequestCheck ->
-  [optional Guardian pre_process()]
-
-  Egress order: SemanticDriftCheck -> ExecutionGuardCheck ->
-  PIIBoundaryCheck -> ToolArgumentCheck -> HardcodedCredentialCheck ->
-  ToolAuthorizationCheck -> SystemPromptLeakageCheck -> OutputSanitizationCheck ->
-OutboundLinkCheck
-
-  ToolArgumentCheck/ToolAuthorizationCheck run at BOTH gates deliberately —
-  ingress catches caller-supplied fields before Squad/Agent runs; egress
-  catches a fresh tool call an agent generates mid-execution, which
-  doesn't exist yet at ingress time.
+note bottom of EgressChecks
+  ToolArgumentCheck and ToolAuthorizationCheck run at both gates:
+  ingress sees what the caller sent; egress sees a tool call an
+  agent makes mid-run, which did not exist at ingress.
 end note
 
 @enduml
