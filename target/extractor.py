@@ -60,6 +60,9 @@ class DoclingExtractor:
         self._enabled  = bool(docling_cfg.get("enabled", False))
         self._url     = docling_cfg.get("url") or _compose_docling_url()
         self._timeout = int(docling_cfg.get("timeout", 300))
+        # Extra form fields for docling-serve, e.g. {"pipeline": "vlm", "vlm_pipeline_preset": "granite_docling_v2_2b"}:
+        # Granite Docling runs only when the request asks for it.
+        self._form    = dict(docling_cfg.get("options") or {})
 
     # ── public API ────────────────────────────────────────────────────────────
 
@@ -77,10 +80,11 @@ class DoclingExtractor:
                 "Docling is not enabled — this file type requires OCR/conversion, "
                 "not a plain-text fallback. Enable it in Setup → Document Extraction."
             )
-        try:
-            return self._docling_library_convert(raw_bytes, filename)
-        except ImportError:
-            pass
+        if not self._form:          # asked for a server pipeline (Granite Docling): never the local library
+            try:
+                return self._docling_library_convert(raw_bytes, filename)
+            except ImportError:
+                pass
         if self._url:
             return self._docling_endpoint_convert(raw_bytes, filename)
         raise RuntimeError("docling not installed and no endpoint configured")
@@ -290,6 +294,7 @@ class DoclingExtractor:
             resp = requests.post(
                 upload_url,
                 files={"files": (filename, io.BytesIO(raw_bytes), content_type)},
+                data=self._form or None,
                 timeout=self._timeout,
             )
             resp.raise_for_status()

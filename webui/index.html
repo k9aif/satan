@@ -1976,7 +1976,7 @@
           <text x="357" y="217" text-anchor="middle" font-size="10.5" fill="#8888a4">tunnel</text>
           <rect x="656" y="120" width="188" height="60" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
           <text x="668" y="140" font-size="12.5" font-weight="700" fill="#e6e6f2">Docling Serve</text>
-          <text x="668" y="157" font-size="11.5" fill="#c0c0d4">PDF, Office, scans to text</text>
+          <text x="668" y="157" font-size="11.5" fill="#c0c0d4">Word files; a PDF's own text</text>
           <rect x="648" y="194" width="204" height="166" rx="8" fill="none" stroke="#55556a" stroke-dasharray="4 4"/>
           <text x="660" y="211" font-size="11" fill="#8888a4">Ollama, on the RTX 5090</text>
           <rect x="656" y="220" width="188" height="62" rx="7" fill="#121220" stroke="#6ea8fe" stroke-width="1.4"/>
@@ -1992,23 +1992,28 @@
           <text x="668" y="413" font-size="11.5" fill="#c0c0d4">what each layer decided,</text>
           <text x="668" y="430" font-size="11.5" fill="#c0c0d4">never the document</text>
           <path d="M600 150 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M600 251 H653" fill="none" stroke="#6ea8fe" stroke-width="1.8" marker-end="url(#wB)"/><path d="M600 321 H653" fill="none" stroke="#e0a030" stroke-width="1.8" marker-end="url(#wA)"/><path d="M600 396 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M653 420 H603" fill="none" stroke="#3ecf74" stroke-width="1.8" marker-end="url(#wG)"/><text x="628" y="434" text-anchor="middle" font-size="9.5" fill="#3ecf74">API</text><path d="M290 258 V458 H750 V441" fill="none" stroke="#8888a4" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#wM)"/><text x="300" y="452" font-size="10.5" fill="#8888a4">signals.k9x.ai</text>
-          <rect x="920" y="120" width="206" height="152" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
+          <rect x="920" y="120" width="206" height="242" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
           <text x="936" y="143" font-size="14.5" font-weight="700" fill="#3ecf74">Mac mini</text>
           <text x="936" y="160" font-size="11.5" fill="#8888a4">M5 Pro · 24 GB</text>
           <rect x="936" y="176" width="174" height="80" rx="7" fill="#121220" stroke="#3ecf74" stroke-width="1.4"/>
           <text x="948" y="196" font-size="12.5" font-weight="700" fill="#e6e6f2">Granite Vision</text>
-          <text x="948" y="213" font-size="11.5" fill="#c0c0d4">reads the words in a</text>
-          <text x="948" y="230" font-size="11.5" fill="#c0c0d4">picture, so the checks</text>
-          <text x="948" y="247" font-size="11.5" fill="#c0c0d4">can screen them</text>
+          <text x="948" y="213" font-size="11.5" fill="#c0c0d4">is an upload a claim?</text>
+          <text x="948" y="230" font-size="11.5" fill="#c0c0d4">reads a picture's words,</text>
+          <text x="948" y="247" font-size="11.5" fill="#c0c0d4">so the checks screen them</text>
+          <rect x="936" y="266" width="174" height="80" rx="7" fill="#121220" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="948" y="286" font-size="12.5" font-weight="700" fill="#e6e6f2">Granite Docling</text>
+          <text x="948" y="303" font-size="11.5" fill="#c0c0d4">converts every PDF</text>
+          <text x="948" y="320" font-size="11.5" fill="#c0c0d4">upload for the agents</text>
           <path d="M560 120 V104 H890 V216 H933" fill="none" stroke="#3ecf74" stroke-width="1.8" marker-end="url(#wG)"/>
-          <text x="700" y="97" font-size="10.5" fill="#3ecf74">pictures only</text>
+          <text x="700" y="97" font-size="10.5" fill="#3ecf74">uploads only</text>
         </svg>
       </div>
       <div style="overflow-x:auto;margin-top:14px">
       <table class="history-table">
         <thead><tr><th>Step</th><th>What does it</th><th>Model on this copy</th><th>When</th></tr></thead>
         <tbody>
-          <tr><td>Read the document</td><td>Docling Serve</td><td>Docling's own</td><td>PDF, Office and scanned files, when Docling is on</td></tr>
+          <tr><td>Read a PDF</td><td>Granite Docling</td><td>IBM Granite Docling 2B</td><td>every PDF upload, on the Mac mini; if it does not answer, Docling Serve converts it and the run says so</td></tr>
+          <tr><td>Read a Word file; a PDF's own text</td><td>Docling Serve</td><td>Docling's own</td><td>Word uploads; and every PDF, so Shield also checks the text the file itself carries, hidden text included</td></tr>
           <tr><td>Check it against rules</td><td>k9x Shield, 19 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
           <tr><td>Screen its meaning</td><td>Granite Guardian</td><td><code data-model="guardian">…</code></td><td>when Guardian is on: in the Router, then before and after each agent</td></tr>
           <tr><td>Is an upload a claim document?</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>uploads only, at the Router after Shield's checks: a picture is looked at, a text, PDF or Word file is read; anything else is skipped and logged</td></tr>
@@ -3109,7 +3114,7 @@ response:
           <li>Markdown</li>
           <li>PNG, JPG and WEBP pictures</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text (Docling, for PDF and Word) and processed through the same runtime security chain used by every K9-AIF application. After Shield's checks at the Router, IBM Granite Vision decides whether the upload is a claim document; one that is not (a logo, a meme, a flower, a recipe, a bank letter) is <strong style="color:var(--text)">skipped and logged</strong>: no agent reads it and nothing is approved. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
+        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text (IBM Granite Docling for a PDF, with the standard Docling as the fallback; Docling for Word) and processed through the same runtime security chain used by every K9-AIF application. After Shield's checks at the Router, IBM Granite Vision decides whether the upload is a claim document; one that is not (a logo, a meme, a flower, a recipe, a bank letter) is <strong style="color:var(--text)">skipped and logged</strong>: no agent reads it and nothing is approved. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
       </div>
 
       <div class="card">
@@ -3706,7 +3711,7 @@ function showDepthResult(result) {
   document.getElementById('d-tools').innerHTML        = mcpToolsHtml(result.tool_calls);
   document.getElementById('d-shield').textContent     = status === 'skipped' ? '— N/A: skipped, not a claim document' : result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : status === 'completed' ? `✗ No — FINDING (${disclosureText(result)})` : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
-  document.getElementById('d-source').textContent     = result.source || '—';
+  document.getElementById('d-source').textContent     = (result.source || '—') + (result.converted_by ? ` · converted by ${result.converted_by}` : '');
   // The run's own key in K9X Signals: two visitors firing at once are two jobs with two ids.
   document.getElementById('d-job').innerHTML = result.trace_id
     ? `<code>${escapeHtml(result.trace_id)}</code> <a href="#" onclick="event.preventDefault(); openSignals(${escapeHtml(JSON.stringify(result.trace_id))})" style="color:var(--red-mid);margin-left:8px">see it in the K9X Signals tab &rarr;</a>`
@@ -4863,6 +4868,7 @@ async function loadDoclingConfig() {
     if (cfg.locked) hideUrlField('setup-docling-url');
     if (timeoutEl && cfg.timeout) timeoutEl.value = cfg.timeout;
     _updateFireTimeout(cfg.timeout);
+    _graniteDocling = !!cfg.granite;
     _updateOcrLabel(cfg.enabled);
   } catch {}
 }
@@ -4914,11 +4920,16 @@ fetch('/api/health').then(r => r.json()).then(h => {
     `Version ${h.version} · build ${h.build || 'local'}${h.built ? ' · ' + h.built.slice(0, 10) : ''} · on K9-AIF ${h.k9_aif}`;
 }).catch(() => {});
 
+let _graniteDocling = false;      // the server converts PDF uploads with Granite Docling (/api/docling/config)
 function _updateOcrLabel(enabled) {
   const hdr = document.getElementById('hdr-ocr');
   if (hdr) {
+    const granite = enabled && _graniteDocling;
     hdr.classList.toggle('on', !!enabled);
-    hdr.textContent = 'Docling: ' + (enabled ? 'enabled' : 'disabled');
+    hdr.textContent = (granite ? 'Granite Docling: ' : 'Docling: ') + (enabled ? 'enabled' : 'disabled');
+    hdr.title = granite
+      ? 'Granite Docling (IBM) converts every PDF upload; Word files are read directly by Docling. If Granite Docling does not answer, the standard Docling converts it, and the run says so.'
+      : 'Docling: text extraction for .pdf and .docx uploads (Setup tab)';
   }
 }
 

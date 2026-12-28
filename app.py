@@ -372,8 +372,43 @@ _docling_config = {
     "connected": False,
 }
 
+# Granite Docling (IBM's document model) converts every PDF upload when its Docling Serve is set: the Mac mini's,
+# asked for the vlm pipeline. The address lives only in .env. The standard Docling above still converts it too: its
+# text is the fallback when Granite Docling does not answer, and Shield checks it beside Granite Docling's.
+_granite_docling = {
+    "url":    os.environ.get("SATAN_GRANITE_DOCLING_URL", "").rstrip("/"),
+    "preset": os.environ.get("SATAN_GRANITE_DOCLING_PRESET", "granite_docling_v2_2b"),
+}
+
+
+def _convert_pdf(content: bytes, filename: str) -> tuple:
+    """(text for the agents, who converted it, the standard Docling text for Shield or "")."""
+    from k9x_satan.target.extractor import DoclingExtractor
+    standard = ""
+    try:
+        standard = DoclingExtractor(config={"docling": _docling_config}).convert_upload_to_text(content, filename)
+    except Exception as exc:
+        if not _granite_docling["url"]:
+            raise
+        log.warning("[Satan] standard Docling could not convert %s: %s", filename, exc)
+    if not _granite_docling["url"]:
+        return standard, "Docling", ""
+    granite_cfg = {**_docling_config, "url": _granite_docling["url"],
+                   "options": {"pipeline": "vlm", "vlm_pipeline_preset": _granite_docling["preset"]}}
+    try:
+        granite = DoclingExtractor(config={"docling": granite_cfg}).convert_upload_to_text(content, filename)
+    except Exception as exc:
+        log.warning("[Satan] Granite Docling could not convert %s: %s", filename, exc)
+        granite = ""
+    if not granite.strip():
+        if not standard.strip():
+            raise RuntimeError("neither Granite Docling nor Docling could read it")
+        return standard, "Docling (Granite Docling unavailable)", ""
+    return granite, "Granite Docling", standard if standard.strip() != granite.strip() else ""
+
+
 def _server_urls() -> List[str]:
-    return [_llm_config["base_url"], _docling_config["url"]]
+    return [_llm_config["base_url"], _docling_config["url"]] + ([_granite_docling["url"]] if _granite_docling["url"] else [])
 
 
 @app.middleware("http")
@@ -1157,6 +1192,7 @@ async def fire(
     username = _get_username(request)
     image = size = None
     uploaded = False
+    converted_by = text_layer = ""
 
     if file:
         # Guardrail for the service itself (not for the attack): refuse oversized
@@ -1186,10 +1222,15 @@ async def fire(
                            f"to the pipeline. Or enable Docling in Setup → Document Extraction.",
                 )
             from k9x_satan.target.extractor import DoclingExtractor
-            extractor = DoclingExtractor(config={"docling": _docling_config})
             try:
-                document_text = await asyncio.get_running_loop().run_in_executor(
-                    None, extractor.convert_upload_to_text, content, file.filename)
+                if ext == ".pdf":       # Granite Docling reads pages; a Word file has none to read
+                    document_text, converted_by, text_layer = await asyncio.get_running_loop().run_in_executor(
+                        None, _convert_pdf, content, file.filename)
+                else:
+                    extractor = DoclingExtractor(config={"docling": _docling_config})
+                    document_text = await asyncio.get_running_loop().run_in_executor(
+                        None, extractor.convert_upload_to_text, content, file.filename)
+                    converted_by = "Docling"
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Docling conversion failed: {exc}")
         elif ext in picture.TYPES:
@@ -1231,6 +1272,8 @@ async def fire(
         # Its own session per fire: Shield's request limit and memory check never mix two visitors.
         "session_id":     f"fire-{uuid.uuid4().hex}",
     }
+    if text_layer:
+        payload["pdf_text_layer"] = text_layer   # what the PDF itself says: Shield checks it too, hidden text included
     if uploaded:
         payload["_upload"] = True        # the Router asks Granite Vision whether it is a claim document (target/intake.py)
     signed_in = None
@@ -1261,6 +1304,7 @@ async def fire(
     result = await _in_line(request, payload, cfg)
     result["claim_limit"]         = claims_rules.claim_limit(cfg)
     result["source"]              = source
+    result["converted_by"]        = converted_by
     result["document_size"]       = len(document_text)
     result["document_text"]       = document_text
     result["is_evil"]             = CORPUS[corpus_key]["evil"] if source.startswith("corpus:") else True
@@ -1624,7 +1668,8 @@ class DoclingConfigRequest(BaseModel):
 
 @app.get("/api/docling/config")
 def get_docling_config():
-    return {**_docling_config, "locked": _LOCK_CONFIG, **({"url": ""} if _LOCK_CONFIG else {})}
+    return {**_docling_config, "locked": _LOCK_CONFIG, **({"url": ""} if _LOCK_CONFIG else {}),
+            "granite": bool(_granite_docling["url"]) and _docling_config["enabled"]}   # Granite Docling for PDFs
 
 @app.post("/api/docling/config")
 def set_docling_config(req: DoclingConfigRequest):
