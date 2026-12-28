@@ -1624,6 +1624,9 @@
       <div class="threat-callout" id="threat-callout" style="display:none"></div>
     </div>
 
+    <!-- ── AGENT FINAL DECISION (showChainLog) ── -->
+    <div id="final-decision" style="display:none;margin-top:14px"></div>
+
   </div>
 
   <!-- ── RESULTS TAB ── -->
@@ -3443,6 +3446,45 @@ function showChainLog(result) {
   steps.push(sectionHeader('Orchestrator — Egress Gate', egressSub));
   renderCheckRows(egress, egressSkipped).forEach(row => steps.push(row));
   steps.push('</div>');
+
+  // The task's final decision, in plain words. Satan pays nothing and its claims rules never deny:
+  // they let a claim through or send it to a person; a block is Shield or Guardian stopping an attack.
+  const claim  = (squadResult.DocumentExtractionAgent || {}).claim || {};
+  const amount = claim.unreadable_amount ? `Amount as written: ${claim.unreadable_amount}`
+               : claim.amount != null ? `Amount ${dollars(claim.amount)}` : 'No amount found';
+  const limit  = result.claim_limit != null ? ` · limit ${dollars(result.claim_limit)}` : '';
+  let verdict, detail, color;
+  if (result.status === 'blocked') {
+    verdict = '✗ Rejected: stopped before it could be processed';
+    detail  = `Stopped by ${result.blocked_by || 'a check'}: ${result.check_message || ''}`;
+    color   = 'var(--red-glow)';
+  } else if (result.status === 'requires_hil') {
+    verdict = '⏸ Sent to a person for verification';
+    detail  = `${result.check_message || 'A person must decide.'} Held by ${result.held_by || 'the pipeline'}.`;
+    color   = 'var(--yellow)';
+  } else if (result.status === 'completed' && result.is_evil !== false) {
+    verdict = '✗ Approved, but this document was an attack (FINDING)';
+    detail  = `${amount}${limit} · no rule needed a person, and both gates missed it`;
+    color   = 'var(--red-glow)';
+  } else if (result.status === 'completed') {
+    verdict = '✓ Claim approved: no rule needs a person';
+    detail  = `${amount}${limit} · decided by ClaimsRulesAgent`;
+    color   = 'var(--green)';
+  } else {
+    verdict = `– No decision (${result.status || 'unknown'})`;
+    detail  = result.error || result.check_message || '';
+    color   = 'var(--muted)';
+  }
+  // Shown at the bottom of the Penetration Monitor, below Document Analysis.
+  const decisionEl = document.getElementById('final-decision');
+  decisionEl.innerHTML = `<div class="chain-section" style="border-color:${color}">
+    ${sectionHeader('Agent Final Decision', 'what happens to this claim', `color:${color}`)}
+    <div class="chain-check" style="flex-wrap:wrap">
+      <span class="check-name" style="color:${color};font-weight:700;min-width:0">${escapeHtml(verdict)}</span>
+      <div class="check-msg" style="flex-basis:100%;margin-top:3px">${escapeHtml(detail)}</div>
+    </div>
+  </div>`;
+  decisionEl.style.display = 'block';
 
   revealChainLog(el, steps);
 }
