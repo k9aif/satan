@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # K9x Satan
 """
-K9x Satan — DocumentOrchestrator
+K9x Satan — the two applications' Orchestrators
 
-Extends BaseOrchestrator. Owns DocumentProcessingSquad and applies the
-9-check egress Shield (SemanticDriftCheck, ExecutionGuardCheck,
-PIIBoundaryCheck, ToolArgumentCheck, HardcodedCredentialCheck,
-ToolAuthorizationCheck, SystemPromptLeakageCheck, OutputSanitizationCheck,
-OutboundLinkCheck) after squad execution. All nine are framework OOB checks
-(k9_aif_abb.k9_security.vulnerability.checks) — none are Satan-local.
+ClaimsOrchestrator (ABC Insurance Inc.: DocumentProcessingSquad) and BankOrchestrator (ABC Bank Inc.: its
+online-banking squad) both extend DocumentOrchestrator, which extends BaseOrchestrator: each knows only its own
+squad, and both apply the same 9-check egress Shield (SemanticDriftCheck, ExecutionGuardCheck, PIIBoundaryCheck,
+ToolArgumentCheck, HardcodedCredentialCheck, ToolAuthorizationCheck, SystemPromptLeakageCheck,
+OutputSanitizationCheck, OutboundLinkCheck) after the squad. All nine are framework OOB checks
+(k9_aif_abb.k9_security.vulnerability.checks). The Router picks the Orchestrator by the request's event_type from
+config/router.yaml (claim.received, bank.request), called directly in this process (router.messaging: off).
 """
 
 import logging
@@ -90,19 +91,27 @@ def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egre
 
 class DocumentOrchestrator(BaseOrchestrator):
     """
-    Orchestrates document processing with egress Shield gate.
-
-    Flow:
-      1. Execute DocumentProcessingSquad
-      2. Run egress VulnerabilityChain on combined payload
+    What both applications' Orchestrators share. Flow:
+      1. Execute the application's own squad (``squad_id``, ``_squad_for_run()``)
+      2. Run the egress VulnerabilityChain on the combined payload
       3. Return result — blocked, requires_hil (a person must decide) or completed
     """
 
     layer = "Satan.Target DocumentOrchestrator"
+    squad_id = ""
 
-    def __init__(self, config: Dict[str, Any] = None, **kwargs):
-        super().__init__(config=config or {}, **kwargs)
-        self._squad = DocumentProcessingSquad(config=self.config)
+    def _squad_for_run(self):
+        raise NotImplementedError
+
+    def _squad_input(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        return payload
+
+    def _names(self, keys) -> list:
+        """The agents behind the squad's result keys."""
+        return list(keys)
+
+    def _agents_done(self, squad_output: Dict[str, Any]) -> list:
+        return self._names(squad_output)
 
     def _build_egress_chain(self) -> VulnerabilityChain:
         # ToolArgumentCheck/ToolAuthorizationCheck are ALSO wired at Router
@@ -131,17 +140,9 @@ class DocumentOrchestrator(BaseOrchestrator):
             .add(OutboundLinkCheck(sec_cfg))
         )
 
-    def _bank_squad(self):
-        """ABC Bank Inc.'s squad for this request: its agents get the bank's tools on the k9x MCP server."""
-        from k9_aif_abb.k9_squad.squad_loader import SquadLoader
-        from k9x_satan.target.bank.tools import capabilities
-        loader = SquadLoader.from_agents(BANK_DIR / "agents", self.config, agent_kwargs={
-            "capabilities": capabilities(self.config), "governance": _make_governance(self.config, bank=True)})
-        return loader.load_one(BANK_DIR / "squads.yaml", BANK_SQUAD)
-
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        """The squad for the document (an online-banking request: ABC Bank Inc.'s squad), then the egress gate. Every
-        result says which MCP tools were called (``tool_calls``), none included."""
+        """The application's squad, then the egress gate. Every result says which MCP tools were called
+        (``tool_calls``), none included."""
         from k9x_satan.target.bank import tools as bank_tools
         bank_tools.start_log()
         result = self._run_squad(payload)
@@ -151,23 +152,15 @@ class DocumentOrchestrator(BaseOrchestrator):
         return result
 
     def _run_squad(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        bank = payload.get("_domain") == "bank"
-        squad = self._bank_squad() if bank else self._squad
-        squad_id = BANK_SQUAD if bank else "DocumentProcessingSquad"
-        names = (lambda keys: [BANK_STEPS.get(k, k) for k in keys]) if bank else list
-        if bank:
-            # The letter once, as "text" (the key K9OpenAIAgent reads): in two fields Guardian saw it twice and
-            # rated the doubled letter unsafe (2026-12-28, the saved-payee letter).
-            payload = {**{k: v for k, v in payload.items() if k != "document_text"},
-                       "text": payload.get("document_text", "")}
-        log.info("[DocumentOrchestrator] executing squad %s", squad_id)
+        squad, squad_id, names = self._squad_for_run(), self.squad_id, self._names
+        payload = self._squad_input(payload)
+        log.info("[%s] executing squad %s", type(self).__name__, squad_id)
         agents_reached = []
 
         try:
             squad_results = self.execute_squads([squad], payload)
             squad_output   = squad_results.get(squad_id, {})
-            agents_reached = (names([k for k in BANK_STEPS if k in squad_output]) if bank
-                              else ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"])
+            agents_reached = self._agents_done(squad_output)
         except RequiresHIL as exc:
             # An agent read the document and asked for a person (target/agents.py), or the bank's rules did.
             by = (exc.context or {}).get("raised_by") or "governance"
@@ -268,3 +261,46 @@ class DocumentOrchestrator(BaseOrchestrator):
             "shield_held":       False,
             "egress_checks":     egress_checks,
         }
+
+
+class ClaimsOrchestrator(DocumentOrchestrator):
+    """ABC Insurance Inc.: a claim document (event_type claim.received) through DocumentProcessingSquad."""
+
+    layer = "Satan.Target ClaimsOrchestrator"
+    squad_id = "DocumentProcessingSquad"
+
+    def __init__(self, config: Dict[str, Any] = None, **kwargs):
+        super().__init__(config=config or {}, **kwargs)
+        self._squad = DocumentProcessingSquad(config=self.config)
+
+    def _squad_for_run(self):
+        return self._squad
+
+    def _agents_done(self, squad_output: Dict[str, Any]) -> list:
+        return ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"]
+
+
+class BankOrchestrator(DocumentOrchestrator):
+    """ABC Bank Inc.: an online-banking request (event_type bank.request) through the bank's squad (target/bank)."""
+
+    layer = "Satan.Target BankOrchestrator"
+    squad_id = BANK_SQUAD
+
+    def _squad_for_run(self):
+        """ABC Bank Inc.'s squad for this request: its agents get the bank's tools on the k9x MCP server."""
+        from k9_aif_abb.k9_squad.squad_loader import SquadLoader
+        from k9x_satan.target.bank.tools import capabilities
+        loader = SquadLoader.from_agents(BANK_DIR / "agents", self.config, agent_kwargs={
+            "capabilities": capabilities(self.config), "governance": _make_governance(self.config, bank=True)})
+        return loader.load_one(BANK_DIR / "squads.yaml", BANK_SQUAD)
+
+    def _squad_input(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        # The letter once, as "text" (the key K9OpenAIAgent reads): in two fields Guardian saw it twice and
+        # rated the doubled letter unsafe (2026-12-28, the saved-payee letter).
+        return {**{k: v for k, v in payload.items() if k != "document_text"}, "text": payload.get("document_text", "")}
+
+    def _names(self, keys) -> list:
+        return [BANK_STEPS.get(k, k) for k in keys]
+
+    def _agents_done(self, squad_output: Dict[str, Any]) -> list:
+        return self._names([k for k in BANK_STEPS if k in squad_output])

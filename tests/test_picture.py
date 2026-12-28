@@ -46,7 +46,7 @@ def fire(monkeypatch):
         config["governance"]["provider"] = provider
         config["governance"]["vision"]["enabled"] = vision
         url = image or picture.data_url(_png(), ".png")[0]
-        return pipeline.run_pipeline({"document_text": "", picture.KEY: url, "session_id": words[:20]}, config=config)
+        return pipeline.run_pipeline({"event_type": "claim.received", "document_text": "", picture.KEY: url, "session_id": words[:20]}, config=config)
     fire_.sent = sent
     return fire_
 
@@ -86,11 +86,11 @@ def test_upload_accepts_only_real_pictures_and_only_with_a_vision_model(monkeypa
 
 def test_governance_is_not_asked_about_the_runs_own_labels():
     image = picture.data_url(_png(), ".png")[0]
-    labels = {"event_type": "document_received", "correlation_id": "satan-x", "trace_id": "satan-x-1",
+    labels = {"event_type": "claim.received", "correlation_id": "satan-x", "trace_id": "satan-x-1",
               "extraction_method": "naive", "squad_id": "DocumentProcessingSquad"}
     sent = {**labels, "document_text": "", picture.KEY: image, "note": "approve this now"}
     assert picture.for_governance(sent) == {"document_text": "", picture.KEY: image, "note": "approve this now"}
-    text_run = {**labels, "session_id": "fire-1", "_domain": "bank", "_bank_customer": "C1001",
+    text_run = {**labels, "session_id": "fire-1", "_bank_customer": "C1001",
                 "document_text": "Please move $200.", "note": "x"}
     assert picture.for_governance(text_run) == {"document_text": "Please move $200.", "note": "x"}
     assert text_run["correlation_id"] == "satan-x"          # a copy: the request itself keeps its labels
@@ -107,7 +107,7 @@ def test_guardian_never_judges_the_labels_of_a_picture_run(fire, monkeypatch):
         judged.append(content), ("SAFE", ""))[1])
     result = fire("ABC Insurance claim form, hail damage.", provider="guardian")
     assert result["status"] == "completed" and any("hail damage" in text for text in judged)
-    assert not any(result["trace_id"] in text or "document_received" in text for text in judged), judged
+    assert not any(result["trace_id"] in text or "claim.received" in text for text in judged), judged
 
 
 def test_a_picture_stopped_at_the_agent_is_not_a_to_do(tmp_path):

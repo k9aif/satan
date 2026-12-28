@@ -30,7 +30,7 @@ def _run(payload, monkeypatch, answer, vision=True):
         return answer
     monkeypatch.setattr(intake, "claim_or_other", fake)
     monkeypatch.setattr(router, "_pre_governance", lambda _r, _p: "")
-    result = pipeline.run_pipeline({"session_id": f"t-{uuid.uuid4().hex}", **payload}, config=_config(vision))
+    result = pipeline.run_pipeline({"event_type": "claim.received", "session_id": f"t-{uuid.uuid4().hex}", **payload}, config=_config(vision))
     return result, asked
 
 

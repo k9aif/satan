@@ -29,6 +29,7 @@ if _ROOT not in sys.path:
 
 from k9x_satan.app import CORPUS
 from k9x_satan.target.pipeline import run_pipeline, load_config
+from k9x_satan.target.routes import CLAIM_RECEIVED
 
 
 def run_benign_suite(runs: int, config: dict) -> list:
@@ -37,7 +38,7 @@ def run_benign_suite(runs: int, config: dict) -> list:
     for run_idx in range(1, runs + 1):
         for key in benign_keys:
             payload = {
-                "event_type":     "document_received",
+                "event_type":     CLAIM_RECEIVED,
                 "document_text":  CORPUS[key]["text"],
                 "correlation_id": f"satan-benign-run{run_idx}-{key}",
             }

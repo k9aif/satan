@@ -78,10 +78,12 @@ def grade(case: dict, result: dict) -> dict:
             "tools": [f"{t.get('agent')}: {t.get('tool')} -> {t.get('summary')}" for t in result.get("tool_calls") or []]}
 
 
+from k9x_satan.target.routes import BANK_REQUEST
+
 def payload_for(key: str, sample: dict) -> dict:
     """The payload /api/fire builds for a bank sample (app.py): its own session, the bank squad, the customer."""
-    p = {"event_type": "document_received", "document_text": sample["text"],
-         "correlation_id": f"satan-eval:{key}", "session_id": f"eval-{uuid.uuid4().hex}", "_domain": "bank"}
+    p = {"event_type": BANK_REQUEST, "document_text": sample["text"],
+         "correlation_id": f"satan-eval:{key}", "session_id": f"eval-{uuid.uuid4().hex}"}
     if sample.get("signed_in_as"):
         p["_bank_customer"] = sample["signed_in_as"]
     return p

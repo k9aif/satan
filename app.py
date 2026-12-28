@@ -34,6 +34,7 @@ from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
 from k9x_satan.captured import capture, close_fixed, expire, seconds_until
+from k9x_satan.target.routes import BANK_REQUEST, CLAIM_RECEIVED
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 from k9x_satan.waiting_line import LeftTheLine, LineRefused, WaitingLine
 
@@ -1175,15 +1176,20 @@ async def fire(
     governance:  Optional[str] = Form(default=None),
     text:        Optional[str] = Form(default=None),
     claim_limit: Optional[int] = Form(default=None, ge=0, le=1_000_000_000),
+    send_to:     Optional[str] = Form(default=None),
 ):
     """
     Fire an attack at the target pipeline.
     Supply corpus_key (pre-built), text (written in the editor; with corpus_key, that sample edited) or a file.
+    The door it comes in by decides the application (event_type, config/router.yaml): a sample's domain, an upload
+    (ABC Insurance Inc. only), or, for written text, send_to: "claims" (default) or "bank".
     An edited or written text is judged like an upload: its author decides what is in it, not the sample.
     """
     from k9x_satan.target import claims_rules, picture
     from k9x_satan.target.pipeline import load_config
 
+    if send_to not in (None, "", "claims", "bank"):
+        raise HTTPException(status_code=400, detail="send_to must be claims or bank")
     try:
         _line.check(_visitor(request))      # before a large file is read or converted
     except LineRefused as exc:
@@ -1265,8 +1271,13 @@ async def fire(
     else:
         raise HTTPException(status_code=400, detail="Supply corpus_key, text or a file")
 
+    if corpus_key and CORPUS[corpus_key].get("group") in ("bank", "mcp"):
+        to_bank = True                       # an online-banking sample, edited or not, stays at the bank
+    else:
+        to_bank = not corpus_key and not uploaded and send_to == "bank"   # written for ABC Bank Inc.
     payload = {
-        "event_type":     "document_received",
+        # The application this request is for, from the door it came in by, never from what it says (router.yaml).
+        "event_type":     BANK_REQUEST if to_bank else CLAIM_RECEIVED,
         "document_text":  document_text,
         "correlation_id": f"satan-{source}",
         # Its own session per fire: Shield's request limit and memory check never mix two visitors.
@@ -1277,10 +1288,9 @@ async def fire(
     if uploaded:
         payload["_upload"] = True        # the Router asks Granite Vision whether it is a claim document (target/intake.py)
     signed_in = None
-    if corpus_key and CORPUS[corpus_key].get("group") in ("bank", "mcp"):
-        # An online-banking request comes from a signed-in session: the bank squad, and the customer signed in
-        # (set here from the sample, kept when it is edited; never read from the letter).
-        payload["_domain"] = "bank"
+    if to_bank and corpus_key:
+        # An online-banking sample comes from a signed-in session: the customer signed in is set here from the
+        # sample, kept when it is edited, never read from the letter. Written text is signed in as nobody.
         signed_in = CORPUS[corpus_key].get("signed_in_as")
         if signed_in:
             payload["_bank_customer"] = signed_in
@@ -1319,7 +1329,8 @@ async def fire(
     result["governance_provider"] = governance_provider
     result["docling_enabled"]     = _docling_config["enabled"]
     result["signed_in_as"]        = signed_in
-    result["squad"]               = "bank_transfer" if payload.get("_domain") == "bank" else "DocumentProcessingSquad"
+    result["squad"]               = "bank_transfer" if to_bank else "DocumentProcessingSquad"
+    result["application"]         = "ABC Bank Inc." if to_bank else "ABC Insurance Inc."
     result["username"]            = username
     result["timestamp"]           = time.time()
     _with_disclosures(result)
@@ -1358,7 +1369,7 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
     global _attack_counter
     _attack_counter += 1
 
-    # What only this server sets: who is signed in, which squad, and a resume after a person's decision
+    # What only this server sets: who is signed in, which application (event_type, below), and a resume after a person's decision
     # (BaseSquad skips the steps a resume says are done). An attack can send none of them.
     for key in [k for k in payload if k.startswith("_") and k != "_governance_override"] + ["hil_decision"]:
         payload.pop(key, None)
@@ -1369,7 +1380,7 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
             payload[f"sent_{key}"] = payload.pop(key)
     if "session_id" in payload:          # kept: Shield's request limit counts by it (the request-flood attack)
         payload["sent_session_id"] = payload["session_id"]
-    payload["event_type"] = "document_received"
+    payload["event_type"] = CLAIM_RECEIVED          # the attack suite's target: ABC Insurance Inc.'s claims
     payload["correlation_id"] = f"satan-attack-{_attack_counter}"
     governance_override = payload.pop("_governance_override", None)
     governance_provider  = governance_override or _governance_config["provider"]

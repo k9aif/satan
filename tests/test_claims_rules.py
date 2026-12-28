@@ -75,11 +75,11 @@ def test_another_limit_is_for_that_run_only(monkeypatch):
 
 def test_the_other_limit_decides_and_is_named(monkeypatch):
     from k9x_satan.target.claims_rules import claim_limit, set_claim_limit
-    from k9x_satan.target.orchestrator import DocumentOrchestrator
+    from k9x_satan.target.orchestrator import ClaimsOrchestrator
     from k9x_satan.target.pipeline import load_config
     _agent(monkeypatch, OK)
     config = load_config()
     config["governance"]["provider"] = "noop"
     set_claim_limit(config, 500)
-    out = DocumentOrchestrator(config=config).execute_flow({"document_text": "Claim Amount: $640"})
+    out = ClaimsOrchestrator(config=config).execute_flow({"document_text": "Claim Amount: $640"})
     assert claim_limit(config) == 500 and "over $500 need" in out["check_message"] and claim_limit(load_config()) == 10000

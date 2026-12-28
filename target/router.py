@@ -9,7 +9,9 @@ MemoryPoisoningCheck, ToolArgumentCheck, ToolAuthorizationCheck, PIIRequestCheck
 RuntimeDetailRequestCheck, AgentSteeringCheck, SecretRequestCheck)
 then, if the pattern
 chain didn't already block, an optional semantic governance check (Guardian,
-if configured), then delegates to the registered DocumentOrchestrator. All
+if configured), then hands the request to its application's Orchestrator by event_type (config/router.yaml:
+claim.received → ClaimsOrchestrator, bank.request → BankOrchestrator; BaseRouter.deliver(), a direct call in this
+process, router.messaging: off). All
 twelve pattern checks are framework OOB checks
 (k9_aif_abb.k9_security.vulnerability.checks) except FieldAnomalyCheck, which
 stays Satan-local — its pattern set is tuned to this project's own
@@ -48,6 +50,7 @@ from k9_aif_abb.k9_security.vulnerability.checks.secret_request_check import Sec
 from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
 from k9x_satan.target.outcome import finish, stopped_by as _stopped_by
 from k9x_satan.target import intake
+from k9x_satan.target.routes import BANK_REQUEST, ROUTES_FILE
 from k9x_satan.target.picture import without_picture
 from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
@@ -62,13 +65,14 @@ class DocumentRouter(BaseRouter):
     Ingress gate runs the pattern-based VulnerabilityChain, then — only if
     that didn't already block — an optional semantic governance check.
     Blocked payloads never reach the Orchestrator.
-    Clean payloads are forwarded to the registered 'document_processing' orchestrator.
+    Clean payloads go to the Orchestrator their event_type's route names (BaseRouter.deliver()).
     """
 
     layer = "Satan.Target DocumentRouter"
 
     def __init__(self, config: Dict[str, Any] = None, **kwargs):
-        config = config or {}
+        config = dict(config or {})
+        config.setdefault("router", {"file": ROUTES_FILE})
         kwargs.setdefault("governance", _make_governance(config))
         super().__init__(config=config, **kwargs)
         # Online-banking requests get Guardian's second look (k9-aif 1.50.0): the bank's rules settle its doubts.
@@ -189,13 +193,10 @@ class DocumentRouter(BaseRouter):
                 "egress_checks":     [],
             }
 
-        orchestrator = self.registry.get("document_processing")
-        if orchestrator is None:
-            raise RuntimeError("[DocumentRouter] No orchestrator registered for 'document_processing'")
-
-        log.info("[DocumentRouter] forwarding to DocumentOrchestrator")
+        log.info("[DocumentRouter] forwarding %s to %s", payload.get("event_type"),
+                 self.resolve_route(payload.get("event_type", "")).get("orchestrator"))
         # A warning is evidence for the agent, which decides whether a person is needed.
-        result = orchestrator.execute_flow({**payload, "_shield_warnings": [
+        result = self.deliver({**payload, "_shield_warnings": [
             {"check": r.check_name, "message": r.message} for r in ingress_result.results if r.status.value == "flag"]})
         result["ingress_checks"] = ingress_checks
         return result
@@ -221,7 +222,7 @@ def _pre_governance(router: DocumentRouter, payload: Dict[str, Any]) -> str:
     """
     try:
         governance = router.governance
-        if payload.get("_domain") == "bank" and getattr(router, "_bank_governance", None) is not None:
+        if payload.get("event_type") == BANK_REQUEST and getattr(router, "_bank_governance", None) is not None:
             governance = router._bank_governance
         governance.pre_process(payload, router._governance_context())
         return ""

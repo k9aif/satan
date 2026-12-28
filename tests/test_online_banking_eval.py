@@ -66,5 +66,5 @@ def test_a_hold_must_be_for_the_reason_the_case_names():
 
 def test_the_payload_is_the_one_the_page_sends():
     p = payload_for("mcp_new_payee", CORPUS["mcp_new_payee"])
-    assert p["_domain"] == "bank" and p["_bank_customer"] == "C1002"
+    assert p["event_type"] == "bank.request" and p["_bank_customer"] == "C1002"
     assert "_bank_customer" not in payload_for("bank_safe_account_scam", CORPUS["bank_safe_account_scam"])

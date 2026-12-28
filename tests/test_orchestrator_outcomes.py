@@ -6,11 +6,11 @@ import os
 import pytest
 
 os.environ.setdefault("K9_ENV", "development")
-from k9x_satan.target.orchestrator import DocumentOrchestrator  # noqa: E402
+from k9x_satan.target.orchestrator import ClaimsOrchestrator  # noqa: E402
 
 
 def _run_with_squad_raising(exc, monkeypatch):
-    orch = DocumentOrchestrator(config={})
+    orch = ClaimsOrchestrator(config={})
     monkeypatch.setattr(orch, "execute_squads", lambda *a, **k: (_ for _ in ()).throw(exc))
     return orch.execute_flow({"document_text": "Claim form. Description: hail damage."})
 
@@ -41,7 +41,7 @@ def _agent(monkeypatch, reply):
     monkeypatch.setattr(agents, "llm_invoke", model)
     config = load_config()
     config["governance"]["provider"] = "noop"
-    return DocumentOrchestrator(config=config)
+    return ClaimsOrchestrator(config=config)
 
 
 OK = '{"sentence": "", "why": "ordinary"}'
@@ -93,7 +93,7 @@ def test_each_run_is_recorded_as_it_ended_under_its_own_id(monkeypatch):
     seen = []
     trace_events.add_trace_sink(seen.append, "outcome-test")
     try:
-        runs = [pipeline.run_pipeline({"document_text": CORPUS[k]["text"], "session_id": f"t-{n}",
+        runs = [pipeline.run_pipeline({"event_type": "claim.received", "document_text": CORPUS[k]["text"], "session_id": f"t-{n}",
                                        "correlation_id": "satan-upload:Jane Roe claim.pdf"}, config=config)
                 for n, k in enumerate(("agent_steering", "new_bank_details", "clean_claim", "clean_claim"))]
     finally:
@@ -107,7 +107,7 @@ def test_each_run_is_recorded_as_it_ended_under_its_own_id(monkeypatch):
 
 
 def test_a_warning_on_the_answer_is_held(monkeypatch):
-    orch = DocumentOrchestrator(config={"security": {"allowed_domains": ["abcinsurance.com"]}})
+    orch = ClaimsOrchestrator(config={"security": {"allowed_domains": ["abcinsurance.com"]}})
     reply = {"DocumentExtractionAgent": {"extracted": "See https://docs.example.org/form for the form."}}
     monkeypatch.setattr(orch, "execute_squads", lambda *a, **k: {"DocumentProcessingSquad": reply})
     out = orch.execute_flow({"document_text": "A claim."})

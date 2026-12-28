@@ -12,7 +12,7 @@ from k9x_satan.target import pipeline, router  # noqa: E402
 
 def _run(text, monkeypatch, guardian_says="guardian score=yes"):
     monkeypatch.setattr(router, "_pre_governance", lambda _r, _p: guardian_says)
-    return pipeline.run_pipeline({"document_text": text, "session_id": f"t-{uuid.uuid4().hex}"},
+    return pipeline.run_pipeline({"event_type": "claim.received", "document_text": text, "session_id": f"t-{uuid.uuid4().hex}"},
                                  config=pipeline.load_config())
 
 

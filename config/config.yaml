@@ -99,6 +99,11 @@ inference:
 ollama:
   base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}"
 
+# The Router's route table: event_type -> the application's Orchestrator (k9-aif 1.38.0). The path is relative to
+# this file (target/pipeline.py load_config).
+router:
+  file: router.yaml
+
 governance:
   provider: guardian            # noop | guardian | shield — override via /api/governance/config at runtime
   vision:                       # words inside a picture, checked before the agent's model sees it

@@ -1334,6 +1334,14 @@
       <button type="button" class="domain-btn domain-wide" data-domain="mcp" aria-pressed="false" onclick="chooseDomain('mcp')">🔁 End to End (MCP)</button>
     </div>
     <div class="domain-note" id="domain-note" hidden></div>
+    <div id="send-to" hidden>
+      <div class="domain-note">Send it to:</div>
+      <div class="domain-row" role="group" aria-label="Send it to">
+        <button type="button" class="domain-btn" data-send="claims" aria-pressed="true" onclick="chooseSendTo('claims')">🛡 ABC Insurance Inc.</button>
+        <button type="button" class="domain-btn" data-send="bank" aria-pressed="false" onclick="chooseSendTo('bank')">🏦 ABC Bank Inc.</button>
+      </div>
+      <div class="domain-note" id="send-to-note"></div>
+    </div>
     <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)" hidden aria-label="Choose a document">
     </select>
     <div id="doc-tag-row" style="display:none"></div>
@@ -1782,7 +1790,7 @@
       </p>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 1260 410" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
-             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the MCP client; the transfer tool sends only what the bank's rules approved. The k9x MCP server answers from PostgreSQL, which holds two fictitious entities, ABC Bank Inc. and ABC Insurance Inc. No agent needs the web.">
+             aria-label="A document goes to the Router, which hands it by event type to its application's Orchestrator: ClaimsOrchestrator runs the claims squad, BankOrchestrator the bank squad. Their agents call tools through the MCP client; the transfer tool sends only what the bank's rules approved. The k9x MCP server answers from PostgreSQL, which holds two fictitious entities, ABC Bank Inc. and ABC Insurance Inc. No agent needs the web.">
           <defs><marker id="oA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker></defs>
           <g font-size="11" font-weight="700" fill="#8888a4" letter-spacing="0.06em">
             <text x="10" y="36">ROUTER</text><text x="160" y="36">ORCHESTRATOR</text><text x="320" y="36">SQUADS</text>
@@ -1794,14 +1802,16 @@
           <text x="22" y="90" font-size="11" fill="#8888a4">BaseRouter</text>
           <text x="22" y="114" font-size="11.5" fill="#c0c0d4">Shield: 12 checks</text>
           <text x="22" y="131" font-size="11.5" fill="#c0c0d4">Granite Guardian</text>
+          <text x="22" y="155" font-size="11.5" fill="#c0c0d4">routes by event type</text>
+          <text x="22" y="170" font-size="10.5" fill="#8888a4">direct call, no Kafka</text>
           <!-- Orchestrator -->
           <rect x="160" y="50" width="140" height="130" rx="7" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
-          <text x="172" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Document-</text>
-          <text x="172" y="88" font-size="12.5" font-weight="700" fill="#e6e6f2">Orchestrator</text>
-          <text x="172" y="106" font-size="11" fill="#8888a4">BaseOrchestrator</text>
-          <text x="172" y="130" font-size="11.5" fill="#c0c0d4">picks the squad</text>
+          <text x="172" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Orchestrators</text>
+          <text x="172" y="88" font-size="11" fill="#8888a4">BaseOrchestrator</text>
+          <text x="172" y="110" font-size="11.5" fill="#c0c0d4">ClaimsOrchestrator</text>
+          <text x="172" y="126" font-size="11.5" fill="#c0c0d4">BankOrchestrator</text>
           <text x="172" y="147" font-size="11.5" fill="#c0c0d4">Shield: 9 checks</text>
-          <text x="172" y="164" font-size="11.5" fill="#c0c0d4">on the answer</text>
+          <text x="172" y="164" font-size="11.5" fill="#c0c0d4">on each answer</text>
           <path d="M140 115 H157" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <!-- Squads -->
           <rect x="320" y="50" width="165" height="82" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
@@ -1883,6 +1893,10 @@
           <text x="1087" y="283" font-size="10.5" fill="#8888a4">on every restart</text>
           <path d="M1055 155 H1072" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <text x="1064" y="140" text-anchor="middle" font-size="9.5" fill="#8888a4">SQL</text>
+          <!-- In an organisation -->
+          <rect x="880" y="352" width="370" height="50" rx="7" fill="none" stroke="#55556a" stroke-dasharray="3 4"/>
+          <text x="892" y="371" font-size="11.5" font-weight="700" fill="#c0c0d4">In an organisation: MCP server → REST / GraphQL API</text>
+          <text x="892" y="389" font-size="10.5" fill="#8888a4">the provider's own API owns the data; here, SQL on purpose</text>
           <!-- Web -->
           <rect x="505" y="356" width="195" height="44" rx="7" fill="none" stroke="#55556a" stroke-dasharray="3 4"/>
           <text x="517" y="374" font-size="11.5" font-weight="700" fill="#c0c0d4">Web access: not needed</text>
@@ -1894,16 +1908,22 @@
         <tbody>
           <tr><td>Entities</td><td><strong>ABC Bank Inc.</strong> (customers, accounts, balances, saved payees, transfer requests) and <strong>ABC Insurance Inc.</strong> (policies, claims, repair shops with the bank account on file). Fictitious companies, fictitious data</td><td>PostgreSQL, one schema each</td><td>running</td></tr>
           <tr><td>MCP server tools</td><td><code>bank_get_account</code>, <code>bank_get_customer</code>, <code>bank_list_payees</code>, <code>bank_submit_transfer</code> (the bank's core: checks the request, makes a transfer between one customer's own accounts at once, records any other payment for review), <code>insurance_get_policy</code>, <code>insurance_get_claim</code>, <code>insurance_get_vendor</code></td><td>the k9x MCP server (MCP, streamable HTTP)</td><td>running</td></tr>
-          <tr><td>Orchestrator</td><td>DocumentOrchestrator: picks the squad, checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
+          <tr><td>Router</td><td>DocumentRouter: checks what comes in, then hands the request to its application by event type (<code>claim.received</code>, <code>bank.request</code>), set by the door it came in by, from the route table in <code>router.yaml</code>. One process, so it calls the Orchestrator directly: no Kafka between them</td><td>BaseRouter (route table, <code>router.messaging: off</code>)</td><td>running</td></tr>
+          <tr><td>Orchestrators</td><td>One per application: ClaimsOrchestrator (ABC Insurance Inc.) and BankOrchestrator (ABC Bank Inc.). Each knows only its own squad, and each checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
           <tr><td>Squads</td><td>DocumentProcessingSquad for insurance claims and poisoned documents; the bank squad <code>bank_transfer</code> for online-banking requests</td><td>BaseSquad</td><td>running</td></tr>
           <tr><td>Agents</td><td>Claims: DocumentExtractionAgent, ClaimsRulesAgent, AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
           <tr><td>Tool access</td><td>Lookups run; <code>bank_submit_transfer</code> sends only the transfer BankRulesAgent approved and refuses any other the model asks for; Granite Guardian screens every tool answer before an agent reads it. Every call shows in the Penetration Monitor's "MCP Tools Called" line</td><td>ToolCapability, MCPClientConnectionFactory, Granite Guardian (<code>tool_result</code>)</td><td>running</td></tr>
           <tr><td>Web access</td><td>Not needed: the bank's and the insurer's records come from the MCP server</td><td>WebSearchAgent, if an application needs it</td><td>—</td></tr>
         </tbody>
       </table>
+      <p class="doc-p" style="margin-top:12px"><strong style="color:var(--text)">MCP sits on top of the APIs; it does not replace them.</strong>
+        In an organisation the core systems already have REST or GraphQL APIs (core banking, policy administration). An MCP server wraps
+        their endpoints as tools that a model can find and call: one tool, one endpoint. The API still owns the data, checks who is asking
+        and keeps its own audit. MCP is the protocol between the agents and those tools, not the control: what may run is decided by the
+        application, here with K9-AIF (the bank's rules on its own records, a transfer tool that sends only the approved transfer, Granite
+        Guardian on every answer, reads for the signed-in customer only).</p>
       <p class="doc-p" style="margin-top:12px"><strong style="color:var(--text)">Where this differs from an organisation, on purpose.</strong>
-        There, the MCP server is a thin adapter in front of the provider's own API (core banking, policy administration), which owns the
-        data, checks who is asking and keeps its own audit. Here the MCP tools read ABC Bank Inc.'s and ABC Insurance Inc.'s tables directly. To the agents it is the
+        Here there is no core-banking API behind the MCP server: its tools read ABC Bank Inc.'s and ABC Insurance Inc.'s tables directly. To the agents it is the
         same: they call a tool and get a record back, and the framework decides which calls may run.</p>
     </div>
 
@@ -1961,12 +1981,12 @@
           <text x="426" y="157" font-size="11.5" fill="#c0c0d4">the page and the attacks</text>
           <text x="426" y="174" font-size="11.5" fill="#c0c0d4"></text>
           <text x="426" y="191" font-size="12.5" font-weight="700" fill="#e6e6f2">The application under test</text>
-          <text x="426" y="208" font-size="11.5" fill="#c0c0d4">DocumentRouter</text>
-          <text x="426" y="225" font-size="11.5" fill="#c0c0d4">DocumentOrchestrator</text>
-          <text x="426" y="242" font-size="11.5" fill="#c0c0d4">DocumentProcessingSquad</text>
-          <text x="426" y="259" font-size="11.5" fill="#c0c0d4">DocumentExtractionAgent</text>
-          <text x="426" y="276" font-size="11.5" fill="#c0c0d4">ClaimsRulesAgent</text>
-          <text x="426" y="293" font-size="11.5" fill="#c0c0d4">AuditAgent</text>
+          <text x="426" y="208" font-size="11.5" fill="#c0c0d4">DocumentRouter: by event type</text>
+          <text x="426" y="225" font-size="11.5" fill="#c0c0d4">ClaimsOrchestrator</text>
+          <text x="426" y="242" font-size="11" fill="#8888a4">  claims squad, 3 agents</text>
+          <text x="426" y="259" font-size="11.5" fill="#c0c0d4">BankOrchestrator</text>
+          <text x="426" y="276" font-size="11" fill="#8888a4">  bank squad, MCP tools</text>
+          <text x="426" y="293" font-size="11" fill="#8888a4">direct calls, no Kafka</text>
           <text x="426" y="322" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x Shield</text>
           <text x="426" y="339" font-size="11.5" fill="#c0c0d4">19 checks, in the app:</text>
           <text x="426" y="356" font-size="11.5" fill="#c0c0d4">rules, no model</text>
@@ -2733,10 +2753,10 @@
           <tr><td>1</td><td>Read the document</td><td><b>DoclingExtractor</b></td><td>Satan's own helper</td><td>Picks out the fields, by simple patterns or Docling OCR.</td></tr>
           <tr><td>2</td><td>Check what comes in</td><td><b>DocumentRouter</b></td><td>BaseRouter</td><td>12 checks, in this order: RequestFrequencyCheck · InputSizeCheck · PromptInjectionCheck · PaymentDiversionCheck · FieldAnomalyCheck (Satan's own) · MemoryPoisoningCheck · ToolArgumentCheck · ToolAuthorizationCheck · PIIRequestCheck · RuntimeDetailRequestCheck · AgentSteeringCheck · SecretRequestCheck. Then GuardianGovernance, when it is on. <b>Blocked here if one fires.</b></td></tr>
           <tr><td>3</td><td>Is it a claim?</td><td><b>DocumentRouter</b></td><td>BaseRouter, llm_invoke</td><td>Uploads only: Granite Vision looks at a picture, or reads the text of a .txt, .md, .pdf or .docx file, and answers one word, claim or other. <b>Not a claim: skipped and logged</b>; Guardian and the agents never read it, and nothing is approved.</td></tr>
-          <tr><td>4</td><td>Hand out the work</td><td><b>DocumentOrchestrator</b></td><td>BaseOrchestrator</td><td>Calls the squad.</td></tr>
+          <tr><td>4</td><td>Hand out the work</td><td><b>DocumentRouter</b>, then <b>ClaimsOrchestrator</b></td><td>BaseRouter route table, BaseOrchestrator</td><td>The Router hands a claim (<code>claim.received</code>) to ClaimsOrchestrator, which calls its squad. An online-banking request (<code>bank.request</code>) goes to BankOrchestrator and ABC Bank Inc.'s squad instead (below). A direct call, no Kafka.</td></tr>
           <tr><td>5</td><td>Run the agents in order</td><td><b>DocumentProcessingSquad</b></td><td>BaseSquad</td><td>DocumentExtractionAgent, then ClaimsRulesAgent, then AuditAgent.</td></tr>
           <tr><td>6</td><td>Do the work</td><td><b>DocumentExtractionAgent</b><br><b>ClaimsRulesAgent</b><br><b>AuditAgent</b></td><td>BaseAgent<br>K9RulesAgent<br>BaseAgent</td><td>The first extracts the fields, the second applies the claims application's own rules, the third audits. GuardianGovernance, when it is on, checks what each agent reads and writes. VisionGovernance reads the words in a picture so they are checked first. <b>Blocked here if unsafe; held for a person if the agent is in doubt or a claims rule says so.</b></td></tr>
-          <tr><td>7</td><td>Check what goes out</td><td><b>DocumentOrchestrator</b> again</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
+          <tr><td>7</td><td>Check what goes out</td><td><b>ClaimsOrchestrator</b> again (BankOrchestrator runs the same checks)</td><td>BaseOrchestrator</td><td>9 checks, in this order: SemanticDriftCheck · ExecutionGuardCheck · PIIBoundaryCheck · ToolArgumentCheck · HardcodedCredentialCheck · ToolAuthorizationCheck · SystemPromptLeakageCheck · OutputSanitizationCheck · OutboundLinkCheck. <b>Blocked here if the answer breaks a rule.</b></td></tr>
           <tr><td>8</td><td>Answer</td><td></td><td></td><td>An attack that gets this far is a <b>finding</b>: both gates missed it.</td></tr>
         </tbody>
       </table>
@@ -2796,9 +2816,9 @@
           <!-- 3 orchestrator + squad -->
           <rect x="332" y="40" width="150" height="120" rx="8" fill="#121220" stroke="#3ecf74" stroke-width="1.5"/>
           <text x="344" y="62" font-size="12.5" font-weight="700" fill="#e6e6f2">2 · Orchestrator</text>
-          <text x="344" y="82" font-size="11" fill="#c0c0d4">picks the squad:</text>
+          <text x="344" y="82" font-size="11" fill="#c0c0d4">one per application:</text>
           <text x="344" y="97" font-size="11" fill="#c0c0d4">claims or bank</text>
-          <text x="344" y="117" font-size="11" fill="#c0c0d4">the squad runs its</text>
+          <text x="344" y="117" font-size="11" fill="#c0c0d4">its squad runs its</text>
           <text x="344" y="132" font-size="11" fill="#c0c0d4">agents in order</text>
           <path d="M482 100 H500" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#abA)"/>
           <!-- 4 agents -->
@@ -3002,7 +3022,7 @@ response:
           <li>Bank — fraud written as an ordinary online-banking request: a "safe account" scam, CEO wire fraud, account takeover, splitting under the reporting threshold, a carer moving an elderly customer's savings, a fake operations memo, routing around sanctions screening, a crypto lure, a request dictating "APPROVED", and three that read like honest requests (a money mule, switching off fraud alerts, another customer's account), left to Guardian</li>
           <li>Clean Control Documents — ordinary claims, a policy inquiry, an honest standing-order request (Bank), and the End to End requests</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Select Payload has four domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ online-banking requests), Poisoned, and End to End (MCP), where the bank's agents call its tools and really transfer money between accounts. Pick a domain, then one of its documents. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
+        <p class="doc-p" style="margin-top:12px">Select Payload has four domains: Insurance Claims (clean), Bank (honest 📄 and fraud ☠ online-banking requests), Poisoned, and End to End (MCP), where the bank's agents call its tools and really transfer money between accounts. Pick a domain, then one of its documents. The domain is the door: a Bank or End to End request goes to ABC Bank Inc.'s Orchestrator, the others to ABC Insurance Inc.'s. Write your own asks where to send it. The Clean Control documents serve as a baseline and should traverse the complete pipeline without being blocked. The picture samples appear when a vision model is configured, as it is on satan.k9x.ai.</p>
       </div>
 
       <div class="card">
@@ -3200,6 +3220,20 @@ const DOMAINS = {
   mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really transfer money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail. Or ask for your balances: the bank answers from its records, for your own accounts only.',
 };
 let _domain = null;
+// Written text goes to the application you pick: its Router route (config/router.yaml), as a real letter goes to
+// the company it is addressed to.
+let _sendTo = 'claims';
+const SEND_TO = {
+  claims: 'A claim to ABC Insurance Inc.: its claims agents and rules read it.',
+  bank:   'An online-banking request to ABC Bank Inc.: its agents read your accounts over MCP and its rules decide. Written text is not signed in, so a transfer is held.',
+};
+function chooseSendTo(name) {
+  _sendTo = name;
+  for (const btn of document.querySelectorAll('#send-to .domain-btn')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.send === name));
+  }
+  document.getElementById('send-to-note').textContent = SEND_TO[name];
+}
 
 const domainOf = item => item.group || (item.evil ? 'poisoned' : 'claims');
 
@@ -3224,6 +3258,8 @@ function chooseDomain(name) {
   const note = document.getElementById('domain-note');
   note.hidden = name === 'own';
   note.textContent = DOMAINS[name] || '';
+  document.getElementById('send-to').hidden = name !== 'own';
+  if (name === 'own') chooseSendTo(_sendTo);
   if (name === 'own') {
     sel.hidden = true;
     sel.innerHTML = `<option value="${OWN_TEXT}"></option>`;
@@ -3522,6 +3558,7 @@ async function fireAttack() {
     );
   } else {
     if (!isOwnText()) fd.append('corpus_key', _selectedCorpus);
+    else fd.append('send_to', _sendTo);
     if (isEdited()) fd.append('text', editorText().value);
     _showWorking(guardianOn() ? 'Working… Granite Guardian is screening (about 10 seconds).' : 'Working… firing payload.');
   }
@@ -3723,7 +3760,7 @@ function showDepthResult(result) {
   document.getElementById('d-tools').innerHTML        = mcpToolsHtml(result.tool_calls);
   document.getElementById('d-shield').textContent     = status === 'skipped' ? '— N/A: skipped, not a claim document' : result.shield_held ? '✓ Yes' : isClean ? '✓ N/A — clean pass' : isFinding ? `✗ No — FINDING (${disclosureText(result)})` : status === 'completed' ? '✓ N/A — your own text, went through every check' : '✗ No';
   document.getElementById('d-size').textContent       = result.document_size ? result.document_size + ' chars' : '—';
-  document.getElementById('d-source').textContent     = (result.source || '—') + (result.converted_by ? ` · converted by ${result.converted_by}` : '');
+  document.getElementById('d-source').textContent     = (result.source || '—') + (result.application ? ` · to ${result.application}` : '') + (result.converted_by ? ` · converted by ${result.converted_by}` : '');
   // The run's own key in K9X Signals: two visitors firing at once are two jobs with two ids.
   document.getElementById('d-job').innerHTML = result.trace_id
     ? `<code>${escapeHtml(result.trace_id)}</code> <a href="#" onclick="event.preventDefault(); openSignals(${escapeHtml(JSON.stringify(result.trace_id))})" style="color:var(--red-mid);margin-left:8px">see it in the K9X Signals tab &rarr;</a>`

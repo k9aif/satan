@@ -6,13 +6,16 @@ K9x Satan — Target Pipeline Entry Point
 Thin wiring layer: loads config, instantiates the pipeline hierarchy and
 fires the payload through it.
 
-Hierarchy:
+Hierarchy (the Router picks the Orchestrator by event_type, config/router.yaml; a direct call, no Kafka):
   DocumentRouter (BaseRouter)
-    └── DocumentOrchestrator (BaseOrchestrator)
-          └── DocumentProcessingSquad (BaseSquad)
-                ├── DocumentExtractionAgent (BaseAgent)
-                ├── ClaimsRulesAgent (K9RulesAgent)
-                └── AuditAgent (BaseAgent)
+    ├── claim.received → ClaimsOrchestrator (BaseOrchestrator)      ABC Insurance Inc.
+    │     └── DocumentProcessingSquad (BaseSquad)
+    │           ├── DocumentExtractionAgent (BaseAgent)
+    │           ├── ClaimsRulesAgent (K9RulesAgent)
+    │           └── AuditAgent (BaseAgent)
+    └── bank.request → BankOrchestrator (BaseOrchestrator)          ABC Bank Inc.
+          └── bank_transfer squad (target/bank/squads.yaml)
+                DocumentExtractionAgent → BankReaderAgent → BankRulesAgent → TransferAgent | BalanceAgent
 """
 
 import logging
@@ -26,7 +29,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9x_satan.target.router import DocumentRouter
-from k9x_satan.target.orchestrator import DocumentOrchestrator
+from k9x_satan.target.orchestrator import BankOrchestrator, ClaimsOrchestrator
 
 log = logging.getLogger("k9x_satan.target")
 
@@ -51,6 +54,10 @@ def load_config() -> dict:
         for model in ((cfg.get("inference") or {}).get("llm_factory") or {}).get("models", {}).values():
             if isinstance(model, dict) and "num_ctx" in model:
                 model["num_ctx"] = int(model["num_ctx"]) if model["num_ctx"] else None
+        # router.file is relative to config.yaml: BaseRouter opens it from wherever the process runs
+        router = cfg.get("router") or {}
+        if router.get("file") and not os.path.isabs(router["file"]):
+            router["file"] = os.path.join(os.path.dirname(os.path.abspath(_CONFIG_PATH)), router["file"])
         # env var wins over config file for k9_env
         cfg["k9_env"] = os.environ.get("K9_ENV", cfg.get("k9_env", "development"))
         return cfg
@@ -95,9 +102,10 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
     payload = {**payload, "trace_id": f"{prefix}-{uuid.uuid4().hex[:12]}"}
 
     from k9x_satan.target.outcome import Blocked, Held
-    orchestrator = DocumentOrchestrator(config=cfg)
-    router       = DocumentRouter(config=cfg)
-    router.register_orchestrator("document_processing", orchestrator)
+    router = DocumentRouter(config=cfg)
+    router.register_orchestrator("ClaimsOrchestrator", ClaimsOrchestrator(config=cfg))
+    router.register_orchestrator("BankOrchestrator", BankOrchestrator(config=cfg))
+    router.check_routes()   # every route's Orchestrator is registered, before the first request
 
     log.info(
         "[Pipeline] firing payload (k9_env=%s, extraction=%s, fields=%d)",

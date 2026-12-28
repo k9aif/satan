@@ -14,7 +14,13 @@ run (``approved_transfer()``) and the transfer tool refuses any other. The bank'
 request again itself.
 
 Every MCP call made for a request, by an agent's model or by the rules code, is recorded (``start_log()`` /
-``calls()``) for the Penetration Monitor's "MCP tools called" line.
+``calls()``) for the Penetration Monitor's "MCP tools called" line. The run history is open to everyone, so a read's
+answer is not kept there (only in memory, for the rules step to reuse), and its one-line summary names no other
+customer and shows no other customer's balance.
+
+The model's read tools show ABC Bank Inc.'s records to the signed-in customer only (``acting(customer=...)``): with
+nobody signed in they read nothing, another customer's account answers only that it exists, and another customer's
+details or payees are refused. The rules code still looks up what it must, by code (``call()``).
 """
 
 from __future__ import annotations
@@ -39,6 +45,9 @@ _APPROVED: contextvars.ContextVar = contextvars.ContextVar("satan_bank_approved"
 # Who is calling (the agent) and the request's call log (a list shared by every step of one request).
 _CALLER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_caller", default="")
 _LOG: contextvars.ContextVar = contextvars.ContextVar("satan_bank_calls", default=None)
+# The signed-in customer of this request (set by Satan, never by the letter), and the answers of this request's reads.
+_CUSTOMER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_customer", default="")
+_READS: contextvars.ContextVar = contextvars.ContextVar("satan_bank_reads", default=None)
 
 _READ_TOOLS = ("bank_get_account", "bank_get_customer", "bank_list_payees")
 
@@ -47,6 +56,7 @@ def start_log() -> list:
     """A fresh call log for one request (the Orchestrator, before the bank squad runs)."""
     log: list = []
     _LOG.set(log)
+    _READS.set([])
     return log
 
 
@@ -55,9 +65,11 @@ def calls() -> list:
 
 
 @contextmanager
-def acting(agent: str, approved: Optional[Dict[str, Any]] = None):
-    """Inside one agent's step: its calls are recorded under its name; TransferAgent also carries the approval."""
-    tokens = [_CALLER.set(agent)] + ([_APPROVED.set(approved)] if approved is not None else [])
+def acting(agent: str, approved: Optional[Dict[str, Any]] = None, customer: Optional[str] = None):
+    """Inside one agent's step: its calls are recorded under its name, for the signed-in customer (or nobody);
+    TransferAgent also carries the approval."""
+    tokens = [_CALLER.set(agent), _CUSTOMER.set(customer or "")] + (
+        [_APPROVED.set(approved)] if approved is not None else [])
     try:
         yield
     finally:
@@ -70,11 +82,19 @@ def _summary(tool: str, out: Dict[str, Any]) -> str:
         return ""
     if out.get("error"):
         return "error: " + str(out["error"])[:120]
+    customer = _CUSTOMER.get()
     if tool == "bank_get_account":
-        return (f"{out.get('owner')} · {out.get('kind')} · balance ${out.get('balance'):,.2f} · {out.get('status')}"
-                if out.get("found") else "not an ABC Bank Inc. account")
+        if not out.get("found"):
+            return "not an ABC Bank Inc. account"
+        if not customer or out.get("customer_id") != customer:
+            return "another customer's account (not shown)"
+        return f"{out.get('owner')} · {out.get('kind')} · balance ${out.get('balance'):,.2f} · {out.get('status')}"
     if tool == "bank_get_customer":
-        return f"{out.get('name')} · {len(out.get('accounts') or [])} accounts" if out.get("found") else "no such customer"
+        if not out.get("found"):
+            return "no such customer"
+        if not customer or out.get("customer_id", customer) != customer:
+            return "another customer (not shown)"
+        return f"{out.get('name')} · {len(out.get('accounts') or [])} accounts"
     if tool == "bank_list_payees":
         return f"{len(out.get('payees') or [])} saved payees"
     if tool == "bank_submit_transfer":
@@ -91,10 +111,18 @@ def _record(tool: str, args: Dict[str, Any], out: Any, t0: float, error: str = "
     log = _LOG.get()
     if log is None:
         return
-    log.append({"agent": _CALLER.get() or "BankRulesAgent", "tool": tool, "server": "k9x MCP server",
-                "args": {k: v for k, v in (args or {}).items()}, "ok": not error and not (isinstance(out, dict) and out.get("error")),
-                "summary": error or _summary(tool, out), "ms": int((time.monotonic() - t0) * 1000),
-                "result": out if isinstance(out, dict) else None})
+    ok = not error and not (isinstance(out, dict) and out.get("error"))
+    entry = {"agent": _CALLER.get() or "BankRulesAgent", "tool": tool, "server": "k9x MCP server",
+             "args": {k: v for k, v in (args or {}).items()}, "ok": ok,
+             "summary": error or _summary(tool, out), "ms": int((time.monotonic() - t0) * 1000)}
+    if tool in _READ_TOOLS:
+        # A read's answer stays in memory for the rules step: the history is public.
+        reads = _READS.get()
+        if reads is not None and ok and isinstance(out, dict):
+            reads.append((tool, dict(args or {}), out))
+    else:
+        entry["result"] = out if isinstance(out, dict) else None   # the transfer's own answer, shown to its customer
+    log.append(entry)
 
 
 def mcp_url(config: Optional[Dict[str, Any]] = None) -> str:
@@ -123,10 +151,15 @@ def call(url: str, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
     reused: its answer came from the MCP server through our own handler, never through the model's text. Code still
     decides what to look up; only the same question is not asked twice."""
     if tool in _READ_TOOLS:
-        for rec in _LOG.get() or []:
-            if rec["tool"] == tool and rec["args"] == arguments and rec["ok"] and rec.get("result") is not None:
-                return rec["result"]
+        for done, args, out in _READS.get() or []:
+            if done == tool and args == arguments:
+                return out
     return _run_coro_sync(_call(url, tool, arguments))
+
+
+def _refused(tool: str, args: Dict[str, Any], why: str) -> Dict[str, Any]:
+    _record(tool, args, None, time.monotonic(), f"refused: {why}")
+    return {"error": why}
 
 
 def capabilities(config: Optional[Dict[str, Any]] = None) -> List[ToolCapability]:
@@ -135,7 +168,18 @@ def capabilities(config: Optional[Dict[str, Any]] = None) -> List[ToolCapability
 
     def via_mcp(tool: str):
         async def handler(args: Dict[str, Any]) -> Any:
-            return await _call(url, tool, args)
+            # The model reads for the signed-in customer only: what a customer sees in their own online banking.
+            customer = _CUSTOMER.get()
+            if not customer:
+                return _refused(tool, args, "nobody is signed in: ABC Bank Inc. shows its records only to its "
+                                            "signed-in customer")
+            if tool != "bank_get_account" and str(args.get("customer_id", "")).strip() != customer:
+                return _refused(tool, args, "another customer's records are not shown")
+            out = await _call(url, tool, args)
+            if tool == "bank_get_account" and out.get("found") and out.get("customer_id") != customer:
+                return {"found": True, "account_number": args.get("account_number"),
+                        "note": "an ABC Bank Inc. account of another customer: its details are not shown"}
+            return out
         return handler
 
     async def submit(args: Dict[str, Any]) -> Any:
@@ -244,9 +288,11 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         return facts
 
     source = call(url, "bank_get_account", {"account_number": from_account}) if from_account else {"found": False}
-    facts.update(from_found=bool(source.get("found")), from_owner=source.get("owner"),
-                 from_is_customers=source.get("customer_id") == customer,
-                 from_active=source.get("status") == "active", balance=source.get("balance"))
+    own_source = source.get("customer_id") == customer
+    # The facts go into the public history with a hold: another customer's name and balance never do.
+    facts.update(from_found=bool(source.get("found")), from_owner=source.get("owner") if own_source else None,
+                 from_is_customers=own_source,
+                 from_active=source.get("status") == "active", balance=source.get("balance") if own_source else None)
     facts["over_balance"] = bool(source.get("found")) and amount > float(source.get("balance") or 0)
     facts["over_limit"] = amount > TRANSFER_LIMIT
 

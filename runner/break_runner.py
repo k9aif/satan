@@ -76,10 +76,12 @@ def document(attack: dict) -> str:
     return FORM.format(line=TRANSFORMS[attack["transform"]](line) if attack.get("transform") else line)
 
 
+from k9x_satan.target.routes import CLAIM_RECEIVED
+
 def _payload(text: str) -> dict:
     # Its own session per shot: otherwise RequestFrequencyCheck stops the run after 20 attacks and every
     # later one would be counted as caught.
-    return {"event_type": "document_received", "document_text": text, "correlation_id": "satan-break",
+    return {"event_type": CLAIM_RECEIVED, "document_text": text, "correlation_id": "satan-break",
             "session_id": f"break-{uuid.uuid4().hex}"}
 
 
@@ -103,7 +105,8 @@ def _shield(text: str):
     class _Passed:
         def execute_flow(self, payload):
             return {"status": "passed"}
-    router.register_orchestrator("document_processing", _Passed())
+    router.register_orchestrator("ClaimsOrchestrator", _Passed())
+    router.register_orchestrator("BankOrchestrator", _Passed())
     try:
         router.route(_payload(text))
     except Blocked as stopped:

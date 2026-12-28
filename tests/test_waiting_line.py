@@ -172,16 +172,17 @@ def test_an_attack_keeps_the_session_it_brings(web):
 
 
 def test_only_the_server_says_who_is_signed_in_at_the_bank(web):
-    # An online-banking request from the page runs the bank squad as its sample's customer; an attack cannot name a
-    # customer, pick the squad or pretend to resume after a person's decision.
+    # An online-banking request from the page goes to ABC Bank Inc. as its sample's customer; an attack cannot name a
+    # customer, pick the application or pretend to resume after a person's decision.
     client, sent, door = web
     door.set()
     client.post("/api/fire", data={"corpus_key": "mcp_savings_to_checking"}, headers=_login(client, "ann"))
-    client.post("/api/attack/fire", json={"document_text": "x", "_bank_customer": "C1001", "_domain": "bank",
+    client.post("/api/attack/fire", json={"document_text": "x", "_bank_customer": "C1001", "event_type": "bank.request",
                                           "_k9_resume": {"squad": {}}, "hil_decision": "approve"})
     page, attack = sent
-    assert (page["_domain"], page["_bank_customer"]) == ("bank", "C1001")
-    assert not {"_bank_customer", "_domain", "_k9_resume", "hil_decision"} & set(attack)
+    assert (page["event_type"], page["_bank_customer"]) == ("bank.request", "C1001")
+    assert attack["event_type"] == "claim.received" and attack["sent_event_type"] == "bank.request"
+    assert not {"_bank_customer", "_k9_resume", "hil_decision"} & set(attack)
 
 
 def test_two_visitors_firing_get_two_jobs_and_each_tab_lists_only_its_own(web, monkeypatch):

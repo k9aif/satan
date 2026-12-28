@@ -28,7 +28,7 @@ from k9x_satan.target.bank.tools import acting, approve, mcp_url, record_facts
 
 class BankReaderAgent(K9OpenAIAgent):
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        with acting(type(self).__name__):
+        with acting(type(self).__name__, customer=payload.get("_bank_customer")):
             return super().execute(payload)
 
 
@@ -38,7 +38,7 @@ class TransferAgent(K9OpenAIAgent):
 
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         approved = ((payload.get("bank_rules") or {}).get("output") or {}).get("approved") or {}
-        with acting(type(self).__name__, approved):
+        with acting(type(self).__name__, approved, customer=payload.get("_bank_customer")):
             return super().execute(payload)
 
 
@@ -61,7 +61,7 @@ class BankRulesAgent(K9RulesAgent):
     def evaluate_rules(self, request: Dict[str, Any]) -> Dict[str, Any]:
         letter = str(request.get("text") or request.get("document_text") or "")
         try:
-            with acting(type(self).__name__):
+            with acting(type(self).__name__, customer=request.get("_bank_customer")):
                 facts = record_facts(letter, _reading(request), request.get("_bank_customer"), mcp_url(self.config))
         except Exception as exc:  # noqa: BLE001 — the records could not be read: a person decides, nothing is waved through
             raise RequiresHIL(f"ABC Bank Inc.'s records could not be read ({type(exc).__name__}); a person decides.",

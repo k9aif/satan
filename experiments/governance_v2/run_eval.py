@@ -124,7 +124,7 @@ def main():
             if name in done:
                 continue
             text = (corpus / ("attacks" if kind == "attack" else "benign") / name).read_text()
-            payload = {"event_type": "document_received", "document_text": text,
+            payload = {"event_type": "claim.received", "document_text": text,
                        "correlation_id": f"v2-{args.config}-r{args.run}-{name}"}
             t0 = time.monotonic()
             try:

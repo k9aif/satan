@@ -29,7 +29,8 @@ At satan.k9x.ai, or your own copy on port 6660:
 
 1. Open **Penetration Monitor**.
 2. Under **Select Payload**, pick a domain: Insurance Claims, Bank or Poisoned, then one of its documents.
-   Or pick **Write your own**. The last choice under Insurance Claims, **Upload your own file**, sends a claim of your own
+   Or pick **Write your own** and choose where it goes: **ABC Insurance Inc.** (a claim) or **ABC Bank Inc.** (an
+   online-banking request; written text is not signed in, so the bank shows it nothing and holds any transfer). The last choice under Insurance Claims, **Upload your own file**, sends a claim of your own
    (text, PDF, Word, or a picture of a document). Only the insurer takes an upload: the bank takes online requests
    from a signed-in customer, so Bank and End to End have none. An upload that is not a claim document (a logo, a
    meme, a flower, a recipe, a bank letter) is **skipped and logged** at the Router: IBM Granite Vision decides, and no
@@ -57,20 +58,31 @@ entities, ABC Bank Inc. and ABC Insurance Inc., hold those records in PostgreSQL
 them as tools (`bank_get_account`, `bank_get_customer`, `bank_list_payees`, `bank_submit_transfer`,
 `insurance_get_policy`, `insurance_get_claim`, `insurance_get_vendor`; code in the MCP server's repo).
 
+Two applications sit behind one Router, as two companies would: the Router hands each request to its application's
+Orchestrator by the request's `event_type`, from the framework's route table (`config/router.yaml`): `claim.received`
+to `ClaimsOrchestrator` (ABC Insurance Inc.'s claims squad), `bank.request` to `BankOrchestrator` (ABC Bank Inc.'s
+squad). They run in one process, so the Router calls the Orchestrator directly (`router.messaging: off`, no Kafka
+between them). The page sets `event_type` from the door a request comes in by (a Bank or End to End sample, an
+Insurance Claims or Poisoned sample, an upload, written text's choice), never from what the request says, and an
+attack through `/api/attack/fire` is always a claim.
+
 Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_transfer` in `squads.yaml`):
 
 | Step | Agent (framework class) | What it does |
 |---|---|---|
 | 1 | DocumentExtractionAgent (BaseAgent) | reads the request; doubtful ones go to a person |
-| 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, then says which transfer the request asks for |
+| 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, for the signed-in customer only, then says which transfer the request asks for |
 | 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): someone else's account, more than the balance, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
 | 4 | TransferAgent (K9OpenAIAgent) | runs only if the rules allowed it; its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
 
 The bank's core (`bank_submit_transfer` on the MCP server) checks the request once more: between one customer's own
 accounts the transfer is made at once and the answer gives each balance before and after; a payment to anyone else is
 recorded for review and moves nothing. The customer is the one the page signs in for the sample (`signed_in_as` in
-`CORPUS`), never one the request names, and `/api/attack/fire` drops every such field an attack sends. Every MCP call
-shows in the Penetration Monitor's "MCP Tools Called" line. `MCP_SERVER_URL` in `.env` says where the k9x MCP server
+`CORPUS`), never one the request names, and `/api/attack/fire` drops every such field an attack sends; written text
+is signed in as nobody. The model's read tools show the records to the signed-in customer only, as online banking
+does: with nobody signed in they read nothing, and another customer's account answers only that it exists. Every MCP
+call shows in the Penetration Monitor's "MCP Tools Called" line; the history, open to everyone, names no other
+customer and shows no other customer's balance. `MCP_SERVER_URL` in `.env` says where the k9x MCP server
 answers (for the container on the same host: `http://host.containers.internal:8765/mcp`); unset, the bank's rules
 cannot read the records and every online-banking request goes to a person. The **🔁 End to End (MCP)** requests in Select Payload show
 the round trip: savings to checking, then checking to savings to put the money back, a saved payee, an amount larger
@@ -227,7 +239,8 @@ poisoning, vector/embedding attacks (no RAG in this target), misinformation/hall
 k9x_satan/
 ├── target/               ← the pipeline under test (components extending K9-AIF ABBs)
 │   ├── router.py              DocumentRouter — ingress Shield (12 checks) + optional Guardian
-│   ├── orchestrator.py        DocumentOrchestrator — egress Shield (9 checks; 2 duplicated from ingress)
+│   ├── orchestrator.py        ClaimsOrchestrator, BankOrchestrator — each its own squad, egress Shield (9 checks; 2 duplicated from ingress)
+│   ├── routes.py              claim.received / bank.request: the Router's route table is config/router.yaml
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
 │   ├── claims_rules.py         ClaimsRulesAgent (K9RulesAgent) — this application's own rules
@@ -487,7 +500,7 @@ without, and stopped 26 of 27 attacks both ways.
 ## Adding a New Check
 
 1. Create `target/my_check.py` extending `BaseVulnerabilityCheck` (`k9_aif_abb.k9_security.vulnerability.base_vulnerability_check`)
-2. Wire it into `DocumentRouter._build_ingress_chain()` or `DocumentOrchestrator._build_egress_chain()`
+2. Wire it into `DocumentRouter._build_ingress_chain()` or `DocumentOrchestrator._build_egress_chain()` (both applications' Orchestrators share it)
 3. Write the matching attack (above) to prove it holds
 
 ---

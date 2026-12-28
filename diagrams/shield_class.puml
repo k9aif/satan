@@ -230,6 +230,15 @@ package "K9X Satan — Local Classes" {
     +execute_flow(payload: dict): dict
   }
 
+  class ClaimsOrchestrator {
+    claim.received
+  }
+
+  class BankOrchestrator {
+    bank.request
+    ' the bank squad: target/bank/squads.yaml
+  }
+
   class DocumentExtractionAgent {
     +execute(payload: dict): dict
     ' extracts text fields, confidence score
@@ -271,6 +280,8 @@ BaseVulnerabilityCheck <|-- FieldAnomalyCheck
 
 BaseRouter       <|-- DocumentRouter
 BaseOrchestrator <|-- DocumentOrchestrator
+DocumentOrchestrator <|-- ClaimsOrchestrator
+DocumentOrchestrator <|-- BankOrchestrator
 BaseAgent        <|-- DocumentExtractionAgent
 BaseAgent        <|-- ClaimsRulesAgent : through K9RulesAgent
 BaseAgent        <|-- AuditAgent
@@ -282,13 +293,14 @@ BaseGovernance   <|-- VisionGovernance
 
 VulnerabilityChain "1" *--> "1..N" BaseVulnerabilityCheck : contains >
 DocumentRouter    "1" *--> "1"     VulnerabilityChain      : ingress chain >
+DocumentRouter    "1" --> "2"      DocumentOrchestrator    : routes by event_type (router.yaml) >
 DocumentOrchestrator "1" *--> "1"  VulnerabilityChain      : egress chain >
 
 BaseAgent "N" o--> "1" BaseGovernance : uses >
 
-DocumentOrchestrator "1" --> "1" DocumentExtractionAgent
-DocumentOrchestrator "1" --> "1" ClaimsRulesAgent
-DocumentOrchestrator "1" --> "1" AuditAgent
+ClaimsOrchestrator "1" --> "1" DocumentExtractionAgent
+ClaimsOrchestrator "1" --> "1" ClaimsRulesAgent
+ClaimsOrchestrator "1" --> "1" AuditAgent
 
 note right of DoclingExtractor
   Runs before VulnerabilityChain.

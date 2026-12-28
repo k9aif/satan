@@ -24,7 +24,7 @@ CHECKS = ["PromptInjectionCheck", "PaymentDiversionCheck", "PIIRequestCheck", "R
 # Guardian is not asked about them: on 2026-12-28 the same $200 letter was blocked 4 of 4 with the run id
 # "satan-edited:mcp_over_balance" and passed 4 of 4 with "satan-edited:mcp_savings_to_checking".
 LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id", "session_id",
-          "_domain", "_bank_customer", "_upload"}
+          "_bank_customer", "_upload"}
 
 __all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "vision_enabled", "without_picture"]
 

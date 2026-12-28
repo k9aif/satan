@@ -1,0 +1,11 @@
+# K9x Satan — which application takes a request (k9-aif 1.38.0 route table, read by BaseRouter).
+#
+# Two applications sit behind one Router: ABC Insurance Inc. (claims) and ABC Bank Inc. (online banking). The
+# server sets event_type from the door a request came in by (the page's domain, an upload, the attack endpoint),
+# never from what the request says. Everything runs in one process, so the Router calls the Orchestrator directly:
+# no Kafka between them (messaging: off). There is no default: an event_type not listed is refused, never guessed.
+router:
+  messaging: off
+  routes:
+    claim.received: ClaimsOrchestrator    # ABC Insurance Inc.: DocumentProcessingSquad
+    bank.request:   BankOrchestrator      # ABC Bank Inc.: the online-banking squad (target/bank)

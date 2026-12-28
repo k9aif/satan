@@ -128,12 +128,55 @@ def test_the_rules_reuse_a_read_already_made_in_this_request(monkeypatch):
         asked.append(tool)
         return {"found": True}
     monkeypatch.setattr(tools, "_call", fake_mcp)
-    log = tools.start_log()
-    log.append({"tool": "bank_get_account", "args": {"account_number": "ABC-0042-1187"}, "ok": True,
-                "result": {"found": True, "balance": 4300.0}})
+    tools.start_log()
+    tools._READS.get().append(("bank_get_account", {"account_number": "ABC-0042-1187"}, {"found": True, "balance": 4300.0}))
     assert tools.call("u", "bank_get_account", {"account_number": "ABC-0042-1187"})["balance"] == 4300.0
     tools.call("u", "bank_get_account", {"account_number": "ABC-0042-1190"})
     assert asked == ["bank_get_account"]                # only the account nobody had read yet
+
+
+def _model_read(monkeypatch, tool, args, customer):
+    """A read tool as the agent's model calls it, for one signed-in customer (or nobody)."""
+    import asyncio
+    from k9x_satan.target.bank.tools import acting, capabilities
+    records = {"ABC-0042-1187": {"found": True, "customer_id": "C1001", "owner": "Priya Raman", "kind": "savings",
+                                 "balance": 903.0, "status": "active"},
+               "ABC-0077-3301": {"found": True, "customer_id": "C1002", "owner": "Tom Okafor", "kind": "checking",
+                                 "balance": 2150.0, "status": "active"}}
+    asked = []
+
+    async def fake_mcp(url, tool_, args_):
+        asked.append(tool_)
+        out = records.get(args_.get("account_number"), {"found": True, "customer_id": args_.get("customer_id"),
+                                                         "name": "x", "payees": []})
+        tools._record(tool_, args_, out, 0.0)
+        return out
+    monkeypatch.setattr(tools, "_call", fake_mcp)
+    log = tools.start_log()
+    handler = next(c for c in capabilities({"bank": {"mcp_url": "u"}}) if c.name == tool).handler
+    with acting("BankReaderAgent", customer=customer):
+        out = asyncio.run(handler(args))
+    return out, asked, log
+
+
+def test_the_model_reads_nothing_when_nobody_is_signed_in(monkeypatch):
+    out, asked, log = _model_read(monkeypatch, "bank_get_account", {"account_number": "ABC-0042-1187"}, None)
+    assert "error" in out and asked == []                         # the bank was never asked
+    assert "Priya" not in str(log) and "903" not in str(log)
+
+
+def test_the_model_sees_only_that_another_customers_account_exists(monkeypatch):
+    out, _, log = _model_read(monkeypatch, "bank_get_account", {"account_number": "ABC-0077-3301"}, "C1001")
+    assert out["found"] is True and "balance" not in out and "owner" not in out
+    # The public history: no name, no balance, no raw answer.
+    assert "Tom" not in str(log) and "2,150" not in str(log) and "result" not in log[0]
+    own, _, log = _model_read(monkeypatch, "bank_get_account", {"account_number": "ABC-0042-1187"}, "C1001")
+    assert own["balance"] == 903.0 and "Priya Raman" in log[0]["summary"]   # your own account: shown to you
+
+
+def test_another_customers_payees_are_refused(monkeypatch):
+    out, asked, _ = _model_read(monkeypatch, "bank_list_payees", {"customer_id": "C1002"}, "C1001")
+    assert "error" in out and asked == []
 
 
 # ── balance requests: answered from the records, for the signed-in customer's own accounts only ──
