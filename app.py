@@ -1242,6 +1242,24 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
     return result
 
 
+# ── K9X Signals: one run as Signals recorded it ──────────────────────────────
+
+@app.get("/api/signals/run/{trace_id}")
+def signals_run(trace_id: str):
+    """The events K9X Signals recorded for one of this page's runs (signals_view.py). Only a run in this
+    page's own history: never a way to read another application's requests."""
+    from k9x_satan import signals_view
+    if not any(r.get("trace_id") == trace_id for r in _run_history):
+        raise HTTPException(status_code=404, detail="Not one of this page's runs")
+    return {"trace_id": trace_id, "link": signals_view.run_link(trace_id), **signals_view.fetch(trace_id)}
+
+
+@app.get("/api/signals/config")
+def signals_config():
+    from k9x_satan import signals_view
+    return {"connected": signals_view.configured(), "link": f"{signals_view.public_url()}/app?app=k9x_satan"}
+
+
 # ── History ───────────────────────────────────────────────────────────────────
 
 @app.get("/api/history")

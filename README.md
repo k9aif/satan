@@ -38,8 +38,9 @@ At satan.k9x.ai, or your own copy on port 6660:
    Shield's pattern checks only (milliseconds); on adds about 10 seconds.
 
 **Rules** shows the application's own limits and lets you try another for your runs. **Results** lists
-every fire, yours and other visitors'. **Architecture** explains why each attack is stopped where it is,
-and **About** describes the documents.
+every fire, yours and other visitors'. **K9X Signals** draws one run as the framework recorded it: each
+layer, each Shield check, each model call with its tokens and time. **Architecture** explains why each attack
+is stopped where it is, and **About** describes the documents.
 
 ---
 
@@ -362,6 +363,17 @@ or held it, each model call with its tokens. Never the document, a prompt or an 
 
 The hosted copy's runs are at [signals.k9x.ai](https://signals.k9x.ai/app?app=k9x_satan) (the demo login is on its
 sign-in page): open a run there to see it layer by layer, and each tool call once the agents call tools.
+
+The page's **K9X Signals** tab shows the same run without leaving Satan. Satan's server asks the K9X Signals API
+(`GET /api/trace/{trace_id}`) with a read-only login and draws the events (`signals_view.py`,
+`/api/signals/run/{trace_id}`). It asks only for runs in its own history, never for another application's.
+Events arrive through Kafka a moment after a run, so the tab waits a few seconds for them.
+
+| Setting (`.env`) | Effect |
+|---|---|
+| `SIGNALS_URL` | where the K9X Signals API answers, from Satan's server; unset, the tab says it is not connected |
+| `SIGNALS_READ_USER`, `SIGNALS_READ_PASSWORD` | a read-only K9X Signals login (its viewer) |
+| `SIGNALS_PUBLIC_URL` | the address the page links to (default `https://signals.k9x.ai`) |
 
 | Setting | Effect |
 |---|---|

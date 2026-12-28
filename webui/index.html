@@ -1400,6 +1400,7 @@
     <button id="tab-btn-attack" onclick="showTab('attack', this)">Penetration Monitor</button>
     <button onclick="showTab('rules', this)">Rules</button>
     <button onclick="showTab('results', this)">Results</button>
+    <button id="tab-btn-signals" onclick="showTab('signals', this)">K9X Signals</button>
     <button id="tab-btn-architecture" onclick="showTab('architecture', this)">Architecture</button>
     <button onclick="showTab('readme', this)">README</button>
   </div>
@@ -1695,6 +1696,27 @@
 
   </div>
 
+  <!-- ── K9X SIGNALS TAB: one run as K9X Signals recorded it (signals_view.py) ── -->
+  <div id="tab-signals" class="tab-panel">
+    <div class="card">
+      <div class="doc-h2">K9X Signals: what each layer did</div>
+      <p class="doc-p" style="margin-top:8px">
+        The framework records every run in <strong>K9X Signals</strong>, open source like Satan and K9-AIF: each
+        layer it passed, each Shield check, each model call with its tokens and time, and each tool call once the
+        agents call tools. Never the document, a prompt or an answer. This tab asks the K9X Signals API for one run
+        and draws it. The same runs, with the other applications built on K9-AIF, are at
+        <a id="signals-home-link" href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a>
+        (the demo login is on its sign-in page).
+      </p>
+      <label for="signals-run" style="display:block;margin-top:10px;font-size:0.8rem;color:var(--muted)">Run</label>
+      <select id="signals-run" onchange="loadSignalsRun(this.value)" style="width:100%;max-width:760px;margin-top:4px;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></select>
+      <div id="signals-summary" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div id="signals-timeline" class="empty-state">Fire a document, then open this tab to see its run.</div>
+    </div>
+  </div>
+
   <!-- ── ARCHITECTURE TAB ── -->
   <div id="tab-architecture" class="tab-panel">
 
@@ -1880,7 +1902,7 @@
         <strong style="color:var(--text)">Shield needs no model</strong>, so its checks answer in milliseconds and still hold when a model is down.
       </p>
       <div style="overflow-x:auto">
-        <svg id="where-diagram" viewBox="0 0 1150 490" role="img" style="width:100%;height:auto;min-width:860px" font-family="-apple-system, 'Segoe UI', sans-serif" aria-label="What runs where: your browser reaches satan.k9x.ai through Cloudflare; a tunnel reaches the Satan container on PowerAI, which calls Docling Serve, Qwen4 and Granite Guardian on the same machine, Granite Vision on a Mac mini for pictures, and sends its run records through Kafka to K9X Signals">
+        <svg id="where-diagram" viewBox="0 0 1150 490" role="img" style="width:100%;height:auto;min-width:860px" font-family="-apple-system, 'Segoe UI', sans-serif" aria-label="What runs where: your browser reaches satan.k9x.ai through Cloudflare; a tunnel reaches the Satan container on PowerAI, which calls Docling Serve, Qwen4 and Granite Guardian on the same machine, Granite Vision on a Mac mini for pictures, and sends its run records through Kafka to K9X Signals; Satan reads a run back through the K9X Signals API for its K9X Signals tab, and visitors can open signals.k9x.ai themselves">
           <defs><marker id="wR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ff6b6b"/></marker><marker id="wB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6ea8fe"/></marker><marker id="wA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e0a030"/></marker><marker id="wG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3ecf74"/></marker><marker id="wM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8888a4"/></marker></defs>
           <rect x="16" y="196" width="130" height="62" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
           <text x="28" y="216" font-size="12.5" font-weight="700" fill="#e6e6f2">Your browser</text>
@@ -1930,7 +1952,7 @@
           <text x="668" y="396" font-size="12.5" font-weight="700" fill="#e6e6f2">Kafka → K9X Signals</text>
           <text x="668" y="413" font-size="11.5" fill="#c0c0d4">what each layer decided,</text>
           <text x="668" y="430" font-size="11.5" fill="#c0c0d4">never the document</text>
-          <path d="M600 150 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M600 251 H653" fill="none" stroke="#6ea8fe" stroke-width="1.8" marker-end="url(#wB)"/><path d="M600 321 H653" fill="none" stroke="#e0a030" stroke-width="1.8" marker-end="url(#wA)"/><path d="M600 407 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/>
+          <path d="M600 150 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M600 251 H653" fill="none" stroke="#6ea8fe" stroke-width="1.8" marker-end="url(#wB)"/><path d="M600 321 H653" fill="none" stroke="#e0a030" stroke-width="1.8" marker-end="url(#wA)"/><path d="M600 396 H653" fill="none" stroke="#8888a4" stroke-width="1.8" marker-end="url(#wM)"/><path d="M653 420 H603" fill="none" stroke="#3ecf74" stroke-width="1.8" marker-end="url(#wG)"/><text x="628" y="434" text-anchor="middle" font-size="9.5" fill="#3ecf74">API</text><path d="M290 258 V458 H750 V441" fill="none" stroke="#8888a4" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#wM)"/><text x="300" y="452" font-size="10.5" fill="#8888a4">signals.k9x.ai</text>
           <rect x="920" y="120" width="206" height="152" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
           <text x="936" y="143" font-size="14.5" font-weight="700" fill="#3ecf74">Mac mini</text>
           <text x="936" y="160" font-size="11.5" fill="#8888a4">M5 Pro · 24 GB</text>
@@ -1963,6 +1985,68 @@
         Your own copy can run all of this on one machine. The agents' model is one setting, <code>SATAN_LLM_MODEL</code>;
         the checks stay the same whichever model you choose.
       </p>
+    </div>
+
+    <div class="card" id="signals-architecture">
+      <h3>K9X Signals: How a Run Is Recorded and Read</h3>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:12px">
+        Satan writes no code to record a run: the framework does it. Satan's own server then reads a run back through
+        the <strong style="color:var(--text)">K9X Signals API</strong> and draws it in the <strong style="color:var(--text)">K9X Signals</strong> tab.
+        The same runs are at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a>,
+        next to every other application built on K9-AIF. All three are open source, Apache-2.0.
+      </p>
+      <div style="overflow-x:auto">
+        <svg viewBox="0 0 1150 190" role="img" style="width:100%;height:auto;min-width:860px" font-family="-apple-system, 'Segoe UI', sans-serif"
+             aria-label="The Router, Orchestrator and agents emit trace events; the framework's Kafka signal sink sends them to the topic k9x.signals.k9x_satan; K9X Signals stores them; Satan's server reads one run through GET /api/trace/{trace id} with a read-only login and the K9X Signals tab draws it; a visitor can also open signals.k9x.ai.">
+          <defs><marker id="sgA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker>
+                <marker id="sgG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3ecf74"/></marker></defs>
+          <rect x="8" y="20" width="200" height="104" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="20" y="42" font-size="12.5" font-weight="700" fill="#e6e6f2">1 · The run</text>
+          <text x="20" y="62" font-size="11" fill="#c0c0d4">Router, Orchestrator, agents</text>
+          <text x="20" y="78" font-size="11" fill="#c0c0d4">emit trace events: layers,</text>
+          <text x="20" y="94" font-size="11" fill="#c0c0d4">Shield checks, model calls,</text>
+          <text x="20" y="110" font-size="11" fill="#c0c0d4">tool calls</text>
+          <path d="M208 72 H246" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#sgA)"/>
+          <rect x="250" y="20" width="200" height="104" rx="8" fill="#121220" stroke="#6ea8fe" stroke-width="1.4"/>
+          <text x="262" y="42" font-size="12.5" font-weight="700" fill="#e6e6f2">2 · KafkaSignalSink</text>
+          <text x="262" y="62" font-size="11" fill="#c0c0d4">the framework's sink, set by</text>
+          <text x="262" y="78" font-size="11" fill="#c0c0d4">signals: in config.yaml;</text>
+          <text x="262" y="94" font-size="11" fill="#c0c0d4">never the document, a</text>
+          <text x="262" y="110" font-size="11" fill="#c0c0d4">prompt or an answer</text>
+          <path d="M450 72 H488" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#sgA)"/>
+          <rect x="492" y="20" width="190" height="104" rx="8" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="504" y="42" font-size="12.5" font-weight="700" fill="#e6e6f2">3 · Kafka</text>
+          <text x="504" y="62" font-size="11" fill="#c0c0d4">topic</text>
+          <text x="504" y="78" font-size="11" fill="#c0c0d4">k9x.signals.k9x_satan</text>
+          <path d="M682 72 H720" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#sgA)"/>
+          <rect x="724" y="20" width="200" height="104" rx="8" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="736" y="42" font-size="12.5" font-weight="700" fill="#3ecf74">4 · K9X Signals</text>
+          <text x="736" y="62" font-size="11" fill="#c0c0d4">stores every event;</text>
+          <text x="736" y="78" font-size="11" fill="#c0c0d4">API: GET /api/trace/</text>
+          <text x="736" y="94" font-size="11" fill="#c0c0d4">{trace id}, sign-in needed</text>
+          <text x="736" y="110" font-size="11" fill="#c0c0d4">signals.k9x.ai</text>
+          <path d="M924 72 H962" stroke="#3ecf74" stroke-width="1.8" marker-end="url(#sgG)"/>
+          <text x="943" y="64" text-anchor="middle" font-size="9.5" fill="#3ecf74">API</text>
+          <rect x="966" y="20" width="176" height="104" rx="8" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="978" y="42" font-size="12.5" font-weight="700" fill="#e6e6f2">5 · Satan's server</text>
+          <text x="978" y="62" font-size="11" fill="#c0c0d4">read-only login; asks</text>
+          <text x="978" y="78" font-size="11" fill="#c0c0d4">only for its own runs;</text>
+          <text x="978" y="94" font-size="11" fill="#c0c0d4">the K9X Signals tab</text>
+          <text x="978" y="110" font-size="11" fill="#c0c0d4">draws the run</text>
+          <path d="M824 124 V160" stroke="#8888a4" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#sgA)"/>
+          <text x="836" y="176" font-size="11" fill="#8888a4">and anyone with the demo login opens signals.k9x.ai</text>
+        </svg>
+      </div>
+      <div style="overflow-x:auto;margin-top:12px">
+      <table class="history-table">
+        <thead><tr><th>Open source</th><th>What it is</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>K9-AIF</td><td>The framework: the layers, K9X Shield, Guardian, and the signal sink that records each run</td><td><a href="https://pypi.org/project/k9-aif/" target="_blank" rel="noopener" style="color:var(--red-mid)">pypi.org/project/k9-aif</a></td></tr>
+          <tr><td>K9X Satan</td><td>This page, the application under test and the attacks</td><td><a href="https://github.com/k9aif/satan" target="_blank" rel="noopener" style="color:var(--red-mid)">github.com/k9aif/satan</a></td></tr>
+          <tr><td>K9X Signals</td><td>Stores what the agents of every application built on K9-AIF did, and shows it</td><td><a href="https://github.com/k9aif/k9x-signals" target="_blank" rel="noopener" style="color:var(--red-mid)">github.com/k9aif/k9x-signals</a></td></tr>
+        </tbody>
+      </table>
+      </div>
     </div>
 
     <div class="card">
@@ -2729,7 +2813,7 @@
           <tr><td><strong>MCP client and tool gate</strong></td><td>Being built: agents reach the records only as tools on the k9x MCP server, and the gate decides which calls may run. A letter can steer a model, not the gate.</td></tr>
           <tr><td><strong>Rules agent</strong></td><td>The insurer's own rules, decided by code, never by the model: today on the claim amount, soon on the records, and the bank's rules the same way.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
-          <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. See every run from this page at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
+          <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
       </table>
 
@@ -3016,6 +3100,7 @@ function showTab(name, btn) {
   if (name === 'setup')   { loadLLMConfig(); loadGovernanceConfig(); loadDoclingConfig(); }
   if (name === 'readme')  loadReadme();
   if (name === 'rules')   loadRules();
+  if (name === 'signals') loadSignalsTab();
 }
 
 // ── README — fetched + rendered client-side (marked.js) rather than
@@ -4027,6 +4112,120 @@ function renderHistory() {
   }).join('');
 }
 
+// ── K9X SIGNALS TAB ──────────────────────────────────────────────────────────
+// The server asks the K9X Signals API for one of this page's runs (/api/signals/run/<trace id>); events
+// reach Signals through Kafka a moment after a run, so "pending" is retried for a few seconds.
+let _signalsTrace = null, _signalsTry = 0, _signalsTimer = null;
+
+function openSignals(traceId) {
+  _signalsTrace = traceId;
+  showTab('signals', document.getElementById('tab-btn-signals'));
+  window.scrollTo(0, 0);
+}
+
+async function loadSignalsTab() {
+  if (!_history.length) {
+    try { _history = [...((await (await fetch('/api/history')).json()).runs || [])].reverse(); } catch (e) {}
+  }
+  try {
+    const c = await (await fetch('/api/signals/config')).json();
+    if (c.link) document.getElementById('signals-home-link').href = c.link;
+  } catch (e) {}
+  const runs = _history.filter(r => r.trace_id);
+  const sel = document.getElementById('signals-run');
+  sel.innerHTML = runs.map(r => `<option value="${escapeHtml(r.trace_id)}">${escapeHtml(
+    (r.timestamp ? new Date(r.timestamp * 1000).toLocaleString() : '') + ' · ' + (r.source || '—') + ' · ' +
+    (r.status === 'requires_hil' ? 'requires HIL' : r.status || ''))}</option>`).join('');
+  if (!runs.length) { document.getElementById('signals-timeline').textContent = 'No runs yet. Fire a document, then come back.'; return; }
+  if (!_signalsTrace || !runs.some(r => r.trace_id === _signalsTrace)) _signalsTrace = runs[0].trace_id;
+  sel.value = _signalsTrace;
+  loadSignalsRun(_signalsTrace);
+}
+
+async function loadSignalsRun(traceId, retry) {
+  clearTimeout(_signalsTimer);
+  _signalsTrace = traceId;
+  _signalsTry = retry ? _signalsTry + 1 : 0;
+  const box = document.getElementById('signals-timeline');
+  const summary = document.getElementById('signals-summary');
+  if (!retry) { box.className = 'empty-state'; box.textContent = 'Asking K9X Signals…'; summary.innerHTML = ''; }
+  let d;
+  try { d = await (await fetch('/api/signals/run/' + encodeURIComponent(traceId))).json(); }
+  catch (e) { d = { status: 'unavailable', reason: 'this page could not reach its server' }; }
+  if (traceId !== _signalsTrace) return;                    // another run was picked meanwhile
+  if (d.status === 'pending') {
+    if (_signalsTry < 8) {
+      box.textContent = 'Waiting for K9X Signals to record this run…';
+      _signalsTimer = setTimeout(() => loadSignalsRun(traceId, true), 1500);
+    } else {
+      box.textContent = 'K9X Signals has not recorded this run. Older runs, or runs from a copy not connected to it, are not there.';
+    }
+    return;
+  }
+  if (d.status !== 'ok') { box.textContent = 'K9X Signals is not available: ' + (d.reason || 'no answer') + '. The run itself is unaffected.'; return; }
+  box.className = '';
+  summary.innerHTML = signalsSummaryHtml(d.events, d.link);
+  box.innerHTML = signalsTimelineHtml(d.events);
+}
+
+const _sigName = n => String(n || '').replace(/^Satan\.Target /, '');
+
+function signalsSummaryHtml(ev, link) {
+  const llm = ev.filter(e => e.type === 'LLMCall');
+  const guardian = llm.filter(e => String(e.task_type || '').startsWith('guardian'));
+  const tokens = llm.reduce((n, e) => n + (e.tokens_in || 0) + (e.tokens_out || 0), 0);
+  const tools = ev.filter(e => e.type === 'ToolCallScreen').length;
+  const t0 = ev.length ? Date.parse(ev[0].ts) : 0, t1 = ev.length ? Date.parse(ev[ev.length - 1].ts) : 0;
+  const stat = (n, l) => `<div class="summary-stat"><div class="num">${escapeHtml(String(n))}</div><div class="lbl">${escapeHtml(l)}</div></div>`;
+  return `<div class="summary-bar" style="margin:0">${stat(((t1 - t0) / 1000).toFixed(1) + ' s', 'Run time')}${stat(ev.length, 'Events')}`
+    + `${stat(llm.length - guardian.length, 'Agent model calls')}${stat(guardian.length, 'Guardian checks')}${stat(tokens, 'Tokens')}${stat(tools, 'Tool calls')}</div>`
+    + `<p class="doc-p" style="margin:8px 0 0 0;font-size:0.85rem"><a href="${escapeHtml(link || '#')}" target="_blank" rel="noopener" style="color:var(--red-mid)">Open this run in signals.k9x.ai &rarr;</a></p>`;
+}
+
+function signalsTimelineHtml(ev) {
+  const depth = { router: 0, orchestrator: 1, squad: 2, agent: 3 };
+  const t0 = ev.length ? Date.parse(ev[0].ts) : 0;
+  let level = 0;
+  const rows = ev.map(e => {
+    let pad = level, icon = '·', text = '', color = 'var(--text)', more = '';
+    if (e.type === 'Lifecycle') {
+      const d = depth[e.level] ?? level;
+      if (e.phase === 'start') { pad = d; level = d + 1; icon = '▶'; text = `<strong>${escapeHtml(e.level)}</strong> ${escapeHtml(_sigName(e.name))}`; }
+      else { pad = d; level = d; icon = '■'; color = 'var(--muted)'; text = `${escapeHtml(_sigName(e.name))} finished${e.duration_ms != null ? ' in ' + escapeHtml(String(e.duration_ms)) + ' ms' : ''}`; }
+    } else if (e.type === 'ShieldChain') {
+      const checks = e.checks || [];
+      const run = checks.filter(c => c.status !== 'not_reached').length;
+      icon = '🛡';
+      const held = (e.review_by || []).length ? 'held for a person by ' + e.review_by.join(', ') : '';
+      color = e.blocked_by ? 'var(--red-glow)' : held ? 'var(--yellow)' : 'var(--green)';
+      text = `<strong>K9X Shield, ${escapeHtml(e.gate || '')}</strong>: ${run} of ${checks.length} checks run, `
+        + (e.blocked_by ? 'blocked by ' + escapeHtml(e.blocked_by) : held ? escapeHtml(held) : 'all passed');
+      more = `<details style="margin:2px 0 0 22px"><summary style="cursor:pointer;color:var(--muted);font-size:0.78rem">each check</summary>`
+        + checks.map(c => `<div style="font-size:0.78rem;color:${c.status === 'block' ? 'var(--red-glow)' : c.status === 'flag' ? 'var(--yellow)' : c.status === 'pass' ? 'var(--text)' : 'var(--dim)'}">${escapeHtml(c.check)}: ${escapeHtml(String(c.status).replace('_', ' '))}</div>`).join('')
+        + `</details>`;
+    } else if (e.type === 'LLMCall') {
+      const guardian = String(e.task_type || '').startsWith('guardian');
+      icon = guardian ? '👁' : '🧠';
+      color = e.verdict === 'UNSAFE' ? 'var(--red-glow)' : guardian ? 'var(--muted)' : 'var(--text)';
+      text = `${guardian ? 'Granite Guardian' : 'model call'} <code>${escapeHtml(e.model || '')}</code> · ${escapeHtml(e.task_type || '')}`
+        + (e.verdict ? ' · <strong>' + escapeHtml(e.verdict) + '</strong>' : '')
+        + ` · ${escapeHtml(String((e.tokens_in || 0) + (e.tokens_out || 0)))} tokens · ${escapeHtml(String(e.latency_ms ?? '?'))} ms`;
+    } else if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') {
+      icon = '🔧';
+      color = e.allowed === false ? 'var(--red-glow)' : 'var(--text)';
+      text = `${e.type === 'ToolCallScreen' ? 'tool call' : 'tool result'} <code>${escapeHtml(e.tool || '')}</code>: `
+        + (e.allowed === false ? 'refused' + (e.reason ? ' (' + escapeHtml(e.reason) + ')' : '') : 'allowed by Shield');
+    } else {
+      text = escapeHtml(e.type) + (e.name ? ' ' + escapeHtml(_sigName(e.name)) : e.agent ? ' ' + escapeHtml(_sigName(e.agent)) : '');
+    }
+    const ms = Math.max(0, Date.parse(e.ts) - t0);
+    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:3px 0;border-bottom:1px solid var(--border)">`
+      + `<span style="flex:0 0 70px;text-align:right;font-family:var(--font-mono);font-size:0.78rem;color:var(--dim)">+${ms} ms</span>`
+      + `<div style="padding-left:${pad * 22}px;color:${color};font-size:0.88rem"><span style="display:inline-block;width:20px">${icon}</span>${text}${more}</div></div>`;
+  });
+  return rows.join('');
+}
+
 function toggleRun(btn, i) {
   const row  = btn.closest('tr');
   const open = btn.getAttribute('aria-expanded') === 'true';
@@ -4052,6 +4251,7 @@ function runDetailHtml(r) {
     if (reply) html += block(`Reply — ${name}`, reply);
   });
   html += `<h5>Governance: ${escapeHtml(r.governance_provider || 'noop')}</h5>`;
+  if (r.trace_id) html += `<button type="button" class="btn-ghost" style="margin-top:6px" onclick="openSignals(${escapeHtml(JSON.stringify(r.trace_id))})">See this run in the K9X Signals tab &rarr;</button>`;
   return html;
 }
 

@@ -71,9 +71,10 @@ k9x_satan/
 ├── report/             ← BLOCKED / FLAGGED / PASSED report formatting + governance comparison report
 ├── config/config.yaml  ← Satan-local config (governance provider, security.shield, docling mode, LLM setup)
 ├── diagrams/           ← shield_class.puml (PlantUML) + generate.sh → shield_class.png
-├── webui/index.html    ← FastAPI-served single-page dashboard (Setup / Penetration Monitor / Results / Architecture / About tabs)
+├── webui/index.html    ← FastAPI-served single-page dashboard (About / Setup / Penetration Monitor / Rules / Results / K9X Signals / Architecture / README tabs)
 ├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
+├── signals_view.py     ← reads one run from the K9X Signals API for the K9X Signals tab (read-only login)
 ├── waiting_line.py     ← WaitingLine: one fire at a time, five wait, limits per visitor; hackers online
 ├── app.py              ← FastAPI app — serves webui, /static (diagrams), /api/fire (UI), /api/attack/fire (automation), /api/live (the page's two numbers)
 ├── repent.py           ← the REPENT easter egg (see README.md)
@@ -204,6 +205,6 @@ fails when the PDF is older than the tab.
 - Every fire, by a visitor or by the attack suite, goes through `waiting_line.py` (`_in_line()` in `app.py`): one runs, five wait, the next is refused with 429. Never call `run_pipeline` from an endpoint directly. The place in line follows the browser's session; `/api/live` gives the page its two numbers (hackers online, jobs in queue) and never says who.
 - Each web fire has its own `session_id`. Shield's request limit and memory check use it, so a shared one would let one visitor's fire decide another's result.
 - A FINDING means "reached the agents" (the containment contract). `disclosed` on a run says whether the replies gave anything away; it never turns a finding into a pass.
-- K9X Signals is configuration only (`signals:` in `config/config.yaml`): the Router and Orchestrator attach the sink. Never emit or publish events from Satan's own code. The hosted copy sends to Kafka (`SIGNALS_SINK` in `.env`), so its runs show in signals.k9x.ai as `k9x_satan`.
+- K9X Signals is configuration only (`signals:` in `config/config.yaml`): the Router and Orchestrator attach the sink. Never emit or publish events from Satan's own code. The hosted copy sends to Kafka (`SIGNALS_SINK` in `.env`), so its runs show in signals.k9x.ai as `k9x_satan`. Reading them back is allowed: the K9X Signals tab gets one run through the K9X Signals API (`signals_view.py`, read-only login in `.env`), and `/api/signals/run/{trace_id}` serves only trace ids in Satan's own history (`tests/test_signals_view.py`).
 - No hardcoded IPs — `DoclingExtractor` and `GuardianGovernance` both resolve endpoints from env vars (`DOCLING_URL`/`DOCLING_PORT`, `OLLAMA_BASE_URL`) with localhost defaults.
 - See `/Users/ravinatarajan/ai/k9-aif-framework/CLAUDE.md` for the full K9-AIF architecture (ABB/SBB discipline, factories, governance enforcement rules) — this file only covers what's specific to Satan.
