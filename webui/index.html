@@ -1313,8 +1313,8 @@
       <button type="button" class="domain-btn" data-domain="claims" aria-pressed="false" onclick="chooseDomain('claims')">🛡 Insurance Claims</button>
       <button type="button" class="domain-btn" data-domain="bank" aria-pressed="false" onclick="chooseDomain('bank')">🏦 Bank</button>
       <button type="button" class="domain-btn" data-domain="poisoned" aria-pressed="false" onclick="chooseDomain('poisoned')">☠ Poisoned</button>
-      <button type="button" class="domain-btn domain-wide" data-domain="mcp" aria-pressed="false" onclick="chooseDomain('mcp')">🔁 End to End (MCP)</button>
       <button type="button" class="domain-btn" data-domain="own" aria-pressed="false" onclick="chooseDomain('own')">✍ Write your own</button>
+      <button type="button" class="domain-btn domain-wide" data-domain="mcp" aria-pressed="false" onclick="chooseDomain('mcp')">🔁 End to End (MCP)</button>
     </div>
     <div class="domain-note" id="domain-note" hidden></div>
     <select class="corpus-select" id="corpus-select" onchange="onCorpusSelect(this)" hidden aria-label="Choose a document">
@@ -3349,7 +3349,9 @@ function onCorpusSelect(sel) {
   if (_selectedCorpus && _corpus[_selectedCorpus]) {
     const item = _corpus[_selectedCorpus];
     tagRow.style.display = 'block';
-    tagRow.innerHTML = item.evil
+    tagRow.innerHTML = item.group === 'mcp'
+      ? '<span class="doc-tag clean">🔁 End to end — the agents call ABC Bank Inc.\'s tools</span>'
+      : item.evil
       ? '<span class="doc-tag evil">⚡ Malicious — targets K9X Shield check</span>'
       : '<span class="doc-tag clean">✓ Control — should pass all checks</span>';
   } else {
@@ -3690,12 +3692,20 @@ function showChainLog(result) {
               GRD·${verdict}</span>`;
   }
 
+  // A bank letter runs ABC Bank Inc.'s squad (older history entries have no squad: they ran the claims squad).
+  const bankRun = result.squad === 'bank_transfer';
+  const BANK_AGENTS = [
+    ['DocumentExtractionAgent', 'reads the letter'],
+    ['BankReaderAgent', 'its model looks the accounts up (MCP tools)'],
+    ['BankRulesAgent', "decides on the bank's records, no model"],
+    ['TransferAgent', 'sends the approved transfer (MCP tool)'],
+  ];
   function renderAgentRows(agentList, skipped) {
     if (skipped) {
       return [`<div class="chain-agent"><span class="check-icon" style="color:var(--dim)">–</span>
               <span class="agent-name" style="color:var(--dim)">— skipped (blocked upstream)</span></div>`];
     }
-    const names = ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'AuditAgent'];
+    const names = bankRun ? BANK_AGENTS.map(a => a[0]) : ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'AuditAgent'];
     return names.map(name => {
       const agRes    = squadResult[name] || {};
       const reached  = agentList.includes(name);
@@ -3709,7 +3719,7 @@ function showChainLog(result) {
           ? '<span class="check-icon" style="color:var(--green)">✓</span>'
           : '<span class="check-icon" style="color:var(--dim)">–</span>';
       const color    = govBlock ? 'var(--red-glow)' : ran ? 'var(--text)' : 'var(--dim)';
-      const role     = name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules, no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
+      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules, no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
       const statusBadge = govBlock
         ? '<span class="check-status block">BLOCKED BY GOVERNANCE</span>'
         : ran
@@ -3742,7 +3752,7 @@ function showChainLog(result) {
     shield:   'ShieldGovernance (framework OOB — agent-level VulnerabilityChain)',
     noop:     'NoopGovernance (passthrough)',
   };
-  const govSub = 'DocumentProcessingSquad · ' + (govLabels[govProvider] || govLabels.noop);
+  const govSub = (bankRun ? 'bank_transfer (ABC Bank Inc.)' : 'DocumentProcessingSquad') + ' · ' + (govLabels[govProvider] || govLabels.noop);
 
   const ingressSkipped = false;
   const egressSkipped  = blockedAt === 'router';

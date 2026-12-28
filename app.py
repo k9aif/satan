@@ -1264,6 +1264,7 @@ async def fire(
     result["governance_provider"] = governance_provider
     result["docling_enabled"]     = _docling_config["enabled"]
     result["signed_in_as"]        = signed_in
+    result["squad"]               = "bank_transfer" if payload.get("_domain") == "bank" else "DocumentProcessingSquad"
     result["username"]            = username
     result["timestamp"]           = time.time()
     _with_disclosures(result)
