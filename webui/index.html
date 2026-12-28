@@ -4360,7 +4360,8 @@ function _sigMarkTitle(e) {
   if (_sigGuardian(e)) return `Guardian check for ${_sigGuardianFor(e)}: ${({ SAFE: 'safe', UNSAFE: 'refused', UNAVAILABLE: 'not available' })[e.verdict] || e.verdict || '?'} (${e.model || '?'}, ${e.latency_ms ?? '?'} ms)`;
   if (e.type === 'LLMCall') return `model call: ${e.model || e.model_alias || '?'}, ${e.latency_ms ?? '?'} ms, tokens ${e.tokens_in ?? '?'} in / ${e.tokens_out ?? '?'} out`;
   if (e.type === 'ShieldChain') return `K9X Shield ${e.gate}: ${e.blocked_by ? 'blocked by ' + _sigCheck(e.blocked_by) : (e.review_by || []).length ? 'held for review by ' + e.review_by.map(_sigCheck).join(', ') : 'passed'}`;
-  if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') return `${e.type === 'ToolCallScreen' ? 'tool call' : 'tool result'} ${e.tool || ''}: ${e.allowed === false ? 'refused' : 'allowed'}`;
+  if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') return `${e.type === 'ToolCallScreen' ? 'tool call checked' : 'tool result checked'} ${e.tool || ''}: ${e.allowed === false ? 'refused' : 'allowed'}`;
+  if (e.type === 'ToolCall') return `tool ${e.tool || '?'} on ${e.connector || '?'}: ${e.ok === false ? 'failed' + (e.error_type ? ' (' + e.error_type + ')' : '') : 'answered'}, ${e.latency_ms ?? '?'} ms`;
   return e.type + (e.name ? ' ' + _sigName(e.name) : '');
 }
 
@@ -4369,6 +4370,7 @@ function _sigMarkColor(e) {
   if (e.type === 'LLMCall') return '#6ea8fe';
   if (e.type === 'ShieldChain') return e.blocked_by ? '#ff4444' : '#3ecf74';
   if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') return e.allowed === false ? '#ff4444' : '#e6e6f2';
+  if (e.type === 'ToolCall') return e.ok === false ? '#ff4444' : '#c9a0ff';
   return '#8888a4';
 }
 
@@ -4409,7 +4411,10 @@ function signalsSummaryHtml(ev, link) {
   const llm = ev.filter(e => e.type === 'LLMCall');
   const guardian = llm.filter(_sigGuardian);
   const tin = llm.reduce((n, e) => n + (e.tokens_in || 0), 0), tout = llm.reduce((n, e) => n + (e.tokens_out || 0), 0);
-  const tools = ev.filter(e => e.type === 'ToolCallScreen').length;
+  // Every tool a connector ran (k9-aif 1.50.0: ToolCall, the rules agent's own lookups included); older runs have
+  // only the checks on the model's calls (ToolCallScreen).
+  const ran = ev.filter(e => e.type === 'ToolCall').length;
+  const tools = ran || ev.filter(e => e.type === 'ToolCallScreen').length;
   const t0 = Date.parse(ev[0].ts), t1 = Date.parse(ev[ev.length - 1].ts);
   const stat = (n, l) => `<div class="summary-stat"><div class="num">${escapeHtml(String(n))}</div><div class="lbl">${escapeHtml(l)}</div></div>`;
   return `<div class="summary-bar" style="margin:0">${stat(((t1 - t0) / 1000).toFixed(1) + ' s', 'Run time')}${stat(ev.length, 'Events')}`
@@ -4457,6 +4462,9 @@ function signalsEventsHtml(ev) {
       icon = g ? '👁' : '🧠';
       color = e.verdict === 'UNSAFE' ? 'var(--red-glow)' : g ? 'var(--muted)' : 'var(--text)';
       text = escapeHtml(_sigMarkTitle(e)) + (g ? '' : ` · ${escapeHtml(_sigName(e.agent))} · ${escapeHtml(e.task_type || '')}`);
+    } else if (e.type === 'ToolCall') {
+      icon = '🔌'; color = e.ok === false ? 'var(--red-glow)' : 'var(--text)';
+      text = escapeHtml(_sigMarkTitle(e));
     } else if (e.type === 'ToolCallScreen' || e.type === 'ToolResultScreen') {
       icon = '🔧'; color = e.allowed === false ? 'var(--red-glow)' : 'var(--text)';
       text = escapeHtml(_sigMarkTitle(e)) + (e.reason ? ' (' + escapeHtml(e.reason) + ')' : '');
