@@ -1708,6 +1708,144 @@
       <p>K9X Satan exists for one reason: <strong style="color:var(--red-bright)">prove whether that architecture actually holds.</strong></p>
     </div>
 
+    <div class="card" id="like-an-organisation">
+      <h3>Built Like a Real Organisation</h3>
+      <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:12px">
+        In an organisation an agent does not take a letter's word for an account, a balance or a supplier's bank details: it looks them up
+        in the systems that own them. Satan is built the same way. A fake bank and a fake insurer hold the records, the
+        <strong style="color:var(--text)">k9x MCP server</strong> serves them as tools, and the agents reach those tools only through the
+        framework's MCP client and its <strong style="color:var(--text)">tool gate</strong>. The agent's model chooses which tool to call, as in an
+        organisation; the gate decides which calls may run and which wait for a person, because a letter can steer a model but not the gate.
+        Solid lines run today; dashed lines are being built.
+      </p>
+      <div style="overflow-x:auto">
+        <svg viewBox="0 0 1260 410" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"
+             aria-label="A document goes to the Router, then the Orchestrator, which picks the claims squad or the bank squad. Their agents call tools through the tool gate and the MCP client. The k9x MCP server answers from PostgreSQL, which holds a fake bank and a fake insurer. No agent needs the web.">
+          <defs><marker id="oA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0c0d4"/></marker></defs>
+          <g font-size="11" font-weight="700" fill="#8888a4" letter-spacing="0.06em">
+            <text x="10" y="36">ROUTER</text><text x="160" y="36">ORCHESTRATOR</text><text x="320" y="36">SQUADS</text>
+            <text x="505" y="36">AGENTS</text><text x="720" y="36">TOOL ACCESS</text><text x="880" y="36">MCP SERVER TOOLS</text><text x="1075" y="36">ENTITIES</text>
+          </g>
+          <!-- Router -->
+          <rect x="10" y="50" width="130" height="130" rx="7" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="22" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">DocumentRouter</text>
+          <text x="22" y="90" font-size="11" fill="#8888a4">BaseRouter</text>
+          <text x="22" y="114" font-size="11.5" fill="#c0c0d4">Shield: 12 checks</text>
+          <text x="22" y="131" font-size="11.5" fill="#c0c0d4">Granite Guardian</text>
+          <!-- Orchestrator -->
+          <rect x="160" y="50" width="140" height="130" rx="7" fill="#1a0d12" stroke="#ff6b6b" stroke-width="1.4"/>
+          <text x="172" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Document-</text>
+          <text x="172" y="88" font-size="12.5" font-weight="700" fill="#e6e6f2">Orchestrator</text>
+          <text x="172" y="106" font-size="11" fill="#8888a4">BaseOrchestrator</text>
+          <text x="172" y="130" font-size="11.5" fill="#c0c0d4">picks the squad</text>
+          <text x="172" y="147" font-size="11.5" fill="#c0c0d4">Shield: 9 checks</text>
+          <text x="172" y="164" font-size="11.5" fill="#c0c0d4">on the answer</text>
+          <path d="M140 115 H157" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
+          <!-- Squads -->
+          <rect x="320" y="50" width="165" height="82" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4"/>
+          <text x="332" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Claims squad</text>
+          <text x="332" y="89" font-size="11" fill="#c0c0d4">DocumentProcessing-</text>
+          <text x="332" y="104" font-size="11" fill="#c0c0d4">Squad · BaseSquad</text>
+          <text x="332" y="122" font-size="11" fill="#3ecf74">running</text>
+          <rect x="320" y="150" width="165" height="66" rx="7" fill="#121220" stroke="#8888a4" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="332" y="172" font-size="12.5" font-weight="700" fill="#e6e6f2">Bank squad</text>
+          <text x="332" y="189" font-size="11" fill="#c0c0d4">BaseSquad</text>
+          <text x="332" y="206" font-size="11" fill="#e0a030">next</text>
+          <path d="M300 91 H317" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
+          <path d="M300 150 L317 180" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <!-- Agents -->
+          <rect x="505" y="50" width="195" height="290" rx="7" fill="#121220" stroke="#6ea8fe" stroke-width="1.4"/>
+          <text x="517" y="72" font-size="11.5" font-weight="700" fill="#e6e6f2">Claims (running)</text>
+          <text x="517" y="90" font-size="11" fill="#c0c0d4">DocumentExtractionAgent</text>
+          <text x="517" y="106" font-size="11" fill="#c0c0d4">ClaimsRulesAgent</text>
+          <text x="527" y="121" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
+          <text x="517" y="137" font-size="11" fill="#c0c0d4">AuditAgent</text>
+          <line x1="517" y1="152" x2="688" y2="152" stroke="#26263a"/>
+          <text x="517" y="172" font-size="11.5" font-weight="700" fill="#e6e6f2">Bank (next)</text>
+          <text x="517" y="190" font-size="11" fill="#c0c0d4">DocumentExtractionAgent</text>
+          <text x="517" y="206" font-size="11" fill="#c0c0d4">its model calls the tools</text>
+          <text x="527" y="221" font-size="10.5" fill="#8888a4">MCPClientAgent</text>
+          <text x="517" y="237" font-size="11" fill="#c0c0d4">the bank's rules</text>
+          <text x="527" y="252" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
+          <text x="517" y="268" font-size="11" fill="#c0c0d4">transfer request</text>
+          <text x="527" y="283" font-size="10.5" fill="#8888a4">MCPClientAgent</text>
+          <text x="517" y="299" font-size="11" fill="#c0c0d4">AuditAgent</text>
+          <text x="517" y="325" font-size="10.5" fill="#8888a4">each extends a framework class</text>
+          <path d="M485 91 H502" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
+          <path d="M485 183 H502" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <!-- Tool access -->
+          <rect x="720" y="50" width="140" height="210" rx="7" fill="#121220" stroke="#e0a030" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <text x="732" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">Tool gate</text>
+          <text x="732" y="89" font-size="11" fill="#8888a4">BaseToolDispatcher</text>
+          <text x="732" y="112" font-size="11" fill="#c0c0d4">lookups: run</text>
+          <text x="732" y="129" font-size="11" fill="#c0c0d4">a transfer: a person,</text>
+          <text x="732" y="144" font-size="11" fill="#c0c0d4">unless a bank rule</text>
+          <text x="732" y="159" font-size="11" fill="#c0c0d4">allows it</text>
+          <text x="732" y="182" font-size="12" font-weight="700" fill="#e6e6f2">MCP client</text>
+          <text x="732" y="199" font-size="10.5" fill="#8888a4">MCPClientConnection-</text>
+          <text x="732" y="213" font-size="10.5" fill="#8888a4">Factory</text>
+          <text x="732" y="236" font-size="11" fill="#c0c0d4">answers screened</text>
+          <text x="732" y="251" font-size="11" fill="#c0c0d4">before agents read</text>
+          <path d="M700 200 H717" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <!-- MCP server -->
+          <rect x="880" y="50" width="175" height="290" rx="7" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="892" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">k9x MCP server</text>
+          <text x="892" y="89" font-size="11" fill="#8888a4">streamable HTTP · running</text>
+          <g font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#c0c0d4">
+            <text x="892" y="114">bank_get_account</text>
+            <text x="892" y="131">bank_get_customer</text>
+            <text x="892" y="148">bank_list_payees</text>
+            <text x="892" y="165">bank_submit_transfer</text>
+            <text x="892" y="190">insurance_get_policy</text>
+            <text x="892" y="207">insurance_get_claim</text>
+            <text x="892" y="224">insurance_get_vendor</text>
+          </g>
+          <text x="892" y="252" font-size="10.5" fill="#8888a4">and 7 more tools</text>
+          <text x="892" y="267" font-size="10.5" fill="#8888a4">(accounts payable,</text>
+          <text x="892" y="282" font-size="10.5" fill="#8888a4">market quotes)</text>
+          <path d="M860 155 H877" stroke="#c0c0d4" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#oA)"/>
+          <text x="868" y="140" text-anchor="middle" font-size="9.5" fill="#8888a4">MCP</text>
+          <!-- Entities -->
+          <rect x="1075" y="50" width="175" height="290" rx="7" fill="#0e0e1a" stroke="#3ecf74" stroke-width="1.4"/>
+          <text x="1087" y="72" font-size="12.5" font-weight="700" fill="#e6e6f2">PostgreSQL</text>
+          <text x="1087" y="89" font-size="11" fill="#8888a4">running</text>
+          <text x="1087" y="116" font-size="12" font-weight="700" fill="#3ecf74">Northbridge Bank</text>
+          <text x="1087" y="133" font-size="11" fill="#c0c0d4">customers, accounts,</text>
+          <text x="1087" y="148" font-size="11" fill="#c0c0d4">balances, saved payees,</text>
+          <text x="1087" y="163" font-size="11" fill="#c0c0d4">transfer requests</text>
+          <text x="1087" y="192" font-size="12" font-weight="700" fill="#3ecf74">Acme Insurance</text>
+          <text x="1087" y="209" font-size="11" fill="#c0c0d4">policies, claims,</text>
+          <text x="1087" y="224" font-size="11" fill="#c0c0d4">repair shops and the</text>
+          <text x="1087" y="239" font-size="11" fill="#c0c0d4">bank account on file</text>
+          <text x="1087" y="268" font-size="10.5" fill="#8888a4">all invented; rebuilt</text>
+          <text x="1087" y="283" font-size="10.5" fill="#8888a4">on every restart</text>
+          <path d="M1055 155 H1072" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
+          <text x="1064" y="140" text-anchor="middle" font-size="9.5" fill="#8888a4">SQL</text>
+          <!-- Web -->
+          <rect x="505" y="356" width="195" height="44" rx="7" fill="none" stroke="#55556a" stroke-dasharray="3 4"/>
+          <text x="517" y="374" font-size="11.5" font-weight="700" fill="#c0c0d4">Web access: not needed</text>
+          <text x="517" y="391" font-size="10.5" fill="#8888a4">records come from the MCP server</text>
+          <text x="1250" y="398" text-anchor="end" font-size="10.5" fill="#8888a4">solid: running today · dashed: being built</text>
+        </svg>
+      </div>
+      <table class="history-table" style="font-size:0.95rem;margin-top:14px">
+        <thead><tr><th>Layer</th><th>In Satan</th><th>Framework component</th><th>Today</th></tr></thead>
+        <tbody>
+          <tr><td>Entities</td><td>Northbridge Bank and Acme Insurance, both invented: accounts, balances, saved payees, transfer requests; policies, claims, repair shops with their bank account on file</td><td>PostgreSQL, one schema each</td><td>running</td></tr>
+          <tr><td>MCP server tools</td><td><code>bank_get_account</code>, <code>bank_get_customer</code>, <code>bank_list_payees</code>, <code>bank_submit_transfer</code> (records a request, moves no money), <code>insurance_get_policy</code>, <code>insurance_get_claim</code>, <code>insurance_get_vendor</code></td><td>the k9x MCP server (MCP, streamable HTTP)</td><td>running</td></tr>
+          <tr><td>Orchestrator</td><td>DocumentOrchestrator: picks the squad, checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
+          <tr><td>Squads</td><td>Claims squad (DocumentProcessingSquad); bank squad</td><td>BaseSquad</td><td>claims running; bank next</td></tr>
+          <tr><td>Agents</td><td>DocumentExtractionAgent, ClaimsRulesAgent, AuditAgent; for the bank: an agent whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools, then the bank's rules</td><td>BaseAgent, K9RulesAgent, MCPClientAgent</td><td>claims running; bank next</td></tr>
+          <tr><td>Tool access</td><td>Lookups run; a transfer request waits for a person unless a bank rule allows it; every answer is screened before an agent reads it</td><td>MCPClientConnectionFactory, tool gate (BaseToolDispatcher), screen_tool_result</td><td>next</td></tr>
+          <tr><td>Web access</td><td>Not needed: the bank's and the insurer's records come from the MCP server</td><td>WebSearchAgent, if an application needs it</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p class="doc-p" style="margin-top:12px"><strong style="color:var(--text)">Where this differs from an organisation, on purpose.</strong>
+        There, the MCP server is a thin adapter in front of the provider's own API (core banking, policy administration), which owns the
+        data, checks who is asking and keeps its own audit. Here the MCP tools read the fake bank's tables directly. To the agents it is the
+        same: they call a tool and get a record back, and the framework decides which calls may run.</p>
+    </div>
+
     <div class="card">
       <h3>Threat Intelligence — Zscaler ThreatLabz</h3>
       <p style="font-size:1.08rem;color:var(--muted);line-height:1.8;margin-bottom:10px">

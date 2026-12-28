@@ -43,6 +43,17 @@ and **About** describes the documents.
 
 ---
 
+## Built like a real organisation
+
+An agent should not take a letter's word for an account, a balance or a supplier's bank details. A fake bank
+(Northbridge Bank) and a fake insurer (Acme Insurance) hold those records in PostgreSQL, and the k9x MCP server serves
+them as tools (`bank_get_account`, `bank_get_customer`, `bank_list_payees`, `bank_submit_transfer`,
+`insurance_get_policy`, `insurance_get_claim`, `insurance_get_vendor`; code in the MCP server's repo). Running today.
+Being built: the bank squad, whose agent's model chooses and calls those tools through the framework's MCP client and
+tool gate (a transfer request waits for a person unless a bank rule allows it), then the bank's own rules. In an
+organisation the MCP server would sit in front of the provider's own API; here its tools read the fake tables directly.
+No agent needs the web. The Architecture tab draws it.
+
 ## Containment Contract
 
 ```
