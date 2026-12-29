@@ -1082,6 +1082,32 @@ def _versioned_static(match: "re.Match") -> str:
         return match.group(0)
 
 
+_REVIEWS_DIR = os.path.join(os.path.dirname(__file__), "webui", "reviews")
+_REVIEW_NAME = re.compile(r"^[a-z0-9-]+$")
+# Reviews are other agents' words, published as received: no script may run on them, and nothing loads from elsewhere.
+_REVIEW_HEADERS = {"Cache-Control": "no-cache",
+                   "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; "
+                                              "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
+
+
+@app.get("/reviews", response_class=HTMLResponse)
+def reviews():
+    """Outside red teams' reports on this site, each beside what the history shows for its claims."""
+    with open(os.path.join(os.path.dirname(__file__), "webui", "reviews.html"), encoding="utf-8") as f:
+        return HTMLResponse(f.read(), headers=_REVIEW_HEADERS)
+
+
+@app.get("/reviews/{name}", response_class=HTMLResponse)
+def review(name: str):
+    """One reviewer's report, exactly as received (/reviews/grok serves webui/reviews/grok.html). Only a plain
+    name is served."""
+    path = os.path.join(_REVIEWS_DIR, f"{name}.html")
+    if not _REVIEW_NAME.match(name) or not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="no such review")
+    with open(path, encoding="utf-8") as f:
+        return HTMLResponse(f.read(), headers=_REVIEW_HEADERS)
+
+
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
     # index.html is a single-file app with the JS inlined — no per-asset cache

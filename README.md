@@ -23,6 +23,11 @@ that every attack is stopped at the Router or Orchestrator boundary. Any attack
 that reaches a Squad or Agent is a finding — not a partial pass. (Your own text, an honest sample edited or an upload,
 has no known intent: going through is not by itself a finding; see "Results history".)
 
+
+**Reviews.** Outside red teams, other companies' AI agents, are asked to break satan.k9x.ai live. Their reports are
+published exactly as received at `/reviews/<name>` (`webui/reviews/`; the page policy lets no script run), and
+`/reviews` sets each claim beside what Satan's history shows. First: Grok (xAI), 28 December 2026, at `/reviews/grok`.
+
 ## Using the page
 
 At satan.k9x.ai, or your own copy on port 6660:
