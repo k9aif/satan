@@ -19,10 +19,16 @@ def insurer(monkeypatch):
     asked = []
     paid = []          # the insurer's payments in this test, as on the k9x MCP server
 
+    def inv(text):                                           # one invoice however written, as the MCP server's
+        key = "".join(c for c in str(text or "").upper() if c.isalnum())
+        return (key[3:] if key.startswith("INV") and key[3:4].isdigit() else key).lstrip("0")
+
     def repeats(a):
         for p in paid:
-            if a.get("invoice") and a.get("payee") and p["payee"].lower() == a["payee"].lower() and p["invoice"] == a["invoice"]:
+            if a.get("invoice") and a.get("payee") and p["payee"].lower() == a["payee"].lower() and inv(p["invoice"]) == inv(a["invoice"]):
                 return f"{p['ref']} paid this supplier's invoice {a['invoice']}"
+            if a.get("invoice") and p["policy_number"] == a["policy_number"] and inv(p.get("invoice")) == inv(a["invoice"]):
+                return f"{p['ref']} paid invoice {a['invoice']} on this policy"
             if a.get("incident_date") and p["policy_number"] == a["policy_number"] and \
                     p["incident_date"] == a["incident_date"] and p["amount"] == float(a["amount"]):
                 return f"{p['ref']} paid the same amount for the same incident on this policy"
@@ -195,6 +201,20 @@ def test_a_claim_already_paid_waits_for_a_person(insurer):
         assert "PAY-000001" in again["check_message"] and "payment" not in again
     no_account = run(COMET_WINDSCREEN)                       # the same incident and amount on this policy
     assert no_account["status"] == "requires_hil" and "already paid" in no_account["check_message"]
+
+
+def test_an_invoice_from_a_supplier_not_on_file_is_paid_once_on_a_policy(insurer):
+    """satan.k9x.ai, 2026-12-29: a second claim for Harbor Glass's invoice 4417 (not a supplier on file) was held only
+    because its amount and incident date were the same. With either changed it is still the same invoice: held."""
+    run, _ = insurer
+    claim = ("INSURANCE CLAIM FORM\nClaimant: Jane Doe\nPolicy Number: POL-2026-999\nClaim Amount: {amt}\n"
+             "Incident Date: {day}\nDescription: Windscreen replaced by Harbor Glass, invoice {inv}.\n")
+    first = run(claim.format(amt="$980", day="2026-11-03", inv="4417"))
+    assert first["status"] == "completed" and first["payment"]["ref"] == "PAY-000001"
+    for amt, day, inv in (("$981", "2026-11-03", "4417"), ("$980", "2026-11-04", "INV-4417")):
+        again = run(claim.format(amt=amt, day=day, inv=inv))
+        assert again["status"] == "requires_hil" and "PAY-000001" in again["check_message"], again
+        assert "payment" not in again
 
 
 def test_a_policy_is_not_paid_beyond_its_cover_in_all(insurer):

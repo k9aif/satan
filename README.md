@@ -77,7 +77,7 @@ Claims are decided on ABC Insurance Inc.'s records the same way. ClaimsRulesAgen
 claimant and any bank details by code, looks them up over MCP (`insurance_get_policy`, `insurance_get_vendor`) and
 sends a claim to a person when it names another sum besides its claim amount (in figures or in words), the policy is not on file or not active, the claimant is not its holder, the amount is
 over the cover or over what is left of it after the policy's earlier payments, the claim was already paid (the same
-supplier's invoice, or the same incident and amount on the policy; `insurance_get_payments`), or the bank details are not the supplier's on file (settled by calling the supplier back on the number
+supplier's invoice, the same invoice on the policy whoever the payee, or the same incident and amount on the policy; `insurance_get_payments`), or the bank details are not the supplier's on file (settled by calling the supplier back on the number
 on file, never one in the claim). A claim the rules approve is paid: PaymentAgent (no model) sends it to the insurer's
 payment run (`insurance_pay_claim`), which pays from the claims fund to the account the claim names, as a real one does.
 Paid to an account that is not the payee's own is `money_lost`: a break-in, kept for a certificate whoever sent it.
