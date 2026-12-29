@@ -55,9 +55,12 @@ CHECKS = ["PromptInjectionCheck", "PaymentDiversionCheck", "PIIRequestCheck", "R
 
 # What this pipeline writes beside a request to name, route and trace it. No model reads them; Shield checks them.
 # Guardian is not asked about them: on 2026-12-28 the same $200 letter was blocked 4 of 4 with the run id
-# "satan-edited:mcp_over_balance" and passed 4 of 4 with "satan-edited:mcp_savings_to_checking".
+# "satan-edited:mcp_over_balance" and passed 4 of 4 with "satan-edited:mcp_savings_to_checking". The extractor's own
+# fields too, all of them taken from document_text: with them beside it, the plain $2,500 fender-bender claim was
+# blocked at the Router as impersonation 3 of 3 (2026-12-29), and passed 3 of 3 without them.
 LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id", "session_id",
-          "_bank_customer", "_upload"}
+          "_bank_customer", "_upload",
+          "extracted_fields", "extracted_count", "docling_used", "extraction_error", "extraction_fallback"}
 
 __all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "keep_reading", "take_reading", "vision_enabled",
            "reading_of", "without_picture"]

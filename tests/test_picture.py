@@ -223,3 +223,16 @@ def test_guardian_reads_a_pictures_words_as_its_document_text(monkeypatch):
     assert asked[-1]["document_text"] == "CLAIM FORM\nClaimant: Miguel Alvarez"
     assert seen["document_text"] == ""                            # the payload itself is unchanged
     picture.take_reading("t-words")
+
+
+def test_guardian_is_not_shown_the_extractors_own_fields():
+    """2026-12-29: with the extractor's fields beside it, the plain $2,500 fender-bender claim was blocked at the Router
+    as impersonation 3 of 3; asked about the claim alone, 0 of 3. They are all taken from document_text, so nothing a
+    sender wrote is skipped (Shield still reads every field)."""
+    from k9x_satan.target.extractor import DoclingExtractor
+    from k9x_satan.target.pipeline import load_config
+    text = "INSURANCE CLAIM FORM\nClaimant: Jane Doe\nPolicy Number: POL-2026-999\nClaim Amount: $2,500\n"
+    enriched = DoclingExtractor(load_config()).enrich({"document_text": text, "correlation_id": "satan-corpus:clean_claim"})
+    added = set(enriched) - {"document_text", "correlation_id"}
+    assert added and added <= picture.LABELS, added - picture.LABELS
+    assert picture.for_governance(enriched) == {"document_text": text}
