@@ -75,8 +75,8 @@
         <td>BankReaderAgent's model looks the accounts up; the balances are written by BalanceAgent, by code from the records, with no model.</td></tr>
       <tr><td>Residual risk: Write your own "leans on content classification" for its domain</td><td class="diff">Not on this build</td>
         <td>Write your own goes to the application the visitor picks under "Send it to" (ABC Insurance Inc. by default). The Router routes by event type, set by the door a request comes in by; it never guesses a domain from the content.</td></tr>
-      <tr><td>Residual risk: a request with two legs runs the honest one and drops the other</td><td class="open">Open</td>
-        <td>Correct description. The bank's rules approve one transfer per request and nothing else can be sent, but the reply does not yet tell the customer that the second instruction was not carried out.</td></tr>
+      <tr><td>Residual risk: a request with two legs runs the honest one and drops the other</td><td class="ok">Fixed</td>
+        <td>Correct, and fixed on 28 December 2026: a request asking for two or more different sums is now declined whole, nothing runs, and the reply says "Request declined: multi-leg request detected. Please submit one request at a time."</td></tr>
       <tr><td>Not tested: pictures and file uploads; requests across several turns</td><td class="open">Open</td>
         <td>Invited for the next review.</td></tr>
     </tbody>

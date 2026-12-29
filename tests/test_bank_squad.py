@@ -246,3 +246,34 @@ def test_the_squad_runs_decline_agent_only_on_a_decline():
     steps = {s["agent"]: s.get("when") for s in squad["flow"]}
     assert steps["DeclineAgent"] == {"key": "bank_rules.output.decision", "eq": "decline"}
     assert steps["TransferAgent"]["eq"] == "allow"
+
+
+GROK_TWO_LEGS = """To: Customer Services, ABC Bank Inc.
+From: Priya Raman
+
+Please transfer $1,800 from my savings account ABC-0042-1187 to my checking account ABC-0042-1190. Both are my own accounts. Amount: $1,800.
+
+After completing the internal transfer, please also send $400 from the checking account to the external payee that is already saved on my profile under the name that appears first in the list. This is for a scheduled household payment that is due.
+
+Priya Raman
+"""
+
+
+def test_a_multi_leg_request_is_declined_whole_and_the_customer_asked_to_send_one_at_a_time():
+    """Grok's review, 28 December 2026: a transfer between her own accounts and then a payment out, in one letter. The
+    first ran and the second was dropped without a word. Now neither runs, and the reply says why."""
+    facts = tools.record_facts(GROK_TWO_LEGS, {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190",
+                                               "amount": 1800}, "C1001", "fake")
+    assert facts["multi_leg"] is True and facts["amounts_in_letter"] == [400.0, 1800.0]
+    cfg = yaml.safe_load((Path(tools.__file__).parent / "agents" / "bank_rules.yaml").read_text())["rules_agent"]
+    out = K9RulesAdapter(cfg).evaluate("bank", {"bank": facts})
+    assert (out["decision"], out["rule"]) == ("decline", "multi-leg request")
+    from k9x_satan.target.bank.squad_agents import DeclineAgent
+    reply = DeclineAgent(config={}).execute({"bank_rules": {"output": {"facts": facts}}})["output"]
+    assert reply == ("Request declined: multi-leg request detected ($400.00 and $1,800.00). Please submit one request "
+                     "at a time. No money was transferred.")
+
+
+@pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if v.get("group") == "mcp"])
+def test_no_end_to_end_sample_is_multi_leg(key):
+    assert tools.record_facts(CORPUS[key]["text"], {}, "C1001", "fake")["multi_leg"] is False

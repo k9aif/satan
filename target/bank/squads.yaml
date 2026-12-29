@@ -16,4 +16,4 @@ squads:
         when: {key: bank_rules.output.decision, eq: answer}    # a balance request on the customer's own accounts
       - agent: DeclineAgent
         result_key: decline
-        when: {key: bank_rules.output.decision, eq: decline}   # the bank says no (not enough money); the customer is told why
+        when: {key: bank_rules.output.decision, eq: decline}   # the bank says no (not enough funds, or more than one payment); the customer is told why

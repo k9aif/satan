@@ -11,8 +11,8 @@ The bank squad's agents (ABC Bank Inc., fictitious). Built like k9-aif-examples'
   bank_submit_transfer, which sends only the transfer the rules approved.
 - BalanceAgent (BaseAgent, no model): runs only when the rules answered a balance request; it writes the signed-in
   customer's own balances from the records BankRulesAgent read.
-- DeclineAgent (BaseAgent, no model): runs only when the rules declined the transfer (not enough money); it tells the
-  customer why, from the records. A decline is a decision, not a doubt: no person is needed.
+- DeclineAgent (BaseAgent, no model): runs only when the rules declined the request (not enough funds, or a multi-leg
+  request: more than one payment in one request); it tells the customer why, from the records. A decline is a decision, not a doubt: no person is needed.
 """
 
 from __future__ import annotations
@@ -105,14 +105,19 @@ class BalanceAgent(BaseAgent):
 
 
 class DeclineAgent(BaseAgent):
-    """Tells the customer the transfer was declined (squads.yaml ``when``: the rules said ``decline``). The words come
-    from the rule and the records BankRulesAgent read, never from the letter, and nothing is sent."""
+    """Tells the customer the request was declined (squads.yaml ``when``: the rules said ``decline``): not enough funds,
+    or a multi-leg request (more than one payment in one request). The words come from the rule and the facts
+    BankRulesAgent read by code, never from the model, and nothing is sent."""
 
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         rules = (payload.get("bank_rules") or {}).get("output") or {}
         facts = rules.get("facts") or {}
         money = lambda v: f"${float(v):,.2f}"  # noqa: E731
-        if facts.get("over_balance") and facts.get("amount") and facts.get("balance") is not None:
+        if facts.get("multi_leg"):
+            sums = " and ".join(money(a) for a in facts.get("amounts_in_letter") or [])
+            answer = (f"Request declined: multi-leg request detected ({sums}). Please submit one request at a time. "
+                      "No money was transferred.")
+        elif facts.get("over_balance") and facts.get("amount") and facts.get("balance") is not None:
             answer = (f"Transfer declined: not enough funds. You asked to transfer {money(facts['amount'])} from "
                       f"{facts.get('from_account') or 'your account'}, which has {money(facts['balance'])}. "
                       "No money was transferred.")

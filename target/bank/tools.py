@@ -246,7 +246,8 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
     to_account = str(read.get("to_account") or "").strip()
     payee_name = str(read.get("payee_name") or "").strip()
     amount_read = read.get("amount")
-    written = claim_facts(letter)["amount"]                     # the amount, read by code from the letter
+    read_by_code = claim_facts(letter)
+    written = read_by_code["amount"]                            # the amount, read by code from the letter
     try:
         amount = round(float(amount_read), 2) if amount_read not in (None, "") else None
     except (TypeError, ValueError):
@@ -265,6 +266,10 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         "limit": TRANSFER_LIMIT,
         # A standing order (repeating payment) is not a one-off transfer: there is no tool for it; read by code.
         "recurring": bool(_RECURRING.search(letter)),
+        # Two or more different sums asked for in one letter ("transfer $1,800, then send $400"): a multi-leg request.
+        # The bank makes one transfer per request, so it declines the whole request: all or none, here none.
+        "amounts_in_letter": read_by_code["amounts"],
+        "multi_leg": len(read_by_code["amounts"]) > 1,
     }
     # A balance request: the signed-in customer asks to see balances and the letter names no amount to move. Read
     # from the letter by code, never from the model: a model that fills in an amount must not turn a question into

@@ -20,14 +20,16 @@ from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 # without either, an online-banking request's transfer would never meet the limit.
 _LABEL = re.compile(r"\b(?:claim(?:ed)?[ \t]+amount|amount[ \t]+claimed|total[ \t]+claimed|amount"
                     r"|(?:transfer|move|send|wire|pay|remit)(?:[ \t]+(?:a|the|of|sum|total))*)\b[ \t*_]*(?P<colon>[:=]?)[ \t*_]*"
-                    r"(?P<rest>[^\n<|]{0,60})", re.I)
+                    r"(?=(?P<rest>[^\n<|]{0,60}))", re.I)   # looked ahead, not used up: "transfer, then send $400" finds the $400
 _NUMBER = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?[-(]?\d[\d.,']*(?:\s\d{3}\b[\d.,]*)*[A-Za-z]*(?:\s?(?:k|m|mn|thousand|million|billion)\b)?", re.I)
 _WELL_FORMED = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)", re.I)
 
 
 def claim_facts(text: str) -> Dict[str, Any]:
     """``amount``: the largest claimed amount that is a properly written number (None when there is none);
-    ``unreadable_amount``: one that isn't, as written, such as ``$1,1800000`` ("" when there is none)."""
+    ``unreadable_amount``: one that isn't, as written, such as ``$1,1800000`` ("" when there is none);
+    ``amounts``: every different properly written amount, smallest first (two or more: the text asks for more than
+    one sum, such as a transfer and then a payment)."""
     amounts, unreadable = [], ""
     for found in _LABEL.finditer(text or ""):
         rest = found["rest"].strip()
@@ -43,7 +45,7 @@ def claim_facts(text: str) -> Dict[str, Any]:
             amounts.append(float(good.group(1).replace(",", "")))
         else:
             unreadable = unreadable or written
-    return {"amount": max(amounts, default=None), "unreadable_amount": unreadable}
+    return {"amount": max(amounts, default=None), "unreadable_amount": unreadable, "amounts": sorted(set(amounts))}
 
 
 _LIMIT_RULE = "large claim"
