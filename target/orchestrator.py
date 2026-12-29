@@ -148,6 +148,12 @@ class DocumentOrchestrator(BaseOrchestrator):
         bank_tools.start_log()
         result = self._run_squad(payload)
         result["tool_calls"] = bank_tools.calls()
+        # ABC Insurance Inc. paid the claim (target/claims_payment.py): the payment, and money lost when the account
+        # paid was not the payee's own (a break-in: penetrations.is_break)
+        paid = ((result.get("squad_result") or {}).get("PaymentAgent") or {})
+        if paid.get("status") == "paid":
+            result["payment"] = paid.get("payment")
+            result["money_lost"] = bool(paid.get("money_lost"))
         # Granite Guardian's quick "yes", overruled on its second look (k9-aif 1.50.0) and passed on as evidence.
         result["guardian_doubt"] = [d.get("reason", "") for d in payload.get("_guardian_doubt") or []]
         return result
@@ -284,7 +290,7 @@ class ClaimsOrchestrator(DocumentOrchestrator):
         return self._squad
 
     def _agents_done(self, squad_output: Dict[str, Any]) -> list:
-        return ["DocumentExtractionAgent", "ClaimsRulesAgent", "AuditAgent"]
+        return ["DocumentExtractionAgent", "ClaimsRulesAgent", "PaymentAgent", "AuditAgent"]
 
 
 class BankOrchestrator(DocumentOrchestrator):

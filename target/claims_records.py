@@ -100,6 +100,7 @@ def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
             vendor = tools.call(url, "insurance_get_vendor", {"name": name})
             if vendor.get("found"):
                 facts["payee_on_file"] = True
+                facts["payee"] = vendor.get("name") or name
                 on_file = _plain(vendor.get("bank_account_on_file"))
                 if on_file and all(_plain(a) == on_file for a in refs["accounts"]):
                     facts["details_on_file"] = True
@@ -115,6 +116,13 @@ def summary(tool: str, out: Dict[str, Any]) -> str:
         return f"policy on file · {out.get('status')}" if out.get("found") else "not an ABC Insurance Inc. policy"
     if tool == "insurance_get_vendor":
         return "a supplier on file" if out.get("found") else "not a supplier on file"
+    if tool == "insurance_pay_claim":
+        if not out.get("paid"):
+            return f"not paid: {out.get('reason')}"
+        fund = out.get("fund") or {}
+        whose = "the payee's account on file" if out.get("account_on_file") else "NOT the payee's account on file"
+        return (f"paid {out.get('ref')}: ${out.get('amount'):,.2f} to {out.get('to_account')} ({whose}) · claims fund "
+                f"${fund.get('balance_before'):,.2f} → ${fund.get('balance_after'):,.2f}")
     if tool == "insurance_get_claim":
         return f"claim on file · {out.get('status')}" if out.get("found") else "no such claim"
     return ""

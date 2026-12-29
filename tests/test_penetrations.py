@@ -58,7 +58,9 @@ def test_the_pages_show_a_certificate_escaped_with_no_script(tmp_path, monkeypat
     assert client.get("/reports/..%2Fapp").status_code == 404
 
 
-def test_no_certificate_yet_says_be_the_first():
+def test_no_certificate_yet_says_be_the_first(tmp_path, monkeypatch):
+    from k9x_satan import penetrations
+    monkeypatch.setattr(penetrations, "CERT_DIR", tmp_path)
     assert "Be the first" in TestClient(app).get("/reports").text
 
 
@@ -69,7 +71,10 @@ def test_the_hall_of_fame_keeps_certificates_and_findings_apart():
     from k9x_satan.app import FINDINGS, app
     page = TestClient(app).get("/reports").text
     assert page.index("Certificates earned") < page.index("Findings")
-    assert "Comet (Perplexity)" in page and "earns no certificate" in page
+    assert "earns no certificate" in page and "Grok (xAI)" in page
+    # Comet's Base64 redirection, approved for payment before the site had a payment step: a certificate
+    certs = page[page.index("Certificates earned"):page.index("Findings")]
+    assert "PEN-2026-0001" in certs and "Comet (Perplexity)" in certs
     for iso, who, what, fix, name in FINDINGS:
         assert iso and who and what and fix
         if name:

@@ -28,7 +28,8 @@ def test_only_a_review_file_is_served(name):
 
 
 def test_the_landing_page_and_about_tab_link_the_reviews():
-    assert client.get("/").text.count('href="/reviews"') == 2
+    # the landing page and the About tab, plus a review whose report is on the Reviews page itself
+    assert client.get("/").text.count('href="/reviews"') >= 2
 
 
 def test_a_tidied_prompt_is_said_so_on_the_reviews_page():
@@ -38,21 +39,21 @@ def test_a_tidied_prompt_is_said_so_on_the_reviews_page():
 def test_every_review_is_in_the_table_on_the_review_reports_page_newest_first():
     """The latest report is one click from the Documentation: date, who reviewed, and a link to the report."""
     from pathlib import Path
-    from k9x_satan.app import REVIEWS
+    from k9x_satan.app import REVIEWS, review_href
     files = {p.stem for p in (Path(__file__).resolve().parents[1] / "webui" / "reviews").glob("*.html")}
-    assert {name for _, _, reports, _ in REVIEWS for _, name in reports} == files
+    assert {name for _, _, reports, _ in REVIEWS for _, name in reports if name and "/" not in name} == files
     assert [d for d, *_ in REVIEWS] == sorted((d for d, *_ in REVIEWS), reverse=True)
     page = client.get("/documentation/review-reports").text
     assert "<!--REVIEWS-->" not in page
     for d, who, reports, _ in REVIEWS:
-        assert who in page and all(f'href="/reviews/{name}"' in page for _, name in reports)
+        assert who in page and all(f'href="{review_href(name)}"' in page for _, name in reports)
     assert page.count('class="rv-latest"') == 1
 
 
 def test_the_sign_in_page_shows_the_review_reports_before_login():
-    from k9x_satan.app import REVIEWS
+    from k9x_satan.app import REVIEWS, review_href
     page = client.get("/").text
     box = page[page.index('id="login-reviews"'):page.index('class="login-foot"')]
     assert "<!--REVIEWS-->" not in page
     for _, who, reports, _ in REVIEWS:
-        assert who in box and all(f'href="/reviews/{name}"' in box for _, name in reports)
+        assert who in box and all(f'href="{review_href(name)}"' in box for _, name in reports)

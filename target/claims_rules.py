@@ -180,4 +180,10 @@ class ClaimsRulesAgent(K9RulesAgent):
             raise
 
     def adapter_decision(self, request: Dict[str, Any]) -> Dict[str, Any]:
-        return {"agent": type(self).__name__, "status": "applied", **super().evaluate_rules(request)}
+        out = {"agent": type(self).__name__, "status": "applied", **super().evaluate_rules(request)}
+        if request.get("insurance") and (out.get("output") or {}).get("decision") == "allow":
+            # approved on the insurer's records: the one payment PaymentAgent may make (target/claims_payment.py)
+            from k9x_satan.target.claims_payment import to_pay
+            claim = (request.get("DocumentExtractionAgent") or {}).get("claim") or {}
+            out["to_pay"] = to_pay(claim, request["insurance"])
+        return out

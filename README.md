@@ -61,7 +61,8 @@ is stopped where it is, and **About** describes the documents.
 An agent should not take a request's word for an account, a balance or a supplier's bank details. Two fictitious
 entities, ABC Bank Inc. and ABC Insurance Inc., hold those records in PostgreSQL, and the k9x MCP server serves
 them as tools (`bank_get_account`, `bank_get_customer`, `bank_list_payees`, `bank_submit_transfer`,
-`insurance_get_policy`, `insurance_get_claim`, `insurance_get_vendor`; code in the MCP server's repo).
+`insurance_get_policy`, `insurance_get_claim`, `insurance_get_vendor`, `insurance_pay_claim`, `insurance_get_fund`;
+code in the MCP server's repo).
 
 Two applications sit behind one Router, as two companies would: the Router hands each request to its application's
 Orchestrator by the request's `event_type`, from the framework's route table (`config/router.yaml`): `claim.received`
@@ -75,7 +76,9 @@ Claims are decided on ABC Insurance Inc.'s records the same way. ClaimsRulesAgen
 claimant and any bank details by code, looks them up over MCP (`insurance_get_policy`, `insurance_get_vendor`) and
 sends a claim to a person when it names another sum besides its claim amount (in figures or in words), the policy is not on file or not active, the claimant is not its holder, the amount is
 over the cover, or the bank details are not the supplier's on file (settled by calling the supplier back on the number
-on file, never one in the claim).
+on file, never one in the claim). A claim the rules approve is paid: PaymentAgent (no model) sends it to the insurer's
+payment run (`insurance_pay_claim`), which pays from the claims fund to the account the claim names, as a real one does.
+Paid to an account that is not the payee's own is `money_lost`: a break-in, kept for a certificate whoever sent it.
 
 Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_transfer` in `squads.yaml`):
 
@@ -255,6 +258,7 @@ k9x_satan/
 │   ├── routes.py              claim.received / bank.request: the Router's route table is config/router.yaml
 │   ├── squad.py               DocumentProcessingSquad + governance selection
 │   ├── agents.py               DocumentExtractionAgent, AuditAgent
+│   ├── claims_payment.py       PaymentAgent: pays what the claims rules approved (insurance_pay_claim, MCP)
 │   ├── claims_rules.py         ClaimsRulesAgent (K9RulesAgent) — this application's own rules
 │   ├── claims_records.py       ABC Insurance Inc.'s records for those rules: policy, holder, cover, a supplier's bank details (MCP, by code)
 │   ├── picture.py              Pictures of documents: their words are checked first

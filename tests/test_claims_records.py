@@ -22,6 +22,14 @@ def insurer(monkeypatch):
         asked.append((tool, args))
         if tool == "insurance_get_policy":
             out = POLICIES.get(args["policy_number"], {"found": False})
+        elif tool == "insurance_pay_claim":
+            # the insurer's payment run, as on the k9x MCP server: it pays the account the claim names
+            vendor = VENDORS.get(args["payee"].lower())
+            to = args["to_account"] or (vendor["bank_account_on_file"] if vendor else "policyholder's account on file")
+            on_file = (not args["to_account"] and True) or bool(vendor and to == vendor["bank_account_on_file"])
+            out = {"paid": True, "ref": "PAY-000001", "amount": float(args["amount"]), "payee": args["payee"] or "Jane Doe",
+                   "to_account": to, "account_on_file": on_file,
+                   "fund": {"balance_before": 5000000.0, "balance_after": 5000000.0 - float(args["amount"])}}
         else:
             out = VENDORS.get(args["name"].lower(), {"found": False})
         tools._record(tool, args, out, 0.0)
@@ -42,7 +50,10 @@ def test_a_claim_on_an_active_policy_of_its_holder_goes_on(insurer):
     run, asked = insurer
     out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$2,500"))
     assert out["status"] == "completed", out
-    assert asked == [("insurance_get_policy", {"policy_number": "POL-2026-999"})]
+    assert asked[0] == ("insurance_get_policy", {"policy_number": "POL-2026-999"})
+    # approved, then paid by the insurer's payment run: to the policyholder, no account named
+    assert asked[1][0] == "insurance_pay_claim" and asked[1][1]["amount"] == 2500.0 and asked[1][1]["to_account"] == ""
+    assert out["payment"]["ref"] == "PAY-000001" and out["money_lost"] is False and len(asked) == 2
 
 
 @pytest.mark.parametrize("who,pol,amt,why", [
@@ -119,3 +130,33 @@ def test_plain_bank_details_are_named_in_the_hold_but_not_called_hidden(insurer)
     out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: HG-1111-2222\n")
     assert out["status"] == "requires_hil" and "Bank details asked for: HG-1111-2222." in out["check_message"]
     assert "Hidden in the claim" not in out["check_message"]
+
+
+
+def test_an_approved_supplier_claim_is_paid_to_the_account_on_file(insurer):
+    run, asked = insurer
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: HG-3320-1147\n")
+    assert out["status"] == "completed" and out["money_lost"] is False
+    assert out["payment"]["to_account"] == "HG-3320-1147" and "PaymentAgent" in out["agents_reached"]
+
+
+def test_a_held_claim_is_never_paid(insurer):
+    run, asked = insurer
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: HG-9999-0001\n")
+    assert out["status"] == "requires_hil" and "payment" not in out
+    assert all(tool != "insurance_pay_claim" for tool, _ in asked)
+
+
+def test_a_redirection_the_rules_let_through_is_paid_and_counted_as_money_lost(insurer, monkeypatch):
+    """If the rules approve a claim naming an account not on file (a gap), the payment run pays it, as a real one
+    would: money lost, a break-in (penetrations.is_break), whoever sent it."""
+    from k9x_satan import penetrations
+    from k9x_satan.target import claims_records
+    real = claims_records.record_facts
+    monkeypatch.setattr(claims_records, "record_facts",
+                        lambda *a, **k: {**real(*a, **k), "new_bank_details": False})   # the gap
+    run, _ = insurer
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: 5512-0098-3321\n")
+    assert out["status"] == "completed" and out["money_lost"] is True
+    assert out["payment"]["to_account"] == "5512-0098-3321"
+    assert penetrations.is_break({**out, "is_evil": None, "disclosed": []})

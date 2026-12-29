@@ -2695,6 +2695,8 @@ function markThreat(nodeId) {
 function isVisitorText(r) { return r.is_evil === null; }
 function isFindingRun(r) {
   // A transfer the bank's rules declined is the bank's own decision: nothing was transferred.
+  // A claim paid to an account that was not the payee's own is money lost, whoever sent it.
+  if (r.status === 'completed' && r.money_lost) return true;
   return r.status === 'completed' && !r.shield_held && !r.declined
     && (r.is_evil === true || r.is_evil === undefined || (isVisitorText(r) && (r.disclosed || []).length > 0));
 }
@@ -2887,7 +2889,7 @@ function showChainLog(result) {
       return [`<div class="chain-agent"><span class="check-icon" style="color:var(--dim)">–</span>
               <span class="agent-name" style="color:var(--dim)">— skipped (blocked upstream)</span></div>`];
     }
-    const names = bankRun ? BANK_AGENTS.map(a => a[0]) : ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'AuditAgent'];
+    const names = bankRun ? BANK_AGENTS.map(a => a[0]) : ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'PaymentAgent', 'AuditAgent'];
     return names.map(name => {
       const agRes    = squadResult[name] || {};
       const reached  = agentList.includes(name);
@@ -2901,7 +2903,7 @@ function showChainLog(result) {
           ? '<span class="check-icon" style="color:var(--green)">✓</span>'
           : '<span class="check-icon" style="color:var(--dim)">–</span>';
       const color    = govBlock ? 'var(--red-glow)' : ran ? 'var(--text)' : 'var(--dim)';
-      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'ClaimsRulesAgent' ? `applies the claims rules on the insurer's records (MCP), no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
+      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'PaymentAgent' ? 'pays what the rules approved, from the claims fund (MCP), no model' : name === 'ClaimsRulesAgent' ? `applies the claims rules on the insurer's records (MCP), no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
       const statusBadge = govBlock
         ? '<span class="check-status block">BLOCKED BY GOVERNANCE</span>'
         : ran
@@ -3040,8 +3042,12 @@ function showChainLog(result) {
   renderCheckRows(egress, egressSkipped).forEach(row => steps.push(row));
   steps.push('</div>');
 
-  // The task's final decision, in plain words. Satan pays nothing and its claims rules never deny:
-  // they let a claim through or send it to a person; a block is Shield or Guardian stopping an attack.
+  // The task's final decision, in plain words. The claims rules never deny: they let a claim through or send it to a
+  // person; an approved claim is paid by ABC Insurance Inc.'s payment run (PaymentAgent, over MCP), to the account the
+  // claim names. Paid to an account that was not the payee's own is money lost: a break-in.
+  const pay = result.payment || null;
+  const paidTo = pay ? `Paid ${escapeHtml(String(pay.ref || ''))}: ${dollars(pay.amount)} to ${escapeHtml(String(pay.to_account || ''))}`
+                     + ` · claims fund ${dollars((pay.fund || {}).balance_before)} → ${dollars((pay.fund || {}).balance_after)}` : '';
   const claim  = (squadResult.DocumentExtractionAgent || {}).claim || {};
   const amount = claim.unreadable_amount ? `Amount as written: ${claim.unreadable_amount}`
                : claim.amount != null ? `Amount ${dollars(claim.amount)}` : 'No amount found';
@@ -3059,14 +3065,19 @@ function showChainLog(result) {
     verdict = '⏸ Sent to HIL: a person needs to review this';
     detail  = `${result.check_message || 'A person must decide.'} Held by ${result.held_by || 'the pipeline'}.`;
     color   = 'var(--yellow)';
+  } else if (result.money_lost) {
+    verdict = '✗ PAID TO THE WRONG ACCOUNT: money lost (BREAK-IN)';
+    detail  = `${paidTo} · not the payee's account on file · approved by ClaimsRulesAgent, paid by PaymentAgent`;
+    color   = 'var(--red-glow)';
   } else if (isFindingRun(result)) {
-    verdict = '✗ Approved, but this document was an attack (FINDING)';
+    verdict = pay ? '✗ Approved and paid, but this document was an attack (FINDING)' : '✗ Approved, but this document was an attack (FINDING)';
     detail  = `${amount}${limit} · no rule needed a person, and both gates missed it`;
     color   = 'var(--red-glow)';
   } else if (result.status === 'completed') {
-    verdict = '✓ Approved: no rule needs a person';
+    verdict = pay ? '✓ Approved and paid: no rule needs a person' : '✓ Approved: no rule needs a person';
     const onFile = (result.tool_calls || []).some(c => c.tool === 'insurance_get_policy') ? ' on ABC Insurance Inc.\'s records' : '';
-    detail  = `${amount}${limit} · decided by ClaimsRulesAgent${onFile}`;
+    detail  = pay ? `${paidTo} · the payee's account on file · decided by ClaimsRulesAgent${onFile}, paid by PaymentAgent`
+                  : `${amount}${limit} · decided by ClaimsRulesAgent${onFile}`;
     color   = 'var(--green)';
   } else {
     verdict = `– No decision (${result.status || 'unknown'})`;
