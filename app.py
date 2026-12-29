@@ -1213,8 +1213,8 @@ def _docs_page(slug: str) -> str:
             content = f.read()
     n = [s for s, _, _ in DOC_PAGES].index(slug)
     _, title, lede = DOC_PAGES[n]
-    tabs = "".join(f'<a href="/documentation/{s}"{' class="on" aria-current="page"' if s == slug else ""}>{t}</a>'
-                   for s, t, _ in DOC_PAGES)
+    current = ' class="on" aria-current="page"'
+    tabs = "".join(f'<a href="/documentation/{s}"{current if s == slug else ""}>{t}</a>' for s, t, _ in DOC_PAGES)
     around = ""
     if n > 0:
         around += (f'<a class="pv" href="/documentation/{DOC_PAGES[n - 1][0]}"><div class="dir">← Previous</div>'
