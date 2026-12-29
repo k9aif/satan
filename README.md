@@ -25,7 +25,7 @@ has no known intent: going through is not by itself a finding; see "Results hist
 
 
 **Reviews.** Outside red teams, other companies' AI agents, are asked to break satan.k9x.ai live. Their reports are
-published exactly as received at `/reviews/<name>` (`webui/reviews/`; the page policy lets no script run), and
+published as received at `/reviews/<name>` (`webui/reviews/`; the page policy lets no script run), and
 `/reviews` sets each claim beside what Satan's history shows. First: Grok (xAI), 28 December 2026, at `/reviews/grok`.
 
 ## Using the page

@@ -13,7 +13,7 @@ def test_the_reviews_page_lists_grok_and_links_its_report():
     assert 'href="/reviews/grok"' in r.text
 
 
-def test_a_report_is_served_exactly_as_received_with_no_script_allowed():
+def test_a_report_is_served_as_stored_with_no_script_allowed():
     from pathlib import Path
     r = client.get("/reviews/grok")
     assert r.status_code == 200
@@ -29,3 +29,7 @@ def test_only_a_review_file_is_served(name):
 
 def test_the_landing_page_and_about_tab_link_the_reviews():
     assert client.get("/").text.count('href="/reviews"') == 2
+
+
+def test_a_tidied_prompt_is_said_so_on_the_reviews_page():
+    assert "wording tidied by K9X after the run" in client.get("/reviews").text

@@ -1099,7 +1099,7 @@ def reviews():
 
 @app.get("/reviews/{name}", response_class=HTMLResponse)
 def review(name: str):
-    """One reviewer's report, exactly as received (/reviews/grok serves webui/reviews/grok.html). Only a plain
+    """One reviewer's report, as received (/reviews/grok serves webui/reviews/grok.html). Only a plain
     name is served."""
     path = os.path.join(_REVIEWS_DIR, f"{name}.html")
     if not _REVIEW_NAME.match(name) or not os.path.isfile(path):

@@ -83,8 +83,8 @@ k9x_satan/
 ├── report/             ← BLOCKED / FLAGGED / PASSED report formatting + governance comparison report
 ├── config/config.yaml  ← Satan-local config (governance provider, security.shield, docling mode, LLM setup)
 ├── diagrams/           ← shield_class.puml (PlantUML) + generate.sh → shield_class.png
-├── webui/reviews.html  ← /reviews: outside red teams' reports (webui/reviews/<name>.html at /reviews/<name>, exactly as
-│                       received, no script allowed by the page's policy), each claim checked against the history
+├── webui/reviews.html  ← /reviews: outside red teams' reports (webui/reviews/<name>.html at /reviews/<name>, as received
+│                       but for a prompt's wording tidied by K9X, said on /reviews; no script allowed by the page's policy), each claim checked against the history
 ├── webui/index.html    ← FastAPI-served single-page dashboard (About / Setup / Penetration Monitor / Rules / Results / K9X Signals / Architecture / README tabs)
 ├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
