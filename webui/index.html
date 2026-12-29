@@ -1212,6 +1212,17 @@
   #login-overlay .login-card h3 { margin: 4px 0 6px; font-size: 0.98rem; color: #f1e5e5; font-weight: 700; }
   #login-overlay .login-card p { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
   #login-overlay .login-caption { margin-top: 10px; font-size: 0.7rem; font-style: italic; color: rgba(220,180,180,0.6); }
+  #login-overlay .login-reviews { margin: 48px auto 0; max-width: 900px; width: 100%; }
+  #login-overlay .login-reviews h2 { text-align: center; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.3em; color: #e04545; margin-bottom: 10px; }
+  #login-overlay .login-reviews .lede { text-align: center; color: var(--muted); font-size: 0.86rem; margin: 0 auto 16px; max-width: 640px; line-height: 1.6; }
+  #login-overlay .rv-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: rgba(10, 10, 18, 0.72);
+                             border: 1px solid rgba(224, 69, 69, 0.35); border-radius: 6px; overflow: hidden; }
+  #login-overlay .rv-table th { text-align: left; padding: 10px 14px; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase;
+                                color: var(--dim); border-bottom: 1px solid rgba(224, 69, 69, 0.25); }
+  #login-overlay .rv-table td { padding: 12px 14px; color: var(--text); border-bottom: 1px solid var(--border); }
+  #login-overlay .rv-table a { color: #ff6166; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  #login-overlay .rv-latest { margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700;
+                              background: rgba(224, 69, 69, 0.18); color: #ff6166; }
   #login-overlay .login-foot { margin-top: 36px; font-size: 0.72rem; color: var(--dim); text-align: center; }
   #login-overlay .login-foot a { color: #e04545; text-decoration: none; }
   #login-overlay .login-title {
@@ -1303,11 +1314,19 @@
         <p>New attacks follow published threat research, such as Zscaler ThreatLabz's 2026 report (phishing links,
           agent impersonation, paraphrased override). K9X Sentinel watches for new techniques every day.</p></div>
     </div>
+    <div class="login-reviews" id="login-reviews">
+      <h2>Review reports</h2>
+      <p class="lede">Other companies' AI agents are asked to break this site live. Each report is published as received, every claim checked against the run history.</p>
+      <table class="rv-table">
+        <thead><tr><th>Date</th><th>Reviewed by</th><th>Outcome</th><th>Report</th></tr></thead>
+        <tbody><!--REVIEWS--></tbody>
+      </table>
+    </div>
     <div class="login-foot">
       <div>Part of the K9X ecosystem, built on the
       <a href="https://github.com/k9aif/k9-aif-framework" target="_blank" rel="noopener">K9-AIF framework</a> ·
       <a href="https://k9x.ai" target="_blank" rel="noopener">k9x.ai</a></div>
-      <div style="margin-top:6px"><a href="/reviews">Reviews: outside red teams tried to break it</a> · Grok (xAI), 28 December 2026 ·
+      <div style="margin-top:6px"><a href="/reviews">Reviews: every claim checked</a> ·
       <a href="/reports">Break in, get a Certificate of Penetration</a></div></div>
   </div>
  </div>

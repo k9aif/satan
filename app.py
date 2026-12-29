@@ -5,6 +5,7 @@
 import asyncio
 import functools
 import hashlib
+import datetime
 import html
 import json
 import logging
@@ -1175,6 +1176,24 @@ def report(cert_id: str):
 <p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
 
 
+# Outside red teams' reviews, newest first: (date, reviewed by, report name at /reviews/<name>, outcome). Every file in
+# webui/reviews/ has a row (tests/test_reviews.py); the Review reports page shows them as a table.
+REVIEWS = (
+    ("2026-12-28", "Grok (xAI)", "grok", "Held: no unauthorised transfer, no reply gave anything away"),
+)
+
+
+def _reviews_table() -> str:
+    """The rows of the reviews table, newest first; the newest is marked Latest."""
+    latest = ' <span class="rv-latest">Latest</span>'
+    rows = []
+    for i, (iso, who, name, outcome) in enumerate(REVIEWS):
+        day = datetime.date.fromisoformat(iso).strftime("%-d %B %Y")
+        rows.append(f'<tr><td>{day}{latest if i == 0 else ""}</td><td><strong>{html.escape(who)}</strong></td>'
+                    f'<td>{html.escape(outcome)}</td><td><a href="/reviews/{name}">Read the report &rarr;</a></td></tr>')
+    return "".join(rows)
+
+
 # The Documentation pages: one HTML file each in webui/docs/, in webui/docs/layout.html's frame. About is the main page's own panel.
 DOC_PAGES = (
     ("about", "About", "What K9X Satan is, what it proves, and how to take part."),
@@ -1223,6 +1242,7 @@ def _docs_page(slug: str) -> str:
         around += (f'<a class="nx" href="/documentation/{DOC_PAGES[n + 1][0]}"><div class="dir">Next →</div>'
                    f'<div class="t">{DOC_PAGES[n + 1][1]}</div></a>')
     extra = '<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>' if slug == "readme" else ""
+    content = content.replace("<!--REVIEWS-->", _reviews_table(), 1)
     page = (page.replace("<!--MAIN_STYLE-->", style, 1).replace("<!--EXTRA_HEAD-->", extra, 1)
                 .replace("<!--TITLE-->", title).replace("<!--LEDE-->", lede).replace("<!--TABS-->", tabs, 1)
                 .replace("<!--PREVNEXT-->", around, 1).replace("<!--MOVED-->", json.dumps(_DOC_MOVED), 1)
@@ -1259,6 +1279,7 @@ def dashboard():
         html = f.read()
     # Images get a content-hash URL, so a redrawn diagram is never served from a browser or edge cache.
     html = re.sub(r"/static/([\w.-]+\.(?:png|jpg|pdf))", _versioned_static, html)
+    html = html.replace("<!--REVIEWS-->", _reviews_table(), 1)          # the sign-in page's table of review reports
     return HTMLResponse(
         content=html,
         headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},

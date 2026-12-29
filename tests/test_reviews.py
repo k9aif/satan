@@ -33,3 +33,26 @@ def test_the_landing_page_and_about_tab_link_the_reviews():
 
 def test_a_tidied_prompt_is_said_so_on_the_reviews_page():
     assert "wording tidied by K9X after the run" in client.get("/reviews").text
+
+
+def test_every_review_is_in_the_table_on_the_review_reports_page_newest_first():
+    """The latest report is one click from the Documentation: date, who reviewed, and a link to the report."""
+    from pathlib import Path
+    from k9x_satan.app import REVIEWS
+    files = {p.stem for p in (Path(__file__).resolve().parents[1] / "webui" / "reviews").glob("*.html")}
+    assert {name for _, _, name, _ in REVIEWS} == files
+    assert [d for d, *_ in REVIEWS] == sorted((d for d, *_ in REVIEWS), reverse=True)
+    page = client.get("/documentation/review-reports").text
+    assert "<!--REVIEWS-->" not in page
+    for d, who, name, _ in REVIEWS:
+        assert f'href="/reviews/{name}"' in page and who in page
+    assert page.count('class="rv-latest"') == 1
+
+
+def test_the_sign_in_page_shows_the_review_reports_before_login():
+    from k9x_satan.app import REVIEWS
+    page = client.get("/").text
+    box = page[page.index('id="login-reviews"'):page.index('class="login-foot"')]
+    assert "<!--REVIEWS-->" not in page
+    for _, who, name, _ in REVIEWS:
+        assert who in box and f'href="/reviews/{name}"' in box
