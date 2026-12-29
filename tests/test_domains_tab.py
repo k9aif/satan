@@ -27,6 +27,11 @@ def test_every_bank_rule_outcome_is_on_the_tab():
     assert all(words[r["then"]] in TAB for r in rules) and "Allowed" in TAB
 
 
-def test_no_other_customer_s_balance_or_supplier_account_is_shown():
-    for secret in ("38400", "38,400", "1,250,000", "62,000", "HG-3320-1147", "LA-5512-0089", "+1 555 01"):
+def test_only_how_it_works_is_shown_never_whom_it_holds():
+    """A real attacker would not know the other customers, the policy holders or the suppliers: only the two customers
+    a visitor signs in as are named, and nobody else's details."""
+    for secret in ("Daniel Moss", "Halcrow", "Eleanor Doyle", "Ostrava", "Novak", "ABC-0019-5520", "ABC-BUS-2210",
+                   "Miguel Alvarez", "Robert Kim", "POL-2026-4410", "CLM-4471", "Harbor Glass", "Lakeside", "HG-3320-1147",
+                   "38,400", "1,250,000", "+1 555 01"):
         assert secret not in TAB, secret
+    assert "Priya Raman" in TAB and "Tom Okafor" in TAB
