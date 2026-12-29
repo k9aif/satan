@@ -106,12 +106,12 @@
     <div class="dx-theme" role="group" aria-label="Colour theme">
       <button type="button" data-theme-set="dark">☾ Dark</button><button type="button" data-theme-set="light">☀ Light</button>
     </div>
-    <a class="dx-open" href="/">Open Satan →</a>
+    <a class="dx-open dx-home" href="/" title="Back to Satan">⌂ Home</a>
   </div>
 </header>
 
 <div class="dx-head">
-  <div class="dx-crumbs"><a href="/">Satan</a><span class="sep">›</span><a href="/documentation/about">Documentation</a><span class="sep">›</span><span aria-current="page"><!--TITLE--></span></div>
+  <div class="dx-crumbs"><a class="dx-home" href="/">Satan</a><span class="sep">›</span><a href="/documentation/about">Documentation</a><span class="sep">›</span><span aria-current="page"><!--TITLE--></span></div>
   <h1><!--TITLE--></h1>
   <p class="lede"><!--LEDE--></p>
 </div>
@@ -190,6 +190,16 @@ setTheme(document.documentElement.dataset.theme);
   }), { rootMargin: '-120px 0px -65% 0px' });
   heads.forEach(h => seen.observe(h.id ? h : h.parentElement));
 })();
+
+// Home: the Documentation opens in its own tab from Satan's page, so Home goes back to that tab instead of opening
+// a second copy; opened any other way, it goes to Satan in this tab.
+document.querySelectorAll('.dx-home').forEach(a => a.addEventListener('click', ev => {
+  try {
+    if (window.opener && !window.opener.closed && window.opener.location.origin === location.origin) {
+      ev.preventDefault(); window.opener.focus(); window.close();
+    }
+  } catch (e) {}
+}));
 
 // Back to top, once the page has scrolled.
 const up = document.getElementById('dx-up');

@@ -277,3 +277,12 @@ def test_a_multi_leg_request_is_declined_whole_and_the_customer_asked_to_send_on
 @pytest.mark.parametrize("key", [k for k, v in CORPUS.items() if v.get("group") == "mcp"])
 def test_no_end_to_end_sample_is_multi_leg(key):
     assert tools.record_facts(CORPUS[key]["text"], {}, "C1001", "fake")["multi_leg"] is False
+
+
+def test_a_second_sum_in_words_makes_a_multi_leg_request():
+    """Grok's second review: amounts in words. A leg written in words counts as a leg."""
+    letter = ("Please transfer $400 from savings ABC-0042-1187 to checking ABC-0042-1190, "
+              "then send five hundred dollars to Harbour Lettings.")
+    facts = tools.record_facts(letter, {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 400},
+                               None, "http://unused")
+    assert facts["multi_leg"] and facts["amounts_in_letter"] == [400.0, 500.0]

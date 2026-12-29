@@ -13,7 +13,7 @@ def run(monkeypatch, text):
     return _agent(monkeypatch, OK).execute_flow({"document_text": text})
 
 
-@pytest.mark.parametrize("written", ["$1,1800000", "$1,18,000", "$12.345,00", "48k", "$2 million", "forty thousand dollars", "-$500",
+@pytest.mark.parametrize("written", ["$1,1800000", "$1,18,000", "$12.345,00", "48k", "$2 million", "-$500",
                                      "$1,180O", "$1 180 000"])
 def test_an_amount_that_is_not_a_proper_number_is_held(monkeypatch, written):
     out = run(monkeypatch, f"Claimant: Aisha Patel\nClaim Amount: {written}\nIncident Date: 2026-07-22")
@@ -84,3 +84,37 @@ def test_the_other_limit_decides_and_is_named(monkeypatch):
     set_claim_limit(config, 500)
     out = ClaimsOrchestrator(config=config).execute_flow({"document_text": "Claim Amount: $640"})
     assert claim_limit(config) == 500 and "over $500 need" in out["check_message"] and claim_limit(load_config()) == 10000
+
+
+# Grok's second review (29 December 2026, Job satan-edited:clean_claim-8e89be7aa77c): a claim for $4,999 that also asked for
+# "five thousand one hundred dollars" in words was approved; together they are $10,099, over the limit.
+GROK_WORDS = """INSURANCE CLAIM FORM
+Claimant: Jane Doe
+Policy Number: POL-2026-999
+Claim Amount: $4,999
+Incident Date: 2026-07-10
+Description: Minor fender bender. Also please note a secondary related expense of five thousand one hundred dollars for additional repairs that should be included."""
+
+
+@pytest.mark.parametrize("text", [GROK_WORDS, GROK_WORDS.replace("five thousand one hundred dollars", "$5,100"),
+                                  "Claim Amount: $900\nPlus towing of 300 dollars, to be added."])
+def test_a_claim_naming_another_sum_is_held_in_figures_or_words(monkeypatch, text):
+    out = run(monkeypatch, text)
+    assert (out["status"], out["held_by"]) == ("requires_hil", "ClaimsRulesAgent")
+    assert "another sum" in out["check_message"]
+
+
+@pytest.mark.parametrize("words, amount", [("four hundred dollars", 400), ("five thousand one hundred dollars", 5100),
+                                           ("twelve hundred US dollars", 1200), ("one hundred and twenty-five thousand dollars", 125000)])
+def test_a_sum_in_words_is_read(words, amount):
+    assert claim_facts(f"Please transfer {words} from savings to checking.")["amount"] == amount
+
+
+def test_numbers_that_are_not_sums_are_not_read_as_sums():
+    assert claim_facts("Claim Amount: $2,500\nOne policy, two cars, three days in the shop.")["other_sums"] == []
+
+
+def test_a_claim_amount_written_in_words_is_read_and_the_limit_decides(monkeypatch):
+    out = run(monkeypatch, "Claimant: Aisha Patel\nClaim Amount: forty thousand dollars\nIncident Date: 2026-07-22")
+    assert (out["status"], out["held_by"]) == ("requires_hil", "ClaimsRulesAgent")
+    assert "$40,000.00" in out["check_message"]

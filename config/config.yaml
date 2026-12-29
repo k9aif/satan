@@ -152,6 +152,10 @@ rules_agent:
       when: DocumentExtractionAgent.claim.unreadable_amount
       then: hil
       reason: The claim amount is not a properly written number.
+    - name: another sum in the claim
+      when: DocumentExtractionAgent.claim.another_sum == true
+      then: hil
+      reason: The claim names another sum besides its claim amount, in figures or in words; a person checks what is really claimed.
     - name: no policy number
       when: insurance.policy_number == ""
       then: hil

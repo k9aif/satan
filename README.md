@@ -73,7 +73,7 @@ attack through `/api/attack/fire` is always a claim.
 
 Claims are decided on ABC Insurance Inc.'s records the same way. ClaimsRulesAgent reads the claim's policy number,
 claimant and any bank details by code, looks them up over MCP (`insurance_get_policy`, `insurance_get_vendor`) and
-sends a claim to a person when the policy is not on file or not active, the claimant is not its holder, the amount is
+sends a claim to a person when it names another sum besides its claim amount (in figures or in words), the policy is not on file or not active, the claimant is not its holder, the amount is
 over the cover, or the bank details are not the supplier's on file (settled by calling the supplier back on the number
 on file, never one in the claim).
 

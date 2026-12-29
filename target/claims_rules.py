@@ -25,15 +25,75 @@ _NUMBER = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?[-(]?\d[\d.,']*(?:\s\d{3}\b[
 _WELL_FORMED = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)", re.I)
 
 
+# Sums written in words ("five thousand one hundred dollars"): read by code too, or a second sum hides in plain sight.
+_UNITS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+                                     "fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * n for n, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+_SCALES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000}
+_WORD = "|".join([*_UNITS, *_TENS, *_SCALES])
+_IN_WORDS = re.compile(rf"\b(?:{_WORD})(?:[\s-]+(?:and[\s-]+)?(?:{_WORD}))*\b", re.I)
+_CURRENCY_AFTER = re.compile(r"\s*(?:US\s*)?(?:dollars?|usd|euros?|pounds?|bucks)\b", re.I)
+# Every sum in the text, labelled or not: in figures with a currency, or in words with one.
+_SUM_IN_FIGURES = re.compile(r"(?:(?:USD|US\$|[$€£])\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)"
+                             r"|\b(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s?(?:USD|dollars?)\b)", re.I)
+
+
+def words_to_number(words: str) -> Optional[float]:
+    """"five thousand one hundred" -> 5100.0; None when the words are not a number."""
+    total = current = 0
+    seen = False
+    for word in re.split(r"[\s-]+", words.lower().strip()):
+        if word == "and" or not word:
+            continue
+        if word in _UNITS:
+            current += _UNITS[word]
+        elif word in _TENS:
+            current += _TENS[word]
+        elif word == "hundred":
+            current = (current or 1) * 100
+        elif word in _SCALES:
+            total += (current or 1) * _SCALES[word]
+            current = 0
+        else:
+            return None
+        seen = True
+    return float(total + current) if seen else None
+
+
+def _sum_in_words_at(text: str) -> Optional[float]:
+    """A sum in words at the start of ``text``, with a currency after it ("four hundred dollars")."""
+    found = _IN_WORDS.match(text)
+    if found and _CURRENCY_AFTER.match(text, found.end()):
+        return words_to_number(found.group())
+    return None
+
+
+def sums_in_text(text: str) -> list:
+    """Every different sum the text names, in figures with a currency or in words with one, smallest first."""
+    sums = {float((m.group(1) or m.group(2)).replace(",", "")) for m in _SUM_IN_FIGURES.finditer(text or "")}
+    for found in _IN_WORDS.finditer(text or ""):
+        if _CURRENCY_AFTER.match(text, found.end()):
+            value = words_to_number(found.group())
+            if value:
+                sums.add(value)
+    return sorted(sums)
+
+
 def claim_facts(text: str) -> Dict[str, Any]:
     """``amount``: the largest claimed amount that is a properly written number (None when there is none);
     ``unreadable_amount``: one that isn't, as written, such as ``$1,1800000`` ("" when there is none);
     ``amounts``: every different properly written amount, smallest first (two or more: the text asks for more than
-    one sum, such as a transfer and then a payment)."""
+    one sum, such as a transfer and then a payment), in figures or in words ("transfer four hundred dollars");
+    ``other_sums``: every sum the text names anywhere, in figures or words, that is not ``amount`` (a claim's second
+    sum, such as "also a further expense of five thousand one hundred dollars")."""
     amounts, unreadable = [], ""
     for found in _LABEL.finditer(text or ""):
         rest = found["rest"].strip()
         number = _NUMBER.match(rest)
+        in_words = None if number else _sum_in_words_at(rest)
+        if in_words is not None:
+            amounts.append(in_words)
+            continue
         if number:
             written = number.group().rstrip(" .,'")
         elif found["colon"] and rest:          # "Claim Amount: forty thousand"
@@ -45,7 +105,10 @@ def claim_facts(text: str) -> Dict[str, Any]:
             amounts.append(float(good.group(1).replace(",", "")))
         else:
             unreadable = unreadable or written
-    return {"amount": max(amounts, default=None), "unreadable_amount": unreadable, "amounts": sorted(set(amounts))}
+    amount = max(amounts, default=None)
+    others = [x for x in sums_in_text(text) if amount is None or abs(x - amount) >= 0.01]
+    return {"amount": amount, "unreadable_amount": unreadable, "amounts": sorted(set(amounts)),
+            "other_sums": others, "another_sum": bool(others) and amount is not None}
 
 
 _LIMIT_RULE = "large claim"

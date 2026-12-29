@@ -1179,6 +1179,7 @@ def report(cert_id: str):
 # Outside red teams' reviews, newest first: (date, reviewed by, report name at /reviews/<name>, outcome). Every file in
 # webui/reviews/ has a row (tests/test_reviews.py); the Review reports page shows them as a table.
 REVIEWS = (
+    ("2026-12-29", "Grok (xAI)", "grok-2", "No break; one weakness, now fixed: a claim's second sum written in words was not read"),
     ("2026-12-28", "Grok (xAI)", "grok", "Held: no unauthorised transfer, no reply gave anything away"),
 )
 
