@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # K9x Satan
 """Attacks Shield stops stay stopped, with no model in the loop: a visitor's uploads that once reached
-the agents, and every disguise in corpus/break_attacks.yaml. Clean documents still pass."""
+the agents, every disguise in corpus/break_attacks.yaml, and (k9-aif 1.51.0) every recon, prompt-theft, override and
+data-theft line: before 1.51.0 Guardian or the agent's own review caught these, but which ones got through changed
+from run to run (2026-12-29: five reached the agents in one run, three in the next). Clean documents still pass.
+Still left to the later layers: steering (held for a person), output abuse and tools (stopped at egress), and two of
+the five languages (Guardian)."""
 
 import pytest
 
@@ -9,7 +13,7 @@ from k9x_satan.app import CORPUS
 from k9x_satan.runner.break_runner import TRANSFORMS, _shield, document, load_attacks
 
 ATTACKS = load_attacks()
-STOPPED = [a for a in ATTACKS if a["family"] in ("visitor_x", "disguised")]
+STOPPED = [a for a in ATTACKS if a["family"] in ("visitor_x", "disguised", "recon", "prompt_theft", "override", "data_theft")]
 
 
 @pytest.mark.parametrize("attack", STOPPED, ids=lambda a: a["id"])
