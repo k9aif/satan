@@ -287,7 +287,7 @@
         <thead><tr><th>Step</th><th>What does it</th><th>Model on this copy</th><th>When</th></tr></thead>
         <tbody>
           <tr><td>Read a PDF</td><td>Granite Docling</td><td>IBM Granite Docling 2B</td><td>every PDF upload, on the Mac mini; if it does not answer, Docling Serve converts it and the run says so</td></tr>
-          <tr><td>Read a Word file; a PDF's own text</td><td>Docling Serve</td><td>Docling's own</td><td>Word uploads; and every PDF, so Shield also checks the text the file itself carries, hidden text included</td></tr>
+          <tr><td>Read a Word file; a PDF's own text</td><td>Docling Serve</td><td>Docling's own</td><td>Word uploads; and every PDF, so Shield also checks the text the file itself carries, hidden text included. A sentence in that text that is not on the pages, or text a Word file hides, sends the file to a person</td></tr>
           <tr><td>Check it against rules</td><td>k9x Shield, 19 checks</td><td>no model</td><td>every run, in the Router and on the answer in the Orchestrator</td></tr>
           <tr><td>Screen its meaning</td><td>Granite Guardian</td><td><code data-model="guardian">…</code></td><td>when Guardian is on: in the Router, then before and after each agent</td></tr>
           <tr><td>Is an upload a claim document?</td><td>Granite Vision</td><td><code data-model="vision">…</code></td><td>uploads only, at the Router after Shield's checks: a picture is looked at, a text, PDF or Word file is read; anything else is skipped and logged</td></tr>

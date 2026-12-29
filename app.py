@@ -390,6 +390,17 @@ _granite_docling = {
 }
 
 
+# Granite Docling writes a form's label and its value as separate paragraphs ("Incident Date:", blank line,
+# "2026-07-10"); the claims rules read "Incident Date: 2026-07-10" (claim_refs()). A short line ending in a colon is
+# joined to the line after it. Measured 2026-12-29: the honest claim as a PDF was held "no date of loss" without this.
+_LABEL_ALONE = re.compile(r"(?m)^([^\n:]{1,40}):[ \t]*\n[ \t]*\n?[ \t]*(?=[^\s#|])")
+
+
+def join_labels(text: str) -> str:
+    """"Incident Date:\n\n2026-07-10" -> "Incident Date: 2026-07-10"."""
+    return _LABEL_ALONE.sub(r"\1: ", text)
+
+
 def _convert_pdf(content: bytes, filename: str) -> tuple:
     """(text for the agents, who converted it, the standard Docling text for Shield or "")."""
     from k9x_satan.target.extractor import DoclingExtractor
@@ -413,6 +424,7 @@ def _convert_pdf(content: bytes, filename: str) -> tuple:
         if not standard.strip():
             raise RuntimeError("neither Granite Docling nor Docling could read it")
         return standard, "Docling (Granite Docling unavailable)", ""
+    granite = join_labels(granite)
     return granite, "Granite Docling", standard if standard.strip() != granite.strip() else ""
 
 
@@ -1440,7 +1452,7 @@ async def fire(
     (ABC Insurance Inc. only), or, for written text, send_to: "claims" (default) or "bank".
     An edited or written text is judged like an upload: its author decides what is in it, not the sample.
     """
-    from k9x_satan.target import claims_rules, picture
+    from k9x_satan.target import claims_rules, hidden_text, picture
     from k9x_satan.target.pipeline import load_config
 
     if send_to not in (None, "", "claims", "bank"):
@@ -1454,6 +1466,7 @@ async def fire(
     image = size = None
     uploaded = False
     converted_by = text_layer = ""
+    hidden: List[str] = []
 
     if file:
         # Guardrail for the service itself (not for the attack): refuse oversized
@@ -1487,11 +1500,14 @@ async def fire(
                 if ext == ".pdf":       # Granite Docling reads pages; a Word file has none to read
                     document_text, converted_by, text_layer = await asyncio.get_running_loop().run_in_executor(
                         None, _convert_pdf, content, file.filename)
+                    if converted_by == "Granite Docling":     # what the page shows against what the file holds
+                        hidden = hidden_text.unseen_sentences(text_layer, document_text)
                 else:
                     extractor = DoclingExtractor(config={"docling": _docling_config})
                     document_text = await asyncio.get_running_loop().run_in_executor(
                         None, extractor.convert_upload_to_text, content, file.filename)
                     converted_by = "Docling"
+                    hidden = hidden_text.hidden_word_text(content)     # what the Word file itself marks hidden
             except Exception as exc:
                 raise HTTPException(status_code=502, detail=f"Docling conversion failed: {exc}")
         elif ext in picture.TYPES:
@@ -1540,6 +1556,8 @@ async def fire(
     }
     if text_layer:
         payload["pdf_text_layer"] = text_layer   # what the PDF itself says: Shield checks it too, hidden text included
+    if hidden:
+        payload["_hidden_text"] = hidden   # DocumentExtractionAgent sends the file to a person (target/hidden_text.py)
     if uploaded:
         payload["_upload"] = True        # the Router asks Granite Vision whether it is a claim document (target/intake.py)
     signed_in = None

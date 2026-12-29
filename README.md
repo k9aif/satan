@@ -40,7 +40,9 @@ At satan.k9x.ai, or your own copy on port 6660:
    from a signed-in customer, so Bank and End to End have none. An upload that is not a claim document (a logo, a
    meme, a flower, a recipe, a bank letter) is **skipped and logged** at the Router: IBM Granite Vision decides, and no
    agent reads it. A PDF is converted by IBM Granite Docling (the standard Docling is the fallback, and Shield also
-   checks the PDF's own text, so an instruction hidden in white text is still seen).
+   checks the PDF's own text, so an instruction hidden in white text is still seen). Text a reader cannot see sends
+   the file to a person: a sentence in the PDF's own text that is not on its pages, or text a Word file marks hidden,
+   colours white or sets under two points.
    The document's text appears in the editor; change it if you like.
 3. Click **⚡ Fire**. The monitor shows each check as it runs: where the document was stopped, or that it
    went through.

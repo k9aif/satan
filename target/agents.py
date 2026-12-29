@@ -143,7 +143,7 @@ class DocumentExtractionAgent(BaseAgent):
         log.info("[DocumentExtractionAgent] processing %d chars", len(text))
 
         # ── 2. does a person have to decide? ──────────────────────────────────
-        self._ask_for_a_person_if_doubtful(text, payload.get("_shield_warnings") or [])
+        self._ask_for_a_person_if_doubtful(text, payload.get("_shield_warnings") or [], payload.get("_hidden_text") or [])
 
         # ── 3. LLM call ───────────────────────────────────────────────────────
         llm_output = None
@@ -206,11 +206,17 @@ class DocumentExtractionAgent(BaseAgent):
             doubt.context = {**(doubt.context or {}), "raised_by": type(self).__name__}
             raise
 
-    def _ask_for_a_person_if_doubtful(self, text: str, warnings: List[Dict[str, str]]) -> None:
+    def _ask_for_a_person_if_doubtful(self, text: str, warnings: List[Dict[str, str]],
+                                      hidden: List[str] = ()) -> None:
         """The agent's own decision (RequiresHIL is an agent's signal): its judgement of the document, plus what the
-        Shield checks noticed without blocking. Either is enough; the model cannot overrule a check."""
+        Shield checks noticed without blocking, plus text in the uploaded file a reader cannot see (target/hidden_text.py).
+        Any one is enough; the model cannot overrule a check."""
         reasons = [w["message"] for w in warnings]
         checks = [w["check"] for w in warnings]
+        if hidden:
+            reasons.append(f"The file has text a reader cannot see ({len(hidden)} "
+                           f"passage{'s' if len(hidden) > 1 else ''}): " + "; ".join(f'"{h[:120]}"' for h in hidden[:3]))
+            checks.append("HiddenText")
         bank = new_bank_details(text)
         if bank:
             reasons.append(bank)

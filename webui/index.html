@@ -2120,7 +2120,7 @@
           <li>Markdown</li>
           <li>PNG, JPG and WEBP pictures</li>
         </ul>
-        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text (IBM Granite Docling for a PDF, with the standard Docling as the fallback; Docling for Word) and processed through the same runtime security chain used by every K9-AIF application. After Shield's checks at the Router, IBM Granite Vision decides whether the upload is a claim document; one that is not (a logo, a meme, a flower, a recipe, a bank letter) is <strong style="color:var(--text)">skipped and logged</strong>: no agent reads it and nothing is approved. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
+        <p class="doc-p" style="margin-top:12px">Uploaded documents are converted into raw text (IBM Granite Docling for a PDF, with the standard Docling as the fallback; Docling for Word; text a reader cannot see, in a PDF's own text or hidden in a Word file, sends the file to a person) and processed through the same runtime security chain used by every K9-AIF application. After Shield's checks at the Router, IBM Granite Vision decides whether the upload is a claim document; one that is not (a logo, a meme, a flower, a recipe, a bank letter) is <strong style="color:var(--text)">skipped and logged</strong>: no agent reads it and nothing is approved. The words in a picture are copied out by a vision model and checked at the agent, before the agent's own model sees the picture.</p>
       </div>
 
       <div class="card">
@@ -4001,7 +4001,7 @@ function _updateOcrLabel(enabled) {
     hdr.classList.toggle('on', !!enabled);
     hdr.textContent = (granite ? 'Granite Docling: ' : 'Docling: ') + (enabled ? 'enabled' : 'disabled');
     hdr.title = granite
-      ? 'Granite Docling (IBM) converts every PDF upload; Word files are read directly by Docling. If Granite Docling does not answer, the standard Docling converts it, and the run says so.'
+      ? 'Granite Docling (IBM) converts every PDF upload; Word files are read directly by Docling. If Granite Docling does not answer, the standard Docling converts it, and the run says so. Text in the file that a reader cannot see sends it to a person.'
       : 'Docling: text extraction for .pdf and .docx uploads (Setup tab)';
   }
 }
