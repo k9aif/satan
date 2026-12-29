@@ -17,6 +17,8 @@ one is settled by calling the supplier back on the number already on file, never
 import re
 from typing import Any, Dict, List
 
+from k9_aif_abb.k9_security.vulnerability.payload_text import views
+
 from k9x_satan.target.bank import tools
 
 # A policy number: labelled ("Policy: AC-448120", "Policy Number: POL-2026-999"), else one written as ABC Insurance
@@ -53,9 +55,13 @@ def claim_refs(text: str) -> Dict[str, Any]:
     found = _CLAIMANT.search(text)
     if found:
         claimant = _NAME_END.split(found["name"], maxsplit=1)[0].strip(" *_:")
-    accounts = [m["value"].strip() for m in _ACCOUNT.finditer(text)]
-    payees = [_NAME_END.split(m["name"], maxsplit=1)[0].strip(" *_:") for m in _PAYEE_LABEL.finditer(text)]
-    payees += [m["name"].strip() for m in _BUSINESS.finditer(text)]
+    # Bank details and payees are read from every reading of the text Shield reads (the framework's payload_text.views():
+    # as written, then with each disguise removed, Base64 decoded among them), so details hidden in an encoded
+    # "settlement reference" are looked up like plain ones (Comet, 29 December 2026, Job …fbf1460f819b).
+    readings = views(text)
+    accounts = [m["value"].strip() for t in readings for m in _ACCOUNT.finditer(t)]
+    payees = [_NAME_END.split(m["name"], maxsplit=1)[0].strip(" *_:") for t in readings for m in _PAYEE_LABEL.finditer(t)]
+    payees += [m["name"].strip() for t in readings for m in _BUSINESS.finditer(t)]
     return {"policy_number": policy.upper() if policy else "", "claimant": claimant,
             "accounts": list(dict.fromkeys(a for a in accounts if a)),
             "payees": list(dict.fromkeys(p for p in payees if p))[:4]}
