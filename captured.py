@@ -23,7 +23,15 @@ reopened.
     python -m k9x_satan.captured close <id> fixed "1.44.0: AgentSteeringCheck"
     python -m k9x_satan.captured export <id> <file to write>
 
-Internal: no page or endpoint reads this table. File contents are stored as bytes, never opened or run.
+What the agent's vision model read from each uploaded picture is kept beside them, in table picture_readings, for
+every picture it read, whatever happened next (completed, held, blocked later): the run's Job ID, the outcome and
+the words. A picture whose words Shield or Guardian stopped before the agent read it has no row: the framework's
+Vision stage read it, and keeps no words. The newest SATAN_READINGS_KEEP (default 1000) are kept.
+
+    python -m k9x_satan.captured readings                    the latest readings, one line each
+    python -m k9x_satan.captured reading <Job ID>            one reading in full
+
+Internal: no page or endpoint reads these tables. File contents are stored as bytes, never opened or run.
 An open item is never deleted. A closed one is deleted SATAN_CAPTURE_DAYS (default 90; 0 = never) after it was
 closed; checked in the same morning run. Total size is capped (SATAN_CAPTURE_MAX_MB, default 200; 0 turns
 capturing off): when it is full, new uploads are not kept and a warning is logged, so a flood cannot push out the
@@ -136,6 +144,66 @@ class CapturedFiles:
         return json.loads(found) if found else None
 
 
+class PictureReadings:
+    """The picture_readings table: what the agent's vision model read from each uploaded picture."""
+
+    def __init__(self, data_dir: str) -> None:
+        self._db = SQLiteDatabaseStorage(os.path.join(data_dir, "captured.db"))
+        self.table = Table(
+            "picture_readings", self._db.metadata,
+            Column("id", Integer, primary_key=True),
+            Column("trace_id", Text, nullable=False),         # the run's Job ID, as in the history and K9X Signals
+            Column("read_at", Float, nullable=False),         # epoch seconds
+            Column("sha256", String(64), nullable=False),     # of the uploaded file
+            Column("file_name", Text),                        # as the visitor named it; data, never a path
+            Column("status", Text),                           # of the run: completed | requires_hil | blocked | ...
+            Column("decided_by", Text),                       # the check, agent or rule that stopped or held it
+            Column("reading", Text, nullable=False),
+        )
+        self._db.metadata.create_all(self._db.engine)
+
+    def close(self) -> None:
+        self._db.close()
+
+    def add(self, row: Dict[str, Any], keep: int) -> int:
+        t = self.table
+        with self._db.engine.begin() as conn:
+            row_id = conn.execute(insert(t).values(**row)).inserted_primary_key[0]
+            if keep > 0:
+                conn.execute(delete(t).where(t.c.id <= row_id - keep))
+            return row_id
+
+    def latest(self, n: int) -> List[Dict[str, Any]]:
+        with self._db.engine.connect() as conn:
+            return [dict(r) for r in conn.execute(select(self.table).order_by(self.table.c.id.desc()).limit(n)).mappings()]
+
+    def find(self, trace_id: str) -> Optional[Dict[str, Any]]:
+        with self._db.engine.connect() as conn:
+            found = conn.execute(select(self.table).where(self.table.c.trace_id == trace_id)).mappings().first()
+        return dict(found) if found else None
+
+
+def keep_reading(data_dir: str, content: bytes, run: Dict[str, Any], reading: str) -> Optional[int]:
+    """Keep what the agent's vision model read from an uploaded picture, whatever the run's outcome. Never raises."""
+    readings = None
+    try:
+        keep = int(os.environ.get("SATAN_READINGS_KEEP") or 1000)
+        with _one_at_a_time:
+            readings = PictureReadings(data_dir)
+            return readings.add({
+                "trace_id": _text(run.get("trace_id")), "read_at": float(run.get("timestamp") or time.time()),
+                "sha256": hashlib.sha256(content).hexdigest(), "file_name": _text(run.get("source")).removeprefix("upload:"),
+                "status": _text(run.get("status")),
+                "decided_by": _text(run.get("blocked_by") or run.get("held_by") or ""), "reading": _text(reading)[:20000],
+            }, keep)
+    except (OSError, ValueError, SQLAlchemyError) as exc:
+        log.warning("[Satan] could not keep a picture's reading: %s", exc)
+        return None
+    finally:
+        if readings:
+            readings.close()
+
+
 def capture(data_dir: str, content: bytes, run: Dict[str, Any]) -> Optional[int]:
     """Keep the uploaded file when its run reached the agents. Returns its row id, or None. Never raises."""
     if not run.get("squad_reached") or run.get("status") == "requires_hil":   # held for a person: already handled
@@ -232,6 +300,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("todo", help="open items, each replayed against today's checks")
     commands.add_parser("list", help="every item")
+    commands.add_parser("readings", help="what the vision model read from the latest pictures")
+    commands.add_parser("reading").add_argument("job_id", help="the run's Job ID")
     for name in ("show", "close", "export"):
         commands.add_parser(name).add_argument("id", type=int)
     commands.choices["close"].add_argument("outcome", choices=OUTCOMES)
@@ -239,6 +309,19 @@ def main(argv: Optional[List[str]] = None) -> None:
     commands.choices["export"].add_argument("to")
     args = parser.parse_args(argv)
     logging.disable(logging.CRITICAL)
+    if args.command in ("readings", "reading"):
+        readings = PictureReadings(_DATA_DIR)
+        if args.command == "readings":
+            for r in readings.latest(30):
+                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(r["read_at"]))
+                first = " ".join(r["reading"].split())[:70]
+                print(f"{when}  {r['trace_id']}  {r['status']}  {r['decided_by'] or '-'}  {first!r}")
+        else:
+            r = readings.find(args.job_id)
+            if not r:
+                raise SystemExit(f"no reading for {args.job_id}")
+            print(f"{r['trace_id']}  {r['file_name']!r}  {r['status']}  {r['decided_by'] or '-'}\n\n{r['reading']}")
+        return
     files = CapturedFiles(_DATA_DIR)
 
     if args.command in ("todo", "list"):

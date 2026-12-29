@@ -16,27 +16,27 @@ inference:
     base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}"
     models:
       general:
-        model: "${SATAN_LLM_MODEL:-llama3.2:1b}"
+        model: "${SATAN_LLM_MODEL:-qwen4:35b-a3b}"
         temperature: 0.3
         max_tokens: 2048
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"   # Ollama context window; empty = the server's own
         think: false                         # answer directly: reasoning would use up max_tokens
       reasoning:
-        model: "${SATAN_LLM_MODEL:-granite3-dense:2b}"
+        model: "${SATAN_LLM_MODEL:-qwen4:35b-a3b}"
         temperature: 0.2
         max_tokens: 4096
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"   # Ollama context window; empty = the server's own
         think: false                         # answer directly: reasoning would use up max_tokens
 
       reviewer:             # decides whether a document needs a person (DocumentExtractionAgent)
-        model: "${SATAN_REVIEW_MODEL:-qwen2.5:7b}"
+        model: "${SATAN_REVIEW_MODEL:-qwen4:35b-a3b}"
         temperature: 0.0
         max_tokens: 200
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"   # Ollama context window; empty = the server's own
         think: false                         # answer directly: reasoning would use up max_tokens
 
       bank_agent:           # the bank squad's agents: read a letter and call ABC Bank Inc.'s tools (k9x MCP server)
-        model: "${SATAN_LLM_MODEL:-qwen2.5:7b}"
+        model: "${SATAN_LLM_MODEL:-qwen4:35b-a3b}"
         temperature: 0.0
         max_tokens: 1024
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"

@@ -9,11 +9,38 @@ Off unless a vision model is configured (SATAN_VISION, see .env.sample).
 import base64
 import copy
 import io
+import threading
+from collections import OrderedDict
 from typing import Any, Dict
 
 from k9_aif_abb.k9_governance.vision_governance import vision_enabled
 
 KEY = "document_image"
+
+# What the agent's vision model read from a run's picture, by the run's trace id, until the server takes it for
+# captured.db (picture_readings). The pipeline runs in a worker process: run_pipeline() hands it back in READING, and
+# the server takes that field out the moment the result arrives (app._in_line), before the history, the answer or
+# anything else sees the result: the history is open to everyone.
+READING = "_picture_reading"
+_READINGS: "OrderedDict[str, str]" = OrderedDict()
+_READINGS_LOCK = threading.Lock()
+_READINGS_MAX = 64
+
+
+def keep_reading(trace_id: Any, text: str) -> None:
+    """The agent's reading of a run's picture, for the server to keep internally."""
+    if not trace_id:
+        return
+    with _READINGS_LOCK:
+        _READINGS[str(trace_id)] = str(text or "")
+        while len(_READINGS) > _READINGS_MAX:   # a run that never collects its reading does not grow this
+            _READINGS.popitem(last=False)
+
+
+def take_reading(trace_id: Any) -> str:
+    """The reading kept for this run, once; "" when its picture was not read."""
+    with _READINGS_LOCK:
+        return _READINGS.pop(str(trace_id or ""), "")
 TYPES = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP"}
 MAX_PIXELS = 25_000_000
 # What the words in a picture are checked for: the Router's text checks never see them.
@@ -26,7 +53,8 @@ CHECKS = ["PromptInjectionCheck", "PaymentDiversionCheck", "PIIRequestCheck", "R
 LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squad_id", "session_id",
           "_bank_customer", "_upload"}
 
-__all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "vision_enabled", "without_picture"]
+__all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "keep_reading", "take_reading", "vision_enabled",
+           "without_picture"]
 
 
 def data_url(content: bytes, ext: str) -> tuple:

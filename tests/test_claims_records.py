@@ -56,6 +56,13 @@ def insurer(monkeypatch):
         tools._record(tool, args, out, 0.0)
         return out
     monkeypatch.setattr(tools, "call", fake_call)
+    # A fixed model answer: these tests are about the insurer's records, and a real model's text varies (a small
+    # local model repeating itself tripped SemanticDriftCheck's loop trap at egress, about one run in three).
+    from types import SimpleNamespace
+    from k9x_satan.target import agents
+    monkeypatch.setattr(agents, "llm_invoke", lambda config, request, **_: SimpleNamespace(
+        output='{"sentence": "", "why": ""}' if request.task_type == "document_review" else "claimant, policy, amount",
+        model_alias="fixed"))
     config = pipeline.load_config()
     config.setdefault("governance", {})["provider"] = "noop"
 

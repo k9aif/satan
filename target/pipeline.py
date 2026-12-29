@@ -118,6 +118,9 @@ def run_pipeline(payload: dict, config: dict = None) -> dict:
     except (Blocked, Held) as stopped:
         result = stopped.result
     result["trace_id"] = payload["trace_id"]
+    reading = picture.take_reading(payload["trace_id"])   # the agent's, in this worker process: the server keeps it internally
+    if reading:
+        result[picture.READING] = reading
     # Bubble extraction metadata up to the API result
     result["extraction_method"]   = payload.get("extraction_method", "naive")
     result["extracted_count"]     = payload.get("extracted_count", 0)

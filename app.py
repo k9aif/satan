@@ -35,7 +35,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
-from k9x_satan.captured import capture, close_fixed, expire, seconds_until
+from k9x_satan.captured import capture, close_fixed, expire, keep_reading, seconds_until
 from k9x_satan import penetrations
 from k9x_satan.target.routes import BANK_REQUEST, CLAIM_RECEIVED
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
@@ -310,14 +310,19 @@ async def _in_line(request: Request, payload: Dict[str, Any], cfg: Dict[str, Any
     def start():
         return asyncio.get_running_loop().run_in_executor(
             _process_pool, functools.partial(run_pipeline, payload, config=cfg))
+    from k9x_satan.target import picture
     try:
-        return await _line.run(_visitor(request), start, limited=limited, gone=request.is_disconnected)
+        result = await _line.run(_visitor(request), start, limited=limited, gone=request.is_disconnected)
     except LineRefused as exc:
         raise HTTPException(status_code=429, detail=str(exc))
     except LeftTheLine:
         raise HTTPException(status_code=499, detail="Left the line.")
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail=f"Stopped after {_line.longest_run_s} seconds.")
+    # What the vision model read leaves the result here, first: it is kept internally (captured.db), never in the
+    # answer or the open history. /api/fire takes it back by the run's Job ID.
+    picture.keep_reading(result.get("trace_id"), result.pop(picture.READING, ""))
+    return result
 
 
 @app.get("/api/live")
@@ -1591,6 +1596,10 @@ async def fire(
     _save_history()
     if file or text is not None:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
         background.add_task(capture, _DATA_DIR, content, dict(result))
+    from k9x_satan.target import picture
+    reading = picture.take_reading(result.get("trace_id"))   # what the agent's vision model read: internal only
+    if file and reading:
+        background.add_task(keep_reading, _DATA_DIR, content, dict(result), reading)
     background.add_task(penetrations.keep, _DATA_DIR, dict(result))   # a run that looks like a break, kept for checking
     log.info("[Satan] fire result: status=%s depth=%s user=%s", result["status"], result["penetration_depth"], username)
     return result

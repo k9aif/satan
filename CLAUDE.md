@@ -92,7 +92,7 @@ k9x_satan/
 │                       review-reports, readme; /documentation opens the first; About is only the main page's tab,
 │                       /documentation/about sends there) in layout.html's frame: tabs, dark/light switch,
 │                       contents on the left of long pages, previous/next, back to top (app.py DOC_PAGES)
-├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them)
+├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them); table picture_readings: what the agent's vision model read from every uploaded picture, whatever happened next (`captured readings`, `captured reading <Job ID>`); the pipeline runs in a worker process, so `run_pipeline()` hands the reading back in `picture.READING` and `app._in_line` takes it out of the result first, never into the history (`tests/test_picture.py`)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
 ├── signals_view.py     ← reads one run from the K9X Signals API for the K9X Signals tab (read-only login)
 ├── waiting_line.py     ← WaitingLine: one fire at a time, five wait, limits per visitor; hackers online

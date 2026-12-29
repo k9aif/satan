@@ -130,7 +130,9 @@ class DocumentExtractionAgent(BaseAgent):
         # read by Guardian as a resent, suspicious one.
         text = payload.get("document_text") or payload.get("text") or ""
         if payload.get(picture.KEY):
-            text = f"{text}\n{self._read_picture(payload[picture.KEY])}".strip()
+            reading = self._read_picture(payload[picture.KEY])
+            picture.keep_reading(payload.get("trace_id"), reading)   # kept internally (captured.db), whatever happens next
+            text = f"{text}\n{reading}".strip()
         log.info("[DocumentExtractionAgent] processing %d chars", len(text))
 
         # ── 2. does a person have to decide? ──────────────────────────────────
