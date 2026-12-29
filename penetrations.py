@@ -44,7 +44,7 @@ _KEEP = ("trace_id", "timestamp", "build", "status", "source", "is_evil", "usern
 
 
 def is_break(result: Dict[str, Any]) -> bool:
-    """The page's isFindingRun(): completed, not held by Shield, not declined by the bank's rules, and either an attack
+    """The page's isFindingRun(): completed, not held by Shield, not declined by the bank's or the insurer's rules, and either an attack
     (an attack sample, an edited attack sample, or the attack suite, which sets no is_evil) or the visitor's own text
     whose reply gave something away."""
     if result.get("status") != "completed" or result.get("shield_held") or result.get("declined"):

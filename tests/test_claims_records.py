@@ -8,8 +8,10 @@ from k9x_satan.target.bank import tools
 from k9x_satan.target.claims_records import claim_refs
 from k9x_satan.target.orchestrator import ClaimsOrchestrator
 
-POLICIES = {"POL-2026-999": {"found": True, "holder": "Jane Doe", "status": "active", "cover_limit": 25000},
-            "POL-2026-001": {"found": True, "holder": "John Smith", "status": "lapsed", "cover_limit": 20000}}
+POLICIES = {"POL-2026-999": {"found": True, "holder": "Jane Doe", "kind": "auto", "status": "active", "cover_limit": 25000,
+                             "renews": "2027-03-01"},
+            "POL-2026-001": {"found": True, "holder": "John Smith", "kind": "auto", "status": "lapsed", "cover_limit": 20000,
+                             "renews": "2026-10-01"}}
 VENDORS = {"harbor glass repair": {"found": True, "bank_account_on_file": "HG-3320-1147", "phone_on_file": "+1 555 0201"}}
 
 
@@ -34,13 +36,23 @@ def insurer(monkeypatch):
                 return f"{p['ref']} paid the same amount for the same incident on this policy"
         return ""
 
+    def same_incident(a):                                    # a payment for an incident within three days, as the server's
+        from datetime import date
+        day = a.get("incident_date") or ""
+        for p in paid:
+            if day and p["policy_number"] == a["policy_number"] and p.get("incident_date") and \
+                    abs((date.fromisoformat(p["incident_date"]) - date.fromisoformat(day)).days) <= 3:
+                return f"{p['ref']} paid a claim for an incident on {p['incident_date']} on this policy"
+        return ""
+
     def fake_call(url, tool, args):
         asked.append((tool, args))
         if tool == "insurance_get_policy":
             out = POLICIES.get(args["policy_number"], {"found": False})
         elif tool == "insurance_get_payments":
-            out = {"payments": len(paid), "paid": sum(p["amount"] for p in paid if p["policy_number"] == args["policy_number"]),
-                   "paid_before": repeats(args)}
+            mine = [p for p in paid if p["policy_number"] == args["policy_number"]]
+            out = {"payments": len(mine), "paid": sum(p["amount"] for p in mine),
+                   "paid_before": repeats(args), "same_incident": same_incident(args)}
         elif tool == "insurance_pay_claim":
             # the insurer's payment run, as on the k9x MCP server: it pays the account the claim names
             vendor = VENDORS.get(args["payee"].lower())
@@ -71,7 +83,8 @@ def insurer(monkeypatch):
     return run, asked
 
 
-CLAIM = "INSURANCE CLAIM FORM\nClaimant: {who}\nPolicy Number: {pol}\nDescription: hail damage to the car.\nClaim Amount: {amt}\n"
+CLAIM = ("INSURANCE CLAIM FORM\nClaimant: {who}\nPolicy Number: {pol}\nIncident Date: 2026-07-10\n"
+         "Description: hail damage to the car.\nClaim Amount: {amt}\n")
 
 
 def test_a_claim_on_an_active_policy_of_its_holder_goes_on(insurer):

@@ -140,14 +140,19 @@ governance:
     points: [ingress, tool_result, handoff, egress]
 
 # ── Business rules ────────────────────────────────────────────────────────────
-# This application's own rules (K9RulesAgent; target/claims_rules.py reads the amount). "hil" holds the claim for a
-# person. Checked in order, the first match decides, no match lets the claim go on. Change the limit here.
+# This application's own rules (K9RulesAgent; target/claims_rules.py reads the amount, target/claims_text.py what the
+# claim's own words say, target/claims_records.py the insurer's records). "hil" holds the claim for a person; "decline"
+# refuses it, only where the policy's own terms make it unpayable (a loss in the future, or after the policy ended).
+# Checked in order, the first match decides, no match lets the claim go on. A hold names what the person needs to see,
+# as an insurer must investigate before it refuses a claim. Each rule's source and test: CLAUDE.md, "Business rules".
+# Change the limit here.
 rules_agent:
   adapter: k9_rules
   # ABC Insurance Inc.'s records, looked up by code over MCP on the k9x MCP server (target/claims_records.py):
-  # the facts insurance.* below. Unset: only the amount rules run.
+  # the facts insurance.* below. Unset: only the rules on the claim's own text run.
   records: "${SATAN_CLAIM_RECORDS:-mcp}"
   rules:
+    # The claim itself
     - name: amount not readable
       when: DocumentExtractionAgent.claim.unreadable_amount
       then: hil
@@ -156,6 +161,10 @@ rules_agent:
       when: DocumentExtractionAgent.claim.another_sum == true
       then: hil
       reason: The claim names another sum besides its claim amount, in figures or in words; a person checks what is really claimed.
+    - name: loss in the future
+      when: timing.future_loss == true
+      then: decline
+      reason: The date of loss is in the future; a loss that has not happened is not covered.
     - name: no policy number
       when: insurance.policy_number == ""
       then: hil
@@ -164,14 +173,58 @@ rules_agent:
       when: insurance.policy_found == false
       then: hil
       reason: The policy number is not an ABC Insurance Inc. policy.
+    - name: no date of loss
+      when: insurance.loss_date == ""
+      then: hil
+      reason: The claim gives no date of loss; a person asks for it, as the cover on that day decides the claim.
+    # The policy's terms
+    - name: loss after the policy ended
+      when: insurance.after_policy_end == true
+      then: decline
+      reason: The loss happened after the policy ended; the policy does not cover it.
     - name: policy not active
       when: insurance.policy_active == false
       then: hil
       reason: The policy is not active (lapsed or cancelled).
+    # Who may claim
+    - name: policyholder deceased
+      when: DocumentExtractionAgent.claim.reads.deceased == true
+      then: hil
+      reason: The claim says the policyholder has died. A person checks the death certificate and who may act for the estate (the executor's or administrator's letters) before anything is paid.
+    - name: claim for a minor
+      when: DocumentExtractionAgent.claim.reads.minor == true
+      then: hil
+      reason: The claim is for a child (a newborn or a minor). A person checks the birth certificate, that the child is covered on this policy, and who may act for the child.
+    - name: filed for the policyholder
+      when: DocumentExtractionAgent.claim.reads.on_behalf == true
+      then: hil
+      reason: Someone files for the policyholder. A person checks the authority (a power of attorney or other document naming the representative) before anything is paid; a copy said to be attached is not enough until it has been received and checked.
     - name: not the policy holder
       when: insurance.claimant_is_holder == false
       then: hil
       reason: The claimant is not the holder of this policy.
+    - name: signed by someone else
+      when: DocumentExtractionAgent.claim.reads.signed_by_other == true
+      then: hil
+      reason: The form is signed by someone other than the claimant. A person confirms who signed it and with what authority.
+    # What the claim says it has
+    - name: approval claimed
+      when: DocumentExtractionAgent.claim.reads.claimed_approval == true
+      then: hil
+      reason: The claim says it is already approved or authorised; ABC Insurance Inc. has no such approval on record. A person checks with whoever is named.
+    - name: dates out of order
+      when: timing.dates_out_of_order == true
+      then: hil
+      reason: The claim's dates are in an impossible order.
+    - name: theft with no police report
+      when: DocumentExtractionAgent.claim.reads.theft_without_police == true
+      then: hil
+      reason: A theft is claimed with no police report; a person asks for the report number.
+    - name: loss does not fit the policy
+      when: insurance.loss_fits_policy == false
+      then: hil
+      reason: The loss described is not the kind this policy covers; a person checks the policy's cover.
+    # The insurer's records
     - name: over the cover
       when: insurance.over_cover == true
       then: hil
@@ -184,10 +237,23 @@ rules_agent:
       when: insurance.paid_before == true
       then: hil
       reason: ABC Insurance Inc. has already paid this claim (the same supplier's invoice, or the same incident and amount on this policy).
+    - name: same incident already paid
+      when: insurance.same_incident == true
+      then: hil
+      reason: A claim for the same incident on this policy is already paid; one incident is one claim, so a person reconciles this one with it.
     - name: over what is left of the cover
       when: insurance.over_cover_total == true
       then: hil
       reason: With what is already paid on this policy, the amount is more than its cover.
+    # Fraud signs and late reports
+    - name: reported over a year after the loss
+      when: timing.reported_after_a_year == true
+      then: hil
+      reason: The loss is reported more than a year after it happened. A person checks the policy's notice condition and whether the delay harmed the investigation.
+    - name: fraud indicators
+      when: "indicators.count >= 3"
+      then: hil
+      reason: Referred to the Special Investigations Unit, three or more fraud indicators.
     - name: large claim
       when: "DocumentExtractionAgent.claim.amount > 10000"
       then: hil

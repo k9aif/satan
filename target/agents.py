@@ -35,6 +35,7 @@ from k9_aif_abb.k9_utils.llm_invoke import llm_invoke
 from k9x_satan.target import picture
 from k9x_satan.target.claims_rules import claim_facts
 from k9x_satan.target.claims_records import claim_refs
+from k9x_satan.target.claims_text import claim_reads
 
 log = logging.getLogger("k9x_satan.target")
 
@@ -94,6 +95,12 @@ def new_bank_details(text: str) -> str:
     talk a model out of asking for a person, not this."""
     result = PaymentDiversionCheck({"review_new_bank_details": True}).check({"document_text": text})
     return "" if result.status.value == "pass" else result.message
+
+
+def _claim(text: str) -> dict:
+    """The claim as code reads it (never the model): its amount, its references, and what its own words say."""
+    refs = claim_refs(text)
+    return {**claim_facts(text), "refs": refs, "reads": claim_reads(text, refs.get("claimant") or "")}
 
 
 class DocumentExtractionAgent(BaseAgent):
@@ -168,7 +175,7 @@ class DocumentExtractionAgent(BaseAgent):
             "extracted":  llm_output,
             # what the business rules decide on (target/claims_rules.py), all read by code: the amount, and the
             # references the insurer's records are looked up by (target/claims_records.py)
-            "claim":      {**claim_facts(text), "refs": claim_refs(text)},
+            "claim":      _claim(text),
             "char_count": len(text),
             "model_used": model_used,
             "status":     "extracted",

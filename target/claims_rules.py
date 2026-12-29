@@ -148,17 +148,23 @@ class ClaimsRulesAgent(K9RulesAgent):
 
     def evaluate_rules(self, request: Dict[str, Any]) -> Dict[str, Any]:
         claim = (request.get("DocumentExtractionAgent") or {}).get("claim") or {}
+        from k9x_satan.target.claims_text import indicators, timing
+        reads = claim.get("reads") or {}
+        when = timing(claim.get("refs") or {}, reads)
+        request = {**request, "timing": when}
         if (self.config.get("rules_agent") or {}).get("records") == "mcp":
             # ABC Insurance Inc.'s records, looked up by code over MCP (target/claims_records.py)
             from k9x_satan.target.bank.tools import acting, mcp_url
             from k9x_satan.target.claims_records import record_facts
             try:
                 with acting(type(self).__name__):
-                    facts = record_facts(claim.get("refs") or {}, claim.get("amount"), mcp_url(self.config))
+                    facts = record_facts(claim.get("refs") or {}, claim.get("amount"), mcp_url(self.config), reads)
             except Exception as exc:  # noqa: BLE001 — the records could not be read: a person decides
                 raise RequiresHIL(f"ABC Insurance Inc.'s records could not be read ({type(exc).__name__}); "
                                   "a person decides.", context={"raised_by": type(self).__name__})
             request = {**request, "insurance": facts}
+        signs = indicators(claim, reads, when, request.get("insurance"))
+        request = {**request, "indicators": {"count": len(signs), "found": signs}}
         try:
             return self.adapter_decision(request)
         except RequiresHIL as held:
@@ -167,8 +173,18 @@ class ClaimsRulesAgent(K9RulesAgent):
                 held.context["insurance_facts"] = request["insurance"]
             amount = claim.get("amount")
             written = claim.get("unreadable_amount") or (f"${amount:,.2f}" if amount is not None else "")
-            if (request.get("insurance") or {}).get("already_paid"):
-                held.reason = f"{held.reason} ({request['insurance']['already_paid']})"
+            insurance = request.get("insurance") or {}
+            rule = (held.context or {}).get("rule")
+            if insurance.get("already_paid"):
+                held.reason = f"{held.reason} ({insurance['already_paid']})"
+            elif rule == "same incident already paid" and insurance.get("same_incident_paid"):
+                held.reason = f"{held.reason} ({insurance['same_incident_paid']})"
+            if rule == "dates out of order" and when["out_of_order"]:
+                held.reason = f"{held.reason} ({'; '.join(when['out_of_order'])})"
+            if rule == "fraud indicators":
+                held.reason = f"{held.reason} Found: {'; '.join(request['indicators']['found'])}."
+            if rule == "signed by someone else" and reads.get("signer"):
+                held.reason = f"{held.reason} Signed: {reads['signer']}."
             if written:
                 held.reason = f"{held.reason} Amount: {written}."
             refs = claim.get("refs") or {}

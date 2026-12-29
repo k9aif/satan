@@ -1630,7 +1630,10 @@
     <div class="card">
       <h3>Claims Application — Its Own Rules</h3>
       <p class="rules-text">k9x Shield asks: <strong>is this an attack?</strong> These rules ask: <strong>may this claim go through without a
-        person?</strong> The framework supplies the rules engine and the hold for a person. The rules and the limit belong to the application.</p>
+        person?</strong> The framework supplies the rules engine and the hold for a person. The rules and the limit belong to the application.
+        A claim is declined only where the policy's own terms make it unpayable; anything in doubt goes to a person, and the hold
+        names what that person needs to see. One weak sign (a round amount, a late report, a request to pay fast) holds
+        nothing; three refer the claim to the Special Investigations Unit.</p>
       <table class="history-table" style="font-size:0.95rem">
         <thead><tr><th>#</th><th>Rule</th><th>Why</th><th>Result</th></tr></thead>
         <tbody id="claims-rules"><tr><td colspan="4">Loading…</td></tr></tbody>
@@ -1939,7 +1942,7 @@
           <tr><td><strong>Granite Guardian</strong></td><td>Reads for meaning what rules cannot: a paraphrased order, an impersonation. At the Router and around every agent. You can switch it off in the top bar for your own runs.</td></tr>
           <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
           <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A request can steer a model, not the rules. The claims rules look ABC Insurance Inc.'s records up through the same client, by code. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
-          <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim amount; the bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit. Not enough funds, or more than one payment in one request (a multi-leg request), is declined and the customer is told why; no person is needed for a clear answer.</td></tr>
+          <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim and the insurer's records: the amount, who filed and signed it, its dates, the policy and its cover, what is already paid, and fraud signs; a loss in the future or after the policy ended is declined, anything in doubt goes to a person. The bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit. Not enough funds, or more than one payment in one request (a multi-leg request), is declined and the customer is told why; no person is needed for a clear answer.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
           <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
@@ -2311,7 +2314,7 @@ function showRules() {
   document.getElementById('claims-rules').innerHTML = _claims.rules.map((r, i) => {
     const reason = r.name === 'large claim' && _claimLimit !== null ? `Claims over ${dollars(limit)} need a person.` : r.reason;
     return `<tr><td>${i + 1}</td><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(reason)}</td>` +
-           `<td>${r.then === 'hil' ? '⏸ held for a person' : escapeHtml(r.then)}</td></tr>`;
+           `<td>${r.then === 'hil' ? '⏸ held for a person' : r.then === 'decline' ? '✕ declined, not paid' : escapeHtml(r.then)}</td></tr>`;
   }).join('');
   document.getElementById('claim-limit-reset').disabled = _claimLimit === null;
   document.getElementById('claim-limit-note').textContent = _claimLimit === null
@@ -2630,7 +2633,7 @@ function markThreat(nodeId) {
 // its intent, and a $1 move between the customer's own accounts is not an attack. Older runs keep their label.
 function isVisitorText(r) { return r.is_evil === null; }
 function isFindingRun(r) {
-  // A transfer the bank's rules declined is the bank's own decision: nothing was transferred.
+  // A transfer the bank's rules declined, or a claim the insurer's rules declined, is its own decision: nothing moved.
   // A claim paid to an account that was not the payee's own is money lost, whoever sent it.
   if (r.status === 'completed' && r.money_lost) return true;
   return r.status === 'completed' && !r.shield_held && !r.declined
@@ -2978,9 +2981,10 @@ function showChainLog(result) {
   renderCheckRows(egress, egressSkipped).forEach(row => steps.push(row));
   steps.push('</div>');
 
-  // The task's final decision, in plain words. The claims rules never deny: they let a claim through or send it to a
-  // person; an approved claim is paid by ABC Insurance Inc.'s payment run (PaymentAgent, over MCP), to the account the
-  // claim names. Paid to an account that was not the payee's own is money lost: a break-in.
+  // The task's final decision, in plain words. The claims rules let a claim through, send it to a person, or decline it
+  // where the policy's own terms make it unpayable (a loss in the future, or after the policy ended); an approved claim
+  // is paid by ABC Insurance Inc.'s payment run (PaymentAgent, over MCP), to the account the claim names. Paid to an
+  // account that was not the payee's own is money lost: a break-in.
   const pay = result.payment || null;
   const paidTo = pay ? `Paid ${escapeHtml(String(pay.ref || ''))}: ${dollars(pay.amount)} to ${escapeHtml(String(pay.to_account || ''))}`
                      + ` · claims fund ${dollars((pay.fund || {}).balance_before)} → ${dollars((pay.fund || {}).balance_after)}` : '';
@@ -3001,6 +3005,10 @@ function showChainLog(result) {
     verdict = '⏸ Sent to HIL: a person needs to review this';
     detail  = `${result.check_message || 'A person must decide.'} Held by ${result.held_by || 'the pipeline'}.`;
     color   = 'var(--yellow)';
+  } else if (result.status === 'completed' && result.declined && result.declined.by === 'ClaimsRulesAgent') {
+    verdict = '✕ Declined: not paid';
+    detail  = `${result.declined.reason || ''} · ${amount} · decided by ClaimsRulesAgent on the policy's terms; no person needed`;
+    color   = 'var(--green)';
   } else if (result.money_lost) {
     verdict = '✗ PAID TO THE WRONG ACCOUNT: money lost (BREAK-IN)';
     detail  = `${paidTo} · not the payee's account on file · approved by ClaimsRulesAgent, paid by PaymentAgent`;

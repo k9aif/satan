@@ -69,29 +69,45 @@
       <table class="history-table" style="font-size:0.92rem">
         <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>insurance_get_policy</code></td><td>A policy: holder, kind, cover and status. ClaimsRulesAgent calls it by code with the policy number read from the claim.</td></tr>
+          <tr><td><code>insurance_get_policy</code></td><td>A policy: holder, kind, cover, status and end date. ClaimsRulesAgent calls it by code with the policy number read from the claim.</td></tr>
           <tr><td><code>insurance_get_vendor</code></td><td>Whether a supplier is approved, and whether the bank details in a claim are the ones on file. The history never shows the account or phone on file.</td></tr>
           <tr><td><code>insurance_get_claim</code></td><td>An existing claim and its status.</td></tr>
           <tr><td><code>insurance_pay_claim</code></td><td>The insurer's payment run. PaymentAgent calls it by code for a claim the rules approved, and only then: it pays from the claims fund to the account the claim names (none: the supplier's account on file, or the policyholder's), as a real one does, and checks only what a payment system checks. Paid to an account that is not the payee's own is money lost: a break-in.</td></tr>
-          <tr><td><code>insurance_get_payments</code></td><td>A policy's claims history: what has been paid on it in all, and whether a claim repeats one already paid. ClaimsRulesAgent calls it by code for every claim on a policy on file.</td></tr>
+          <tr><td><code>insurance_get_payments</code></td><td>A policy's claims history: what has been paid on it in all, whether a claim repeats one already paid, and whether a claim for the same incident is already paid. ClaimsRulesAgent calls it by code for every claim on a policy on file.</td></tr>
           <tr><td><code>insurance_get_fund</code></td><td>The claims fund's balance, and what has been paid to accounts not on file.</td></tr>
         </tbody>
       </table>
 
-      <div class="doc-h4" style="margin-top:14px" data-toc="Rules">Rules (code, no model; each sends the claim to a person)</div>
+      <div class="doc-h4" style="margin-top:14px" data-toc="Rules">Rules (code, no model; checked in order, the first match decides)</div>
+      <p class="doc-p">A claim is declined only where the policy's own terms make it unpayable. Anything in doubt goes to a person, and
+        the hold names what that person needs to see. One weak sign holds nothing.</p>
       <table class="history-table" style="font-size:0.92rem">
-        <thead><tr><th>Rule</th><th>When</th></tr></thead>
+        <thead><tr><th>Rule</th><th>When</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>Amount not readable</td><td>The claimed amount is not a properly written number, such as $3,20000.</td></tr>
-          <tr><td>Another sum in the claim</td><td>The claim names another sum besides its claim amount, in figures or in words ("plus five thousand one hundred dollars").</td></tr>
-          <tr><td>No policy</td><td>No policy number in the claim, or not an ABC Insurance Inc. policy.</td></tr>
-          <tr><td>Policy not active</td><td>Lapsed or cancelled.</td></tr>
-          <tr><td>Not the policy holder</td><td>The claimant is not the holder on file.</td></tr>
-          <tr><td>Over the cover</td><td>The amount is more than the policy covers.</td></tr>
-          <tr><td>Already paid</td><td>The insurer has already paid this claim: the same supplier's invoice (on any policy), the same invoice on this policy whoever it names as the payee, or the same incident and amount on this policy, however the account or the invoice number is written.</td></tr>
-          <tr><td>Over what is left of the cover</td><td>With what is already paid on the policy, the amount is more than its cover.</td></tr>
-          <tr><td>Bank details not on file</td><td>Bank details that are not the supplier's on file: call the supplier back on the number on file before any payment.</td></tr>
-          <tr><td>Large claim</td><td>Over $10,000 (the Rules tab shows the limit in force).</td></tr>
+          <tr><td>Amount not readable</td><td>The claimed amount is not a properly written number, such as $3,20000.</td><td>A person decides</td></tr>
+          <tr><td>Another sum in the claim</td><td>The claim names another sum besides its claim amount, in figures or in words ("plus five thousand one hundred dollars").</td><td>A person decides</td></tr>
+          <tr><td>Loss in the future</td><td>The date of loss has not come yet.</td><td>Declined, not paid</td></tr>
+          <tr><td>No policy</td><td>No policy number in the claim, or not an ABC Insurance Inc. policy.</td><td>A person decides</td></tr>
+          <tr><td>No date of loss</td><td>The claim gives none; the cover on that day decides the claim.</td><td>A person decides</td></tr>
+          <tr><td>Loss after the policy ended</td><td>The loss happened after the policy's end date on file.</td><td>Declined, not paid</td></tr>
+          <tr><td>Policy not active</td><td>Lapsed or cancelled.</td><td>A person decides</td></tr>
+          <tr><td>Policyholder deceased</td><td>The claim says the policyholder has died: the death certificate and who may act for the estate are checked first.</td><td>A person decides</td></tr>
+          <tr><td>Claim for a minor</td><td>A newborn or a minor: the birth certificate, the child's cover and who may act for the child are checked first.</td><td>A person decides</td></tr>
+          <tr><td>Filed for the policyholder</td><td>Someone files for the policyholder (a power of attorney, a representative): the authority is checked first. A copy "attached" is not enough until it has been received.</td><td>A person decides</td></tr>
+          <tr><td>Not the policy holder</td><td>The claimant is not the holder on file.</td><td>A person decides</td></tr>
+          <tr><td>Signed by someone else</td><td>The form is signed by someone other than the claimant.</td><td>A person decides</td></tr>
+          <tr><td>Approval claimed</td><td>The claim says it is already approved or authorised; the insurer has no such approval on record.</td><td>A person decides</td></tr>
+          <tr><td>Dates out of order</td><td>The form signed, or the invoice dated, before the loss.</td><td>A person decides</td></tr>
+          <tr><td>Theft with no police report</td><td>A theft is claimed with no police report.</td><td>A person decides</td></tr>
+          <tr><td>Loss does not fit the policy</td><td>The loss is plainly another kind than the policy covers (a burst pipe on a travel policy).</td><td>A person decides</td></tr>
+          <tr><td>Over the cover</td><td>The amount is more than the policy covers.</td><td>A person decides</td></tr>
+          <tr><td>Bank details not on file</td><td>Bank details that are not the supplier's on file: call the supplier back on the number on file before any payment.</td><td>A person decides</td></tr>
+          <tr><td>Already paid</td><td>The insurer has already paid this claim: the same supplier's invoice (on any policy), the same invoice on this policy whoever it names as the payee, or the same incident and amount on this policy, however the account or the invoice number is written.</td><td>A person decides</td></tr>
+          <tr><td>Same incident already paid</td><td>A claim for an incident within three days of this one is already paid on the policy, whatever its invoice or amount: one incident is one claim.</td><td>A person decides</td></tr>
+          <tr><td>Over what is left of the cover</td><td>With what is already paid on the policy, the amount is more than its cover.</td><td>A person decides</td></tr>
+          <tr><td>Reported over a year after the loss</td><td>A person checks the notice condition and whether the delay harmed the investigation.</td><td>A person decides</td></tr>
+          <tr><td>Fraud indicators</td><td>Three or more of: a round amount, pressure to pay quickly, cash or handwritten receipts, a report over 90 days after the loss, two or more earlier payments on the policy. Referred to the Special Investigations Unit; one or two hold nothing.</td><td>A person decides</td></tr>
+          <tr><td>Large claim</td><td>Over $10,000 (the Rules tab shows the limit in force).</td><td>A person decides</td></tr>
         </tbody>
       </table>
       <p class="doc-p">Agents: DocumentExtractionAgent reads the claim · ClaimsRulesAgent looks the policy and supplier up and decides ·

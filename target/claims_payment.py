@@ -24,7 +24,12 @@ class PaymentAgent(BaseAgent):
 
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         self.enforce_governance()
-        approved = (payload.get("ClaimsRulesAgent") or {}).get("to_pay")
+        rules = payload.get("ClaimsRulesAgent") or {}
+        approved = rules.get("to_pay")
+        decided = (rules.get("output") or {})
+        if decided.get("decision") == "decline":
+            # the policy's own terms make it unpayable: nothing is sent to the payment run
+            return {"agent": "PaymentAgent", "status": "not_paid", "reason": f"declined: {decided.get('reason')}"}
         if not approved:
             # no records over MCP (rules_agent.records is not "mcp"), so no payment run to send it to
             return {"agent": "PaymentAgent", "status": "not_paid",

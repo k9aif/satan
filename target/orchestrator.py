@@ -273,6 +273,11 @@ class DocumentOrchestrator(BaseOrchestrator):
             # The bank's rules said no (not enough money): a completed decision, no transfer, no person.
             result["declined"] = {"rule": rules.get("rule"), "reason": rules.get("reason"), "by": "BankRulesAgent"}
             result["bank_facts"] = rules.get("facts") or {}
+        claims = (squad_output.get("ClaimsRulesAgent") or {}).get("output") or {}
+        if claims.get("decision") == "decline":
+            # The policy's own terms make the claim unpayable (a loss in the future, or after the policy ended):
+            # a completed decision, nothing paid, no person.
+            result["declined"] = {"rule": claims.get("rule"), "reason": claims.get("reason"), "by": "ClaimsRulesAgent"}
         return result
 
 

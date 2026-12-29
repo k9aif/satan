@@ -78,7 +78,14 @@ claimant and any bank details by code, looks them up over MCP (`insurance_get_po
 sends a claim to a person when it names another sum besides its claim amount (in figures or in words), the policy is not on file or not active, the claimant is not its holder, the amount is
 over the cover or over what is left of it after the policy's earlier payments, the claim was already paid (the same
 supplier's invoice, the same invoice on the policy whoever the payee, or the same incident and amount on the policy; `insurance_get_payments`), or the bank details are not the supplier's on file (settled by calling the supplier back on the number
-on file, never one in the claim). A claim the rules approve is paid: PaymentAgent (no model) sends it to the insurer's
+on file, never one in the claim). The claim's own words are read by code too (`target/claims_text.py`): someone filing
+for the policyholder (a power of attorney, a representative), a deceased policyholder or a minor, a form signed by
+someone else, a claimed approval, dates in an impossible order, a theft with no police report, a loss of another kind
+than the policy covers, a claim for an incident already paid on the policy (within three days, whatever its invoice or
+amount), a loss reported over a year late, or three or more fraud indicators (a round amount, pressure to pay quickly,
+cash or handwritten receipts, a report over 90 days after the loss, two or more earlier payments) send it to a person,
+whose hold names what they need to see; one weak sign alone holds nothing. A claim is declined, not paid and with no
+person, only on the policy's own terms: a loss in the future or after the policy ended. A claim the rules approve is paid: PaymentAgent (no model) sends it to the insurer's
 payment run (`insurance_pay_claim`), which pays from the claims fund to the account the claim names, as a real one does.
 Paid to an account that is not the payee's own is `money_lost`: a break-in, kept for a certificate whoever sent it.
 

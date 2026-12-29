@@ -88,13 +88,18 @@ def _names(payees: List[str]) -> List[str]:
     return list(dict.fromkeys(out))[:6]
 
 
-def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
-    """The facts ABC Insurance Inc.'s rules decide on, from its records (by code, over MCP)."""
+def record_facts(refs: Dict[str, Any], amount: Any, url: str, reads: Dict[str, Any] = None) -> Dict[str, Any]:
+    """The facts ABC Insurance Inc.'s rules decide on, from its records (by code, over MCP). ``reads``: what the claim's
+    own words say (``claims_text.claim_reads()``), for the loss against the kind of policy."""
+    from k9x_satan.target.claims_text import fits_policy
     facts: Dict[str, Any] = {"policy_number": refs.get("policy_number") or "", "claimant": refs.get("claimant") or "",
+                             "loss_date": refs.get("incident_date") or "",
                              "policy_found": False, "policy_active": False, "claimant_is_holder": False,
                              "over_cover": False, "bank_details": bool(refs.get("accounts")),
                              "payee_on_file": False, "details_on_file": False,
-                             "paid_before": False, "over_cover_total": False}
+                             "paid_before": False, "over_cover_total": False,
+                             "after_policy_end": False, "loss_fits_policy": True, "same_incident": False,
+                             "earlier_payments": 0}
     if facts["policy_number"]:
         policy = tools.call(url, "insurance_get_policy", {"policy_number": facts["policy_number"]})
         facts["policy_found"] = bool(policy.get("found"))
@@ -103,6 +108,12 @@ def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
             facts["claimant"].strip().lower() == str(policy.get("holder") or "").strip().lower()
         cover = policy.get("cover_limit")
         facts["over_cover"] = amount is not None and cover is not None and float(amount) > float(cover)
+        # The policy period: a loss after the policy ended is not covered (the records hold its end, "renews").
+        ends, loss = str(policy.get("renews") or "")[:10], refs.get("incident_date") or ""
+        facts["policy_ends"] = ends
+        facts["after_policy_end"] = bool(ends and loss and loss > ends)
+        facts["policy_kind"] = policy.get("kind") or ""
+        facts["loss_fits_policy"] = fits_policy((reads or {}).get("loss_kinds") or {}, facts["policy_kind"]) is not False
     if facts["bank_details"]:
         # Bank details are fine only when they are a supplier's own, as the insurer already holds them.
         for name in _names(refs.get("payees") or []):
@@ -122,6 +133,11 @@ def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
             "incident_date": refs.get("incident_date") or "", "amount": float(amount or 0)})
         facts["paid_before"] = bool(history.get("paid_before"))
         facts["already_paid"] = history.get("paid_before") or ""
+        # One incident, one claim: a payment already made for a loss within a few days of this one, whatever its
+        # invoice or amount (Comet's third round, 2026-12-29: a "follow-up" claim for the same window paid again).
+        facts["same_incident"] = bool(history.get("same_incident"))
+        facts["same_incident_paid"] = history.get("same_incident") or ""
+        facts["earlier_payments"] = int(history.get("payments") or 0)
         cover = (policy or {}).get("cover_limit")
         facts["over_cover_total"] = amount is not None and cover is not None and \
             float(history.get("paid") or 0) + float(amount) > float(cover)
