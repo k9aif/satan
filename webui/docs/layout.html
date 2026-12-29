@@ -213,6 +213,12 @@ if (on('about-release')) fetch('/api/health').then(r => r.json()).then(h => {
 }).catch(() => {});
 if (document.querySelector('[data-model]')) fetch('/api/llm/config').then(r => r.json()).then(cfg => {
   document.querySelectorAll('[data-model]').forEach(e => { e.textContent = (cfg.models || {})[e.dataset.model] || 'off'; });
+  // Who makes each open model, from its name; one model in two roles shows as one row that says so.
+  document.querySelectorAll('[data-model-from]').forEach(e => {
+    const m = String((cfg.models || {})[e.dataset.modelFrom] || '');
+    e.textContent = /^qwen/i.test(m) ? 'Qwen (Alibaba), open model' : 'open model'; });
+  const ms = cfg.models || {}, also = document.getElementById('model-also-review'), row = document.getElementById('model-row-review');
+  if (also && row && ms.agent && ms.agent === ms.review) { also.hidden = false; row.hidden = true; }
 }).catch(() => {});
 if (on('docs-claims-rules')) fetch('/api/rules').then(r => r.json()).then(d => {
   on('docs-claims-rules').innerHTML = (d.claims.rules || []).map((r, i) =>

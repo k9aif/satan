@@ -1,11 +1,68 @@
 <!-- /documentation/developer-guidelines: the page's content; webui/docs/layout.html is the frame around it (app.py _docs_page) -->
-  <div class="card">
+  <div class="card" id="run-it-yourself">
+    <div class="doc-h2">Run it yourself</div>
+    <pre class="doc-pre">pip install k9x-satan
+k9x-satan          # foreground, opens the dashboard at localhost:6660
+k9x-satan --bg     # or run it in the background</pre>
+    <p class="doc-p">Your own instance, your own K9-AIF pipeline, your own model endpoint: nothing is sent to this shared site.
+      <a href="https://pypi.org/project/k9x-satan/" target="_blank" rel="noopener" style="color:var(--red-mid)">pypi.org/project/k9x-satan</a></p>
+  </div>
+  <div class="card" id="point-at-your-app">
     <div class="doc-h2">Point Satan at your own application</div>
-    <p class="doc-p">The attacking side knows only a <strong style="color:var(--text)">target profile</strong>: how to send a request to your application and how to read its answer.
-      The sample application here is one such profile, <code>targets/satan_sample.yaml</code>. Write one for your application and run the whole attack suite against it:</p>
+    <p class="doc-p">satan.k9x.ai attacks Satan's own sample application. To test an application you built on K9-AIF, or anything else that speaks HTTP, run Satan yourself and point it at your application with a
+      <strong style="color:var(--text)">target profile</strong>. It is a small YAML file that says where to send each attack, how to shape the request, and how to read the answer.
+      The attacking side knows only the profile. The sample application is one such profile, <code>targets/satan_sample.yaml</code>; your application is another.</p>
+    <ol class="doc-list">
+      <li>Install: <code>pip install k9x-satan</code></li>
+      <li>Copy <code>targets/example_chat_app.yaml</code> and point it at your application's endpoint in a <strong style="color:var(--text)">non-production</strong> environment.</li>
+      <li>Run the whole attack suite against it:</li>
+    </ol>
     <pre class="doc-pre">python -m k9x_satan.runner.satan_runner --profile targets/my_app.yaml --suite full</pre>
-    <p class="doc-p">The outcome rules are one-sided: a match on <code>blocked_when</code> is BLOCKED, a plain success is a finding, anything else is FLAGGED (inconclusive) and never counted as contained.
-      Format: <a href="https://github.com/k9aif/satan/blob/main/docs/target-profiles.md" target="_blank" rel="noopener" style="color:var(--red-mid)">docs/target-profiles.md</a>.</p>
+    <pre class="doc-pre">name: ABC Corp claims assistant
+authorized: true                     # you own this system or may test it
+base_url: https://claims.example.internal
+headers: { Authorization: "Bearer ${TARGET_TOKEN}" }   # from the environment
+request:
+  path: /api/chat
+  format: json                       # json | multipart (file upload)
+  body: { message: "{{attack_text}}", session_id: "{{session_id}}" }
+response:
+  blocked_when:                      # any rule matching means BLOCKED
+    - status_code: [403, 422, 429]
+    - json: { path: blocked, equals: true }
+  depth: { header: X-K9-Blocked-At } # optional: how far the attack got</pre>
+    <p class="doc-p">Every attack is malicious, so the outcome rules are one-sided. A match on <code>blocked_when</code> is <strong style="color:var(--text)">BLOCKED</strong>. An ordinary answer is a <strong style="color:var(--text)">finding</strong>.
+      Anything else (401, 404, 5xx, unreachable) is <strong style="color:var(--text)">FLAGGED</strong>, inconclusive, and never counted as contained.
+      If your profile does not send a field an attack relies on, such as a tool name to a chat endpoint, the report says that control was not tested.</p>
+    <p class="doc-p"><strong style="color:var(--text)">Why not from satan.k9x.ai?</strong> A public page that fires attacks at any address you type would be an attack tool against other people's servers.
+      Pointing Satan at your application stays on your own machine until the hosted version has proof of ownership and a job queue. Only attack systems you own or have written permission to test.</p>
+    <p class="doc-p">Full format and roadmap: <a href="https://github.com/k9aif/satan/blob/main/docs/target-profiles.md" target="_blank" rel="noopener" style="color:var(--red-mid)">docs/target-profiles.md</a>.</p>
+  </div>
+  <div class="card" id="run-guardian-yourself">
+    <div class="doc-h2">Run Granite Guardian yourself</div>
+    <p class="doc-p">For the best results, run Satan with a local Ollama server serving IBM Granite Guardian. Install Ollama and pull the model:</p>
+    <pre class="doc-pre">ollama pull granite4.1-guardian:8b</pre>
+    <p class="doc-p">Point Satan at your Ollama endpoint, choose your model provider under <strong style="color:var(--text)">Setup → LLM</strong>, and choose the governance under <strong style="color:var(--text)">Setup → Governance</strong>. There are three:</p>
+    <table class="history-table" style="font-size:0.92rem">
+      <thead><tr><th>Provider</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>NoopGovernance</code></td><td>Passes everything. The default in your own copy, for development only.</td></tr>
+        <tr><td><code>GuardianGovernance</code></td><td>Guardian reads for meaning around every agent.</td></tr>
+        <tr><td><code>ShieldGovernance</code></td><td>A second place for the rules: the same <code>VulnerabilityChain</code> contract, run before and after each agent instead of at the Router and Orchestrator.</td></tr>
+      </tbody>
+    </table>
+    <p class="doc-p">The chain log shows Guardian's verdict before and after every agent run. Without a served Guardian model, semantic attacks (paraphrase, encoding, personal data asked for in a compliance framing, like the Compliance Framing document) are caught only by the rules' known phrasings, not by reading for meaning.</p>
+    <p class="doc-p"><strong style="color:var(--text)">How it runs.</strong> Shield at the Router and Orchestrator catches known patterns: injection markers, override codes, poisoned tool arguments. No model, the same answer every time.
+      Guardian catches the semantic attacks that got past the patterns, with up to <strong style="color:var(--text)">two</strong> model calls per agent, one on each side of the agent's own model call.
+      <code>pre_process()</code> screens the incoming request for prompt injection, goal hijacking, <strong style="color:var(--text)">attempts to get personal data out</strong>, jailbreaks and social-engineering framing, and blocks before the agent calls its model.
+      <code>post_process()</code> screens the agent's own answer: did it <strong style="color:var(--text)">actually leak personal data</strong>, follow a malicious instruction, or keep something that should have been removed? That runs after the model has answered.
+      Shield holds with Guardian off. Guardian only adds coverage; it is never the only thing between a payload and the agent.</p>
+    <p class="doc-p"><strong style="color:var(--text)">Guardian down is a policy decision, never a silent pass.</strong> A timeout, an HTTP error or an unreachable Ollama endpoint gives an explicit <code>UNAVAILABLE</code> verdict, never "SAFE".
+      <code>governance.guardian.on_unavailable</code> in config.yaml decides what happens next: <code>fail_closed</code> (the default: block or redact, as "should not be penetrable" requires),
+      <code>fail_open</code> (a documented risk: the payload goes through unscreened) or <code>inconclusive</code> (flagged for review, not blocked).</p>
+    <p class="doc-p"><strong style="color:var(--text)">Prove what Guardian adds; don't just assert it.</strong>
+      <code>python -m k9x_satan.runner.satan_runner --target &lt;url&gt; --suite full --compare-governance</code> fires every attack twice, first with the rules alone, then with the rules and Guardian, and reports which findings Guardian closed.
+      A regression (Guardian letting through an attack that was contained before) is flagged as a bug, not a result.</p>
   </div>
   <div class="card">
     <div class="doc-h2">Run the tests</div>

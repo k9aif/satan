@@ -1255,7 +1255,7 @@ DOC_PAGES = (
     ("domains", "Domains", "The two fictitious companies behind the page: their tools, their rules, and the customers you sign in as."),
     ("rules", "Rules", "What each company decides on its own records without a person, and what it sends to one."),
     ("developer-guidelines", "Developer guidelines",
-     "Point Satan at your own application, run the tests, add an attack or a check, and build an application the same way."),
+     "Run Satan yourself, point it at your own application, run Granite Guardian, run the tests, add an attack or a check, and build an application the same way."),
     ("review-reports", "Review reports", "Outside red teams' reports, each claim checked against the history, and the Hall of Fame."),
     ("readme", "README", "The project's README, as on GitHub."),
 )
