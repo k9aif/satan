@@ -1257,12 +1257,11 @@ def _latest_review() -> str:
             f'<div class="day">{day}</div>{links}<a class="all" href="/reviews">All reviews</a>')
 
 
-# The Documentation pages: one HTML file each in webui/docs/, in webui/docs/layout.html's frame. About is the main page's own panel.
+# The Documentation pages: one HTML file each in webui/docs/, in webui/docs/layout.html's frame. About is only the main page's tab.
 DOC_PAGES = (
-    ("about", "About", "What K9X Satan is, what it proves, and how to take part."),
+    ("domains", "Domains", "The two fictitious companies behind the page: their tools, their rules, and the customers you sign in as."),
     ("architecture", "Architecture",
      "Why the framework is the defence: the two applications, what runs where, every check and the order they run in."),
-    ("domains", "Domains", "The two fictitious companies behind the page: their tools, their rules, and the customers you sign in as."),
     ("rules", "Rules", "What each company decides on its own records without a person, and what it sends to one."),
     ("developer-guidelines", "Developer guidelines",
      "Run Satan yourself, point it at your own application, run Granite Guardian, run the tests, add an attack or a check, and build an application the same way."),
@@ -1270,7 +1269,7 @@ DOC_PAGES = (
     ("readme", "README", "The project's README, as on GitHub."),
 )
 # Old one-page links (/documentation#<id>) and where their content is now.
-_DOC_MOVED = {**{slug: f"/documentation/{slug}" for slug, _, _ in DOC_PAGES},
+_DOC_MOVED = {**{slug: f"/documentation/{slug}" for slug, _, _ in DOC_PAGES}, "about": "/",
               "what-runs-where": "/documentation/architecture#what-runs-where",
               "like-an-organisation": "/documentation/architecture#like-an-organisation",
               "signals-architecture": "/documentation/architecture#signals-architecture"}
@@ -1284,15 +1283,8 @@ def _docs_page(slug: str) -> str:
     with open(os.path.join(here, "docs", "layout.html"), encoding="utf-8") as f:
         page = f.read()
     style = main[main.index("<style>"):main.index("</style>") + len("</style>")]
-    if slug == "about":
-        start = main.index('<div id="tab-documentation"')
-        content = (main[start:main.index("</main>", start)]
-                   .replace('class="tab-panel active"', 'class="doc-section"', 1)
-                   .replace('href="/documentation/architecture" target="_blank" rel="noopener"', 'href="/documentation/architecture"')
-                   )
-    else:
-        with open(os.path.join(here, "docs", f"{slug}.html"), encoding="utf-8") as f:
-            content = f.read()
+    with open(os.path.join(here, "docs", f"{slug}.html"), encoding="utf-8") as f:
+        content = f.read()
     n = [s for s, _, _ in DOC_PAGES].index(slug)
     _, title, lede = DOC_PAGES[n]
     current = ' class="on" aria-current="page"'
@@ -1319,13 +1311,19 @@ _NO_STORE = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
 
 @app.get("/documentation")
 def docs():
-    """The Documentation starts at About; an old link's #section is kept by the browser and sent on to its page."""
-    return RedirectResponse("/documentation/about", status_code=307)
+    """The Documentation starts at its first page; an old link's #section is kept by the browser and sent on to its page."""
+    return RedirectResponse(f"/documentation/{DOC_PAGES[0][0]}", status_code=307)
+
+
+@app.get("/documentation/about")
+def docs_about():
+    """About is the main page's own tab: an old link to the Documentation's copy lands there."""
+    return RedirectResponse("/", status_code=301)
 
 
 @app.get("/documentation/{slug}", response_class=HTMLResponse)
 def docs_page(slug: str):
-    """One Documentation page: About, Architecture, Domains, Rules, Developer guidelines, Review reports, README."""
+    """One Documentation page: Domains, Architecture, Rules, Developer guidelines, Review reports, README."""
     if slug not in {s for s, _, _ in DOC_PAGES}:
         raise HTTPException(status_code=404, detail="No such page")
     return HTMLResponse(_docs_page(slug), headers=_NO_STORE)

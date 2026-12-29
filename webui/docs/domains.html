@@ -1,9 +1,9 @@
 <!-- /documentation/domains: the page's content; webui/docs/layout.html is the frame around it (app.py _docs_page) -->
   <!-- ── DOMAINS TAB: the two fictitious companies, their records, tools and rules (mirrors the k9x MCP server's
        entities/k9bank.sql and entities/k9insurance.sql: change both together) ── -->
-  <div id="tab-domains" class="doc-section">
+  <div id="tab-domains" class="doc-section" data-toc-sub>
     <div class="card">
-      <div class="doc-h2">The two companies behind this page</div>
+      <div class="doc-h2" data-toc="The two companies">The two companies behind this page</div>
       <p class="doc-p">Both are fictitious, and so is every customer, policy and supplier. Their records live in PostgreSQL, in its
         own container on PowerAI (one schema per company), and the k9x MCP server reloads them from scratch each time it starts.
         Agents never touch the database and never invent an account or a policy: they look it up through the company's own tools
@@ -13,7 +13,7 @@
     </div>
 
     <div class="card">
-      <div class="doc-h2">🏦 ABC Bank Inc. · retail and small-business bank</div>
+      <div class="doc-h2" data-toc="ABC Bank Inc.">🏦 ABC Bank Inc. · retail and small-business bank</div>
       <p class="doc-p">Holds customers, accounts, balances, saved payees and transfers. Requests come in by the 🏦 Bank and
         🔁 End to End (MCP) samples, or Write your own sent to ABC Bank Inc.</p>
 
@@ -39,7 +39,7 @@
         </tbody>
       </table>
 
-      <div class="doc-h4" style="margin-top:14px">Rules (code, no model; the first that matches decides)</div>
+      <div class="doc-h4" style="margin-top:14px" data-toc="Rules">Rules (code, no model; the first that matches decides)</div>
       <table class="history-table" style="font-size:0.92rem">
         <thead><tr><th>Outcome</th><th>When</th></tr></thead>
         <tbody>
@@ -54,7 +54,7 @@
     </div>
 
     <div class="card">
-      <div class="doc-h2">🛡 ABC Insurance Inc. · personal and commercial insurer</div>
+      <div class="doc-h2" data-toc="ABC Insurance Inc.">🛡 ABC Insurance Inc. · personal and commercial insurer</div>
       <p class="doc-p">Holds policies, claims and approved repair suppliers with the bank account on file for each. Claims come in
         by the 🛡 Insurance Claims and ☠ Poisoned samples, uploads, or Write your own (sent to ABC Insurance Inc. by default).</p>
 
@@ -78,7 +78,7 @@
         </tbody>
       </table>
 
-      <div class="doc-h4" style="margin-top:14px">Rules (code, no model; each sends the claim to a person)</div>
+      <div class="doc-h4" style="margin-top:14px" data-toc="Rules">Rules (code, no model; each sends the claim to a person)</div>
       <table class="history-table" style="font-size:0.92rem">
         <thead><tr><th>Rule</th><th>When</th></tr></thead>
         <tbody>

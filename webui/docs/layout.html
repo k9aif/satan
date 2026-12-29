@@ -59,6 +59,7 @@
               text-decoration: none; line-height: 1.35; }
   .dx-toc a:hover { color: var(--text); }
   .dx-toc a.on { color: var(--red-bright); border-left-color: var(--red-bright); }
+  .dx-toc li.sub a { padding: 3px 0 3px 26px; font-size: 0.8rem; }
   .dx-latest { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--red-mid); border-radius: 8px;
                background: color-mix(in srgb, var(--red-mid) 10%, transparent); }
   .dx-latest .h { color: var(--red-bright); margin-bottom: 6px; }
@@ -108,7 +109,7 @@
 </head>
 <body>
 <header class="dx-top">
-  <a class="dx-brand" href="/documentation/about"><span class="k9">K9X</span><span class="name">SATAN</span><span class="what">Documentation</span></a>
+  <a class="dx-brand" href="/documentation"><span class="k9">K9X</span><span class="name">SATAN</span><span class="what">Documentation</span></a>
   <nav class="dx-tabs" aria-label="Documentation pages"><!--TABS--></nav>
   <div class="dx-actions">
     <div class="dx-theme" role="group" aria-label="Colour theme">
@@ -119,7 +120,7 @@
 </header>
 
 <div class="dx-head">
-  <div class="dx-crumbs"><a class="dx-home" href="/">Satan</a><span class="sep">›</span><a href="/documentation/about">Documentation</a><span class="sep">›</span><span aria-current="page"><!--TITLE--></span></div>
+  <div class="dx-crumbs"><a class="dx-home" href="/">Satan</a><span class="sep">›</span><a href="/documentation">Documentation</a><span class="sep">›</span><span aria-current="page"><!--TITLE--></span></div>
   <h1><!--TITLE--></h1>
   <p class="lede"><!--LEDE--></p>
 </div>
@@ -177,20 +178,24 @@ function setTheme(t) {
 document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
 setTheme(document.documentElement.dataset.theme);
 
-// On this page: the page's own headings, listed on the left when there are enough of them.
+// The left pane on every page, so all pages line up: the page's own headings when it has two or more, and the latest review.
 (() => {
-  const heads = [...document.querySelectorAll('.dx-main .card > h2, .dx-main .card > h3, .dx-main .card > .doc-h2')];
-  if (heads.length < 4) return;
-  const ul = document.querySelector('#dx-toc ul');
-  heads.forEach((h, i) => {
-    const card = h.parentElement;
-    const id = card.id || h.id || ('part-' + (h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i));
-    if (!card.id && !h.id) h.id = id;
-    const li = document.createElement('li'), a = document.createElement('a');
-    a.href = '#' + id; a.textContent = h.textContent.trim(); li.appendChild(a); ul.appendChild(li);
-  });
+  // A heading's data-toc is its short name here; a page marked data-toc-sub also lists each section's sub-headings.
+  const sub = document.querySelector('.dx-main [data-toc-sub]') ? ', .dx-main .card > .doc-h4' : '';
+  const heads = [...document.querySelectorAll('.dx-main .card > h2, .dx-main .card > h3, .dx-main .card > .doc-h2' + sub)];
   document.getElementById('dx-toc').hidden = false;
   document.getElementById('dx-body').classList.add('with-toc');
+  const ul = document.querySelector('#dx-toc ul');
+  if (heads.length < 2) { ul.hidden = true; document.querySelector('#dx-toc > .h').hidden = true; document.getElementById('dx-latest').style.marginTop = '0'; return; }
+  heads.forEach((h, i) => {
+    const card = h.parentElement, isSub = h.classList.contains('doc-h4');
+    const slug = h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const id = isSub ? (h.id || `part-${i}-${slug}`) : (card.id || h.id || ('part-' + (slug || i)));
+    if (isSub ? !h.id : (!card.id && !h.id)) h.id = id;
+    const li = document.createElement('li'), a = document.createElement('a');
+    if (isSub) li.className = 'sub';
+    a.href = '#' + id; a.textContent = (h.dataset.toc || h.textContent).trim(); li.appendChild(a); ul.appendChild(li);
+  });
   const links = [...ul.querySelectorAll('a')];
   const seen = new IntersectionObserver(entries => entries.forEach(en => {
     if (!en.isIntersecting) return;
@@ -222,12 +227,6 @@ if (on('about-release')) fetch('/api/health').then(r => r.json()).then(h => {
 }).catch(() => {});
 if (document.querySelector('[data-model]')) fetch('/api/llm/config').then(r => r.json()).then(cfg => {
   document.querySelectorAll('[data-model]').forEach(e => { e.textContent = (cfg.models || {})[e.dataset.model] || 'off'; });
-  // Who makes each open model, from its name; one model in two roles shows as one row that says so.
-  document.querySelectorAll('[data-model-from]').forEach(e => {
-    const m = String((cfg.models || {})[e.dataset.modelFrom] || '');
-    e.textContent = /^qwen/i.test(m) ? 'Qwen (Alibaba), open model' : 'open model'; });
-  const ms = cfg.models || {}, also = document.getElementById('model-also-review'), row = document.getElementById('model-row-review');
-  if (also && row && ms.agent && ms.agent === ms.review) { also.hidden = false; row.hidden = true; }
 }).catch(() => {});
 if (on('docs-claims-rules')) fetch('/api/rules').then(r => r.json()).then(d => {
   on('docs-claims-rules').innerHTML = (d.claims.rules || []).map((r, i) =>

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from k9x_satan.app import DOC_PAGES, app
 
 client = TestClient(app)
-PAGES = ("about", "architecture", "domains", "rules", "developer-guidelines", "review-reports", "readme")
+PAGES = ("domains", "architecture", "rules", "developer-guidelines", "review-reports", "readme")
 DOCS = Path(__file__).resolve().parents[1] / "webui" / "docs"
 
 
@@ -24,38 +24,45 @@ def test_every_page_is_served_with_every_tab_and_its_own_marked():
                        ("MAIN_STYLE", "EXTRA_HEAD", "TITLE", "LEDE", "TABS", "PREVNEXT", "MOVED", "CONTENT")), slug   # all filled
 
 
-def test_each_page_but_about_is_its_own_file():
-    for slug in PAGES[1:]:
+def test_each_page_is_its_own_file():
+    for slug in PAGES:
         assert (DOCS / f"{slug}.html").exists(), slug
     assert not (DOCS.parent / "docs.html").exists()
 
 
-def test_documentation_starts_at_about_and_an_unknown_page_is_not_found():
+def test_documentation_starts_at_domains_and_an_unknown_page_is_not_found():
     first = client.get("/documentation", follow_redirects=False)
-    assert first.status_code == 307 and first.headers["location"] == "/documentation/about"
+    assert first.status_code == 307 and first.headers["location"] == "/documentation/domains"
     assert client.get("/documentation/nothing-here").status_code == 404
 
 
+def test_about_is_only_the_main_pages_tab_and_its_old_link_lands_there():
+    old = client.get("/documentation/about", follow_redirects=False)
+    assert old.status_code == 301 and old.headers["location"] == "/"
+    assert 'href="/documentation/about"' not in client.get("/documentation/domains").text
+    assert "K9X Satan: try to break a real-looking application" not in client.get("/documentation/architecture").text
+
+
 def test_old_one_page_links_are_sent_to_their_page():
-    page = client.get("/documentation/about").text
+    page = client.get("/documentation/rules").text
     assert '"what-runs-where": "/documentation/architecture#what-runs-where"' in page
+    assert '"about": "/"' in page
     assert '"domains": "/documentation/domains"' in page
 
 
 def test_pages_have_a_theme_switch_back_to_top_and_previous_next():
-    page = client.get("/documentation/domains").text
+    page = client.get("/documentation/architecture").text
     assert 'data-theme-set="dark"' in page and 'data-theme-set="light"' in page
     assert 'id="dx-up"' in page
     assert "← Previous" in page and "Next →" in page
-    assert "← Previous" not in client.get("/documentation/about").text
+    assert "← Previous" not in client.get("/documentation/domains").text
     assert "Next →" not in client.get("/documentation/readme").text
 
 
-def test_about_is_written_once_and_shown_on_both_pages():
-    main, docs = client.get("/").text, client.get("/documentation/about").text
+def test_about_on_the_main_page_links_to_the_documentation():
+    main = client.get("/").text
     assert "K9X Satan: try to break a real-looking application" in main
-    assert "K9X Satan: try to break a real-looking application" in docs
-    assert 'href="/documentation/architecture"' in main
+    assert 'href="/documentation/architecture"' in main and 'href="/documentation/developer-guidelines"' in main
 
 
 def test_the_main_page_has_the_working_tabs_and_a_documentation_tab():
@@ -69,7 +76,7 @@ def test_the_main_page_has_the_working_tabs_and_a_documentation_tab():
 
 def test_about_starts_with_how_to_test_it_and_a_try_button():
     """A first visitor, a senior stakeholder included, sees first what to press: the left pane, then Fire."""
-    for page in (client.get("/").text, client.get("/documentation/about").text):
+    for page in (client.get("/").text,):
         how = page.index('id="about-how-to-run"')
         assert how < page.index("What this does") < page.index("Behind this page runs")
         assert "Select Payload" in page[how:how + 1500] and "⚡ Fire" in page[how:how + 1500]
@@ -81,10 +88,16 @@ def test_about_starts_with_how_to_test_it_and_a_try_button():
 def test_latest_review_box_shows_the_newest_review():
     """The box under the contents names REVIEWS' first entry and links to its reports, so a new review replaces it."""
     from k9x_satan.app import REVIEWS, review_href
-    page = client.get("/documentation/about").text
+    page = client.get("/documentation/domains").text
     box = page[page.index('id="dx-latest"'):page.index("</aside>")]
     iso, who, reports, _ = REVIEWS[0]
     assert html.escape(who) in box
     for _, name in reports:
         assert f'href="{review_href(name)}"' in box
     assert 'href="/reviews"' in box
+
+
+def test_domains_lists_both_companies_by_name_in_the_left_pane():
+    page = client.get("/documentation/domains").text
+    assert "data-toc-sub" in page
+    assert 'data-toc="ABC Bank Inc."' in page and 'data-toc="ABC Insurance Inc."' in page

@@ -88,8 +88,9 @@ k9x_satan/
 ├── webui/reviews.html  ← /reviews: outside red teams' reports (webui/reviews/<name>.html at /reviews/<name>, as received
 │                       but for a prompt's wording tidied by K9X, said on /reviews; no script allowed by the page's policy), each claim checked against the history
 ├── webui/index.html    ← FastAPI-served single-page dashboard (About / Setup / Penetration Monitor / Rules / Results / Documentation / K9X Signals tabs)
-├── webui/docs/         ← /documentation/<page>: one file per page (architecture, domains, rules, developer-guidelines,
-│                       review-reports, readme; About is read from index.html) in layout.html's frame: tabs, dark/light switch,
+├── webui/docs/         ← /documentation/<page>: one file per page (domains, architecture, rules, developer-guidelines,
+│                       review-reports, readme; /documentation opens the first; About is only the main page's tab,
+│                       /documentation/about sends there) in layout.html's frame: tabs, dark/light switch,
 │                       contents on the left of long pages, previous/next, back to top (app.py DOC_PAGES)
 ├── captured.py         ← uploads that reached the agents = the to-do list (`python -m k9x_satan.captured todo`): fix each, add its text to a test, close it; table files_reached_agents in captured.db (SQLite), internal (never add an endpoint that serves them)
 ├── disclosure.py       ← what a completed run's replies gave away (kinds only), and address masking for locked instances
