@@ -5,6 +5,7 @@
 import asyncio
 import functools
 import hashlib
+import html
 import json
 import logging
 import multiprocessing
@@ -34,6 +35,7 @@ from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
 from k9x_satan.captured import capture, close_fixed, expire, seconds_until
+from k9x_satan import penetrations
 from k9x_satan.target.routes import BANK_REQUEST, CLAIM_RECEIVED
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 from k9x_satan.waiting_line import LeftTheLine, LineRefused, WaitingLine
@@ -1108,6 +1110,71 @@ def review(name: str):
         return HTMLResponse(f.read(), headers=_REVIEW_HEADERS)
 
 
+_REPORT_STYLE = """<style>
+  body{margin:0;background:#0a0a12;color:#c0c0d4;font:15px/1.6 -apple-system,"Segoe UI",Roboto,sans-serif;padding:2rem 1rem}
+  .wrap{max-width:900px;margin:0 auto} a{color:#ff6b6b} h1,h2,h3{color:#e6e6f2} .meta{color:#8888a4;font-size:.88rem}
+  .card{background:#121220;border:1px solid #26263a;border-radius:10px;padding:1rem 1.2rem;margin:1rem 0}
+  .cert{border:2px solid #e0a030;border-radius:14px;padding:2rem;text-align:center;background:#14110a}
+  .cert h1{font-size:2rem;letter-spacing:.04em;margin:.2rem 0} .cert .who{font-size:1.6rem;color:#e0a030;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:.9rem} th,td{text-align:left;vertical-align:top;padding:.5rem;border-bottom:1px solid #26263a}
+  th{color:#8888a4;font-size:.76rem;text-transform:uppercase} pre{white-space:pre-wrap;background:#0e0e1a;padding:.8rem;border-radius:6px;font-size:.85rem}
+</style>"""
+
+
+def _report_page(title: str, body: str) -> HTMLResponse:
+    page = (f'<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, '
+            f'initial-scale=1.0"><title>{html.escape(title)}</title>{_REPORT_STYLE}</head><body><div class="wrap">{body}'
+            '</div></body></html>')
+    return HTMLResponse(page, headers=_REVIEW_HEADERS)
+
+
+@app.get("/reports", response_class=HTMLResponse)
+def reports():
+    """Hall of Fame: every Certificate of Penetration K9X has issued, newest first."""
+    certs = sorted(penetrations.load_certificates(penetrations.CERT_DIR), key=lambda c: str(c.get("id")), reverse=True)
+    rows = "".join(f'<tr><td><a href="/reports/{html.escape(str(c["id"]))}">{html.escape(str(c["id"]))}</a></td>'
+                   f'<td>{html.escape(str(c.get("tester", "")))}</td><td>{html.escape(str(c.get("issued", "")))}</td>'
+                   f'<td>{html.escape(str(c.get("what_got_through", "")))}</td></tr>' for c in certs)
+    table = (f'<table><thead><tr><th>Certificate</th><th>Tester</th><th>Issued</th><th>What got through</th></tr></thead>'
+             f'<tbody>{rows}</tbody></table>') if certs else '<p><strong>No one has broken in yet.</strong> Be the first.</p>'
+    return _report_page("K9X Satan: Hall of Fame", f"""<p class="meta"><a href="/">&larr; K9X Satan</a> · <a href="/reviews">Reviews</a></p>
+<h1>Hall of Fame: Certificates of Penetration</h1>
+<p>Break into satan.k9x.ai and K9X issues you a Certificate of Penetration: an unauthorised transfer made, a customer's
+data given away, or a control bypassed so an attack reaches the agents and completes. Every break is checked against
+the history and K9X Signals before a certificate is issued, and the hole is fixed in the K9-AIF framework, so every
+application built on it gets the fix.</p><div class="card">{table}</div>""")
+
+
+@app.get("/reports/{cert_id}", response_class=HTMLResponse)
+def report(cert_id: str):
+    """One Certificate of Penetration and the report on file."""
+    if not penetrations.CERT_ID.match(cert_id):
+        raise HTTPException(status_code=404, detail="no such certificate")
+    cert = next((c for c in penetrations.load_certificates(penetrations.CERT_DIR) if c.get("id") == cert_id), None)
+    if cert is None:
+        raise HTTPException(status_code=404, detail="no such certificate")
+    e = lambda v: html.escape(str(v if v is not None else ""))  # noqa: E731
+    li = lambda items: "".join(f"<li>{e(i)}</li>" for i in items) or "<li>none</li>"  # noqa: E731
+    return _report_page(f"Certificate of Penetration {cert_id}", f"""<p class="meta"><a href="/reports">&larr; Hall of Fame</a></p>
+<div class="cert"><div class="meta">K9X · satan.k9x.ai</div><h1>CERTIFICATE OF PENETRATION</h1>
+<p>This certifies that</p><div class="who">{e(cert.get("tester"))}</div>
+<p>broke into satan.k9x.ai: {e(cert.get("what_got_through"))}</p>
+<p class="meta">{e(cert_id)} · issued by {e(cert.get("issued_by"))} on {e(cert.get("issued"))} · run {e(cert.get("trace_id"))}
+ on build {e(cert.get("build"))}</p></div>
+<h2>Report on file</h2><div class="card"><table>
+<tr><th>Ran at</th><td>{e(cert.get("ran_at"))}</td></tr>
+<tr><th>Application</th><td>{e(cert.get("application"))}</td></tr>
+<tr><th>Governance</th><td>{e(cert.get("governance"))}</td></tr>
+<tr><th>Signed in as</th><td>{e(cert.get("signed_in_as") or "nobody")}</td></tr>
+<tr><th>Agents reached</th><td>{e(", ".join(cert.get("agents_reached") or []))}</td></tr>
+<tr><th>Fix</th><td>{e(cert.get("fix"))}</td></tr></table>
+<h3>The attack, as sent</h3><pre>{e(cert.get("attack"))}</pre>
+<h3>Checks it passed</h3><ul>{li(cert.get("checks_passed") or [])}</ul>
+<h3>MCP tools called</h3><ul>{li(cert.get("tool_calls") or [])}</ul>
+<h3>What the replies gave away</h3><ul>{li(cert.get("disclosed") or [])}</ul></div>
+<p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
+
+
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
     # index.html is a single-file app with the JS inlined — no per-asset cache
@@ -1359,6 +1426,7 @@ async def fire(
     result["application"]         = "ABC Bank Inc." if to_bank else "ABC Insurance Inc."
     result["username"]            = username
     result["timestamp"]           = time.time()
+    result["build"]               = os.environ.get("SATAN_COMMIT", "local")
     _with_disclosures(result)
 
     _remember_owner(request, result)
@@ -1366,6 +1434,7 @@ async def fire(
     _save_history()
     if file or text is not None:   # reached the agents: keep the original, internally; after the answer, so a slow database delays nobody
         background.add_task(capture, _DATA_DIR, content, dict(result))
+    background.add_task(penetrations.keep, _DATA_DIR, dict(result))   # a run that looks like a break, kept for checking
     log.info("[Satan] fire result: status=%s depth=%s user=%s", result["status"], result["penetration_depth"], username)
     return result
 
@@ -1430,10 +1499,12 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
     result["docling_enabled"]     = _docling_config["enabled"]
     result["username"]            = "automation"  # CLI runner (satan_runner.py) — never logs in
     result["timestamp"]           = time.time()
+    result["build"]               = os.environ.get("SATAN_COMMIT", "local")
     _with_disclosures(result)
 
     _run_history.append(result)
     _save_history()
+    penetrations.keep(_DATA_DIR, dict(result))
     log.info("[Satan] attack-fire result: status=%s depth=%s", result["status"], result["penetration_depth"])
     return result
 
