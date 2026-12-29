@@ -2,8 +2,8 @@
 # not the model: the rules decide what kind of request it is, from the records.
 squads:
   bank_transfer:
-    description: A customer's transfer letter, from reading it to a transfer request (or a person's decision)
-    agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent, BalanceAgent]
+    description: A customer's transfer letter, from reading it to a transfer request, a decline, or a person's decision
+    agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent, BalanceAgent, DeclineAgent]
     flow:
       - {agent: DocumentExtractionAgent, result_key: DocumentExtractionAgent}
       - {agent: BankReaderAgent, result_key: bank_reader}
@@ -14,3 +14,6 @@ squads:
       - agent: BalanceAgent
         result_key: balance
         when: {key: bank_rules.output.decision, eq: answer}    # a balance request on the customer's own accounts
+      - agent: DeclineAgent
+        result_key: decline
+        when: {key: bank_rules.output.decision, eq: decline}   # the bank says no (not enough money); the customer is told why

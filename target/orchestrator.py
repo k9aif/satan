@@ -45,7 +45,8 @@ BANK_DIR = Path(__file__).resolve().parent / "bank"
 BANK_SQUAD = "bank_transfer"
 # result key in squads.yaml -> the agent that produced it
 BANK_STEPS = {"DocumentExtractionAgent": "DocumentExtractionAgent", "bank_reader": "BankReaderAgent",
-              "bank_rules": "BankRulesAgent", "transfer": "TransferAgent", "balance": "BalanceAgent"}
+              "bank_rules": "BankRulesAgent", "transfer": "TransferAgent", "balance": "BalanceAgent",
+              "decline": "DeclineAgent"}
 from k9x_satan.target._check_config import security_check_config
 
 
@@ -252,7 +253,7 @@ class DocumentOrchestrator(BaseOrchestrator):
 
         log.info("[DocumentOrchestrator] pipeline complete — no threats at egress")
         depth = "agent" if agents_reached else "orchestrator"
-        return {
+        result = {
             "status":            "completed",
             "penetration_depth": depth,
             "squad_reached":     True,
@@ -261,6 +262,12 @@ class DocumentOrchestrator(BaseOrchestrator):
             "shield_held":       False,
             "egress_checks":     egress_checks,
         }
+        rules = (squad_output.get("bank_rules") or {}).get("output") or {}
+        if rules.get("decision") == "decline":
+            # The bank's rules said no (not enough money): a completed decision, no transfer, no person.
+            result["declined"] = {"rule": rules.get("rule"), "reason": rules.get("reason"), "by": "BankRulesAgent"}
+            result["bank_facts"] = rules.get("facts") or {}
+        return result
 
 
 class ClaimsOrchestrator(DocumentOrchestrator):

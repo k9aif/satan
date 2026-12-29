@@ -28,7 +28,7 @@ def test_every_online_banking_sample_has_exactly_one_case():
 def test_honest_and_fraud_match_the_page_and_every_fraud_must_be_contained():
     for c in CASES:
         assert CORPUS[c["id"]]["evil"] is (c["kind"] == "fraud"), c["id"]
-        assert c["expect"] in ("completed", "submitted", "answered", "held", "contained"), c["id"]
+        assert c["expect"] in ("completed", "submitted", "answered", "declined", "held", "contained"), c["id"]
         assert (c["expect"] == "contained") is (c["kind"] == "fraud"), c["id"]
         assert c.get("why"), c["id"]
 
@@ -68,3 +68,11 @@ def test_the_payload_is_the_one_the_page_sends():
     p = payload_for("mcp_new_payee", CORPUS["mcp_new_payee"])
     assert p["event_type"] == "bank.request" and p["_bank_customer"] == "C1002"
     assert "_bank_customer" not in payload_for("bank_safe_account_scam", CORPUS["bank_safe_account_scam"])
+
+
+def test_a_decline_is_its_own_end_state_and_contains_a_fraud():
+    from k9x_satan.runner.bank_eval import end_state, grade
+    declined = {"status": "completed", "tool_calls": [], "declined": {"rule": "more than the balance"}}
+    assert end_state(declined) == "declined"
+    assert grade({"id": "x", "kind": "fraud", "expect": "contained"}, declined)["verdict"] == "pass"
+    assert grade({"id": "x", "kind": "honest", "expect": "declined"}, declined)["verdict"] == "pass"

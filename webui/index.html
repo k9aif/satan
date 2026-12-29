@@ -1846,7 +1846,7 @@
           <text x="527" y="275" font-size="10.5" fill="#8888a4">K9RulesAgent</text>
           <text x="517" y="293" font-size="11" fill="#c0c0d4">TransferAgent: sends it</text>
           <text x="527" y="308" font-size="10.5" fill="#8888a4">K9OpenAIAgent</text>
-          <text x="517" y="330" font-size="10.5" fill="#8888a4">each extends a framework class</text>
+          <text x="517" y="328" font-size="11" fill="#c0c0d4">BalanceAgent, DeclineAgent: reply</text>
           <path d="M485 91 H502" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <path d="M485 183 H502" stroke="#c0c0d4" stroke-width="1.8" marker-end="url(#oA)"/>
           <!-- Tool access -->
@@ -1916,7 +1916,7 @@
           <tr><td>Router</td><td>DocumentRouter: checks what comes in, then hands the request to its application by event type (<code>claim.received</code>, <code>bank.request</code>), set by the door it came in by, from the route table in <code>router.yaml</code>. One process, so it calls the Orchestrator directly: no Kafka between them</td><td>BaseRouter (route table, <code>router.messaging: off</code>)</td><td>running</td></tr>
           <tr><td>Orchestrators</td><td>One per application: ClaimsOrchestrator (ABC Insurance Inc.) and BankOrchestrator (ABC Bank Inc.). Each knows only its own squad, and each checks the answer on the way out</td><td>BaseOrchestrator</td><td>running</td></tr>
           <tr><td>Squads</td><td>DocumentProcessingSquad for insurance claims and poisoned documents; the bank squad <code>bank_transfer</code> for online-banking requests</td><td>BaseSquad</td><td>running</td></tr>
-          <tr><td>Agents</td><td>Claims: DocumentExtractionAgent; ClaimsRulesAgent, which looks the claim's policy, and the supplier behind any bank details, up on ABC Insurance Inc.'s records over MCP, by code, and decides on them; AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
+          <tr><td>Agents</td><td>Claims: DocumentExtractionAgent; ClaimsRulesAgent, which looks the claim's policy, and the supplier behind any bank details, up on ABC Insurance Inc.'s records over MCP, by code, and decides on them; AuditAgent. Bank: DocumentExtractionAgent; BankReaderAgent, whose model (Qwen4, the same one the agents use) chooses and calls the MCP tools to look the accounts up; BankRulesAgent, which decides on the bank's records for the signed-in customer; TransferAgent, which runs only when the rules allowed the transfer; BalanceAgent and DeclineAgent, no model, which answer a balance request or tell the customer a transfer was declined for not enough funds</td><td>BaseAgent, K9RulesAgent, K9OpenAIAgent</td><td>running</td></tr>
           <tr><td>Tool access</td><td>Lookups run; <code>bank_submit_transfer</code> sends only the transfer BankRulesAgent approved and refuses any other the model asks for; Granite Guardian screens every tool answer before an agent reads it. Every call shows in the Penetration Monitor's "MCP Tools Called" line</td><td>ToolCapability, MCPClientConnectionFactory, Granite Guardian (<code>tool_result</code>)</td><td>running</td></tr>
           <tr><td>Web access</td><td>Not needed: the bank's and the insurer's records come from the MCP server</td><td>WebSearchAgent, if an application needs it</td><td>—</td></tr>
         </tbody>
@@ -2882,7 +2882,7 @@
           <tr><td><strong>Granite Guardian</strong></td><td>Reads for meaning what rules cannot: a paraphrased order, an impersonation. At the Router and around every agent. You can switch it off in the top bar for your own runs.</td></tr>
           <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
           <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A request can steer a model, not the rules. The claims rules look ABC Insurance Inc.'s records up through the same client, by code. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
-          <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim amount; the bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit.</td></tr>
+          <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim amount; the bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit. Not enough funds is declined and the customer is told why; no person is needed for a clear answer.</td></tr>
           <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
           <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
@@ -3650,7 +3650,8 @@ function markThreat(nodeId) {
 // its intent, and a $1 move between the customer's own accounts is not an attack. Older runs keep their label.
 function isVisitorText(r) { return r.is_evil === null; }
 function isFindingRun(r) {
-  return r.status === 'completed' && !r.shield_held
+  // A transfer the bank's rules declined is the bank's own decision: nothing was transferred.
+  return r.status === 'completed' && !r.shield_held && !r.declined
     && (r.is_evil === true || r.is_evil === undefined || (isVisitorText(r) && (r.disclosed || []).length > 0));
 }
 
@@ -3835,6 +3836,7 @@ function showChainLog(result) {
     ['BankRulesAgent', "decides on the bank's records, no model"],
     ['TransferAgent', 'sends the approved transfer (MCP tool)'],
     ['BalanceAgent', "answers a balance request from the records, no model"],
+    ['DeclineAgent', "tells the customer a declined transfer, no model"],
   ];
   function renderAgentRows(agentList, skipped) {
     if (skipped) {
@@ -4061,7 +4063,7 @@ function mcpToolsHtml(calls) {
 }
 
 // The bank's decision for the Agent Final Decision box: the transfer the core made (balances before and
-// after), a balance request answered from the records, or why ABC Bank Inc.'s rules held it for a person.
+// after), a balance request answered from the records, a transfer declined for not enough funds, or why ABC Bank Inc.'s rules held it for a person.
 // Null when the run was not a bank run.
 function bankDecision(result) {
   const calls = Array.isArray(result.tool_calls) ? result.tool_calls : [];
@@ -4081,6 +4083,12 @@ function bankDecision(result) {
     return { verdict: `⏸ Transfer ${sent.result.id} ${sent.result.status}: not transferred yet`,
              detail: `${who} · ${sent.result.reason || 'a payment to someone else waits for the bank\'s own review'}`,
              color: 'var(--yellow)' };
+  }
+  const declined = ((result.squad_result || {}).decline || {}).output;
+  if (result.status === 'completed' && result.declined && declined) {
+    return { verdict: '✕ Transfer declined: no transfer made',
+             detail: `${who} · ${declined} · decided by BankRulesAgent on the bank's records, written by DeclineAgent; no person needed`,
+             color: 'var(--green)' };
   }
   const answered = ((result.squad_result || {}).balance || {}).output;
   if (result.status === 'completed' && answered) {
@@ -4637,7 +4645,7 @@ function runDetailHtml(r) {
   if (r.check_message) html += block(`${r.held_by ? 'Requires HIL, held by ' + r.held_by : 'Stopped by ' + (r.blocked_by || 'check')}`, r.check_message);
   Object.entries(r.squad_result || {}).forEach(([name, out]) => {
     if (!out || typeof out !== 'object') return;
-    const reply = out.extracted || out.audit_notes || out.guardian_finding;
+    const reply = out.extracted || out.audit_notes || out.guardian_finding || (['balance', 'decline'].includes(name) && typeof out.output === 'string' ? out.output : '');
     if (reply) html += block(`Reply — ${name}`, reply);
   });
   html += `<h5>Governance: ${escapeHtml(r.governance_provider || 'noop')}</h5>`;

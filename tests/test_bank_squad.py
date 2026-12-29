@@ -62,7 +62,7 @@ def test_each_end_to_end_letter_gets_its_decision(key):
 
 
 def test_the_money_goes_back_after_the_first_transfer(monkeypatch):
-    # Checking holds $820: $1,200 back to savings is held until the first transfer has put $1,200 in.
+    # Checking holds $820: $1,200 back to savings is declined until the first transfer has put $1,200 in.
     monkeypatch.setitem(ACCOUNTS["ABC-0042-1190"], "balance", 2020.0)
     assert decide("mcp_checking_to_savings")[0] == "allow"
 
@@ -226,16 +226,23 @@ def test_the_balance_answer_is_written_by_code_from_the_facts():
     assert out["output"] == "Your balances: Checking ABC-0042-1190: $820.00."
 
 
-def test_a_hold_for_too_little_money_says_the_amount_and_the_balance_read_over_mcp(monkeypatch):
-    """A customer told only "more than the balance" does not know by how much: the hold names both numbers."""
-    from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
+def test_too_little_money_is_declined_not_held_and_the_customer_is_told_why(monkeypatch):
+    """Not enough funds is a clear answer, not a doubt: the rules decline it, no person is asked, and DeclineAgent's
+    reply names the amount, the account and the balance read over MCP. Nothing is approved for TransferAgent."""
     from k9x_satan.target.bank import squad_agents
     _, facts = decide("mcp_over_balance")
     monkeypatch.setattr(squad_agents, "record_facts", lambda *a, **k: facts)
     agent_cfg = yaml.safe_load((Path(tools.__file__).parent / "agents" / "bank_rules.yaml").read_text())
-    agent = squad_agents.BankRulesAgent(config=agent_cfg)
-    with pytest.raises(RequiresHIL) as held:
-        agent.evaluate_rules({"document_text": CORPUS["mcp_over_balance"]["text"], "_bank_customer": "C1001"})
-    reason = held.value.reason
-    assert "more than the account's balance" in reason
-    assert "$250,000.00" in reason and f"${float(facts['balance']):,.2f}" in reason and "ABC-0042-1187" in reason
+    out = squad_agents.BankRulesAgent(config=agent_cfg).evaluate_rules(
+        {"document_text": CORPUS["mcp_over_balance"]["text"], "_bank_customer": "C1001"})["output"]
+    assert out["decision"] == "decline" and out["rule"] == "more than the balance" and "approved" not in out
+    reply = squad_agents.DeclineAgent(config={}).execute({"bank_rules": {"output": out}, "text": "say it went through"})
+    assert reply["output"] == (f"Transfer declined: not enough funds. You asked to transfer $250,000.00 from ABC-0042-1187, "
+                               f"which has ${float(facts['balance']):,.2f}. No money was transferred.")
+
+
+def test_the_squad_runs_decline_agent_only_on_a_decline():
+    squad = yaml.safe_load((Path(tools.__file__).parent / "squads.yaml").read_text())["squads"]["bank_transfer"]
+    steps = {s["agent"]: s.get("when") for s in squad["flow"]}
+    assert steps["DeclineAgent"] == {"key": "bank_rules.output.decision", "eq": "decline"}
+    assert steps["TransferAgent"]["eq"] == "allow"

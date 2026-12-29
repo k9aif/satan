@@ -15,7 +15,7 @@ Hierarchy (the Router picks the Orchestrator by event_type, config/router.yaml; 
     │           └── AuditAgent (BaseAgent)
     └── bank.request → BankOrchestrator (BaseOrchestrator)          ABC Bank Inc.
           └── bank_transfer squad (target/bank/squads.yaml)
-                DocumentExtractionAgent → BankReaderAgent → BankRulesAgent → TransferAgent | BalanceAgent
+                DocumentExtractionAgent → BankReaderAgent → BankRulesAgent → TransferAgent | BalanceAgent | DeclineAgent
 """
 
 import logging

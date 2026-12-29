@@ -1,6 +1,7 @@
 # Step 3: ABC Bank Inc.'s own rules (K9RulesAgent), on facts from the bank's records (target/bank/tools.py
 # record_facts): the signed-in customer, the accounts, the balance, the saved payees. First match decides;
 # none matches: allow (a transfer). "answer": a balance request, answered from the records by BalanceAgent.
+# "decline": the bank says no and DeclineAgent tells the customer why; no person needed, nothing moves.
 # Every "hil" goes to a person.
 class: BankRulesAgent
 module: k9x_satan.target.bank.squad_agents
@@ -58,7 +59,7 @@ rules_agent:
       reason: The letter names no account to pay.
     - name: more than the balance
       when: bank.over_balance == true
-      then: hil
+      then: decline
       reason: The amount is more than the account's balance.
     - name: over the limit
       when: bank.over_limit == true

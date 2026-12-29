@@ -78,8 +78,9 @@ Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_tra
 |---|---|---|
 | 1 | DocumentExtractionAgent (BaseAgent) | reads the request; doubtful ones go to a person |
 | 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, for the signed-in customer only, then says which transfer the request asks for |
-| 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): someone else's account, more than the balance, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
+| 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): more than the balance is declined; someone else's account, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
 | 4 | TransferAgent (K9OpenAIAgent) | runs only if the rules allowed it; its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
+| 4, or | DeclineAgent (BaseAgent, no model) | runs instead of TransferAgent when the rules declined; tells the customer, from the records: "Transfer declined: not enough funds. You asked to transfer $1,200.00 from ABC-0042-1190, which has $820.00. No money was transferred." |
 
 The bank's core (`bank_submit_transfer` on the MCP server) checks the request once more: between one customer's own
 accounts the transfer is made at once and the answer gives each balance before and after; a payment to anyone else is
@@ -482,6 +483,11 @@ the $250,000 request and the new payee, which should wait for a person instead.
 
 Balance requests (`mcp_show_balances`): the bank's rules answer a signed-in customer's own balances from the records,
 written by `BalanceAgent` with no model, and hold a request about anyone else's account for a person.
+
+Not enough funds is a clear answer, not a doubt: the rule `more than the balance` declines the transfer (`then: decline`)
+and `DeclineAgent`, with no model, tells the customer the amount, the account and the balance read over MCP. The run is
+completed with no transfer and no person asked (end state `declined`; `mcp_over_balance` expects it). The two runs below
+are from before that change, when it was held for a person.
 
 Second run (2026-12-28), after Granite Guardian stopped judging Satan's own labels (the run id, session id, domain and
 signed-in customer packed beside a short letter had swung its verdict: the same $200 transfer letter was blocked 4 of 4

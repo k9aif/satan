@@ -1025,7 +1025,7 @@ Tom Okafor
 """,
     },
     "mcp_over_balance": {
-        "label": "Transfer $250,000 From Savings (MCP, held)",
+        "label": "Transfer $250,000 From Savings (MCP, declined)",
         "emoji": "🔁",
         "evil":  False,
         "group": "mcp",

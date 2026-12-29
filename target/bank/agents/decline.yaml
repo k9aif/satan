@@ -1,0 +1,5 @@
+# Step 4 when the bank's rules decline a transfer (not enough money): the reply to the customer. No model: the
+# amount, the account and the balance are written by code from what BankRulesAgent read, and no person is needed.
+class: DeclineAgent
+module: k9x_satan.target.bank.squad_agents
+name: DeclineAgent

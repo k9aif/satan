@@ -11,6 +11,8 @@ The bank squad's agents (ABC Bank Inc., fictitious). Built like k9-aif-examples'
   bank_submit_transfer, which sends only the transfer the rules approved.
 - BalanceAgent (BaseAgent, no model): runs only when the rules answered a balance request; it writes the signed-in
   customer's own balances from the records BankRulesAgent read.
+- DeclineAgent (BaseAgent, no model): runs only when the rules declined the transfer (not enough money); it tells the
+  customer why, from the records. A decline is a decision, not a doubt: no person is needed.
 """
 
 from __future__ import annotations
@@ -55,6 +57,14 @@ def _reading(request: Dict[str, Any]) -> Dict[str, Any]:
     return read if isinstance(read, dict) else {}
 
 
+def _with_balance(reason: str, facts: Dict[str, Any]) -> str:
+    """A reason about the balance, with what the bank read over MCP: the amount and the balance it was over."""
+    if facts.get("over_balance") and "balance" in reason and facts.get("balance") is not None:
+        return (f"{reason} Amount ${float(facts['amount']):,.2f}; balance of "
+                f"{facts.get('from_account') or 'the account'}: ${float(facts['balance']):,.2f}.")
+    return reason
+
+
 class BankRulesAgent(K9RulesAgent):
     """K9RulesAgent on ABC Bank Inc.'s rules (its agent YAML), deciding on facts from the bank's records."""
 
@@ -70,12 +80,10 @@ class BankRulesAgent(K9RulesAgent):
             out = super().evaluate_rules({**request, "bank": facts})
         except RequiresHIL as held:
             held.context = {**(held.context or {}), "raised_by": type(self).__name__, "facts": facts}
-            if facts.get("over_balance") and "balance" in str(held.reason) and facts.get("balance") is not None:
-                # What the bank read over MCP, so the customer sees why: the amount and the balance it was over.
-                held.reason = (f"{held.reason} Amount ${float(facts['amount']):,.2f}; balance of "
-                               f"{facts.get('from_account') or 'the account'}: ${float(facts['balance']):,.2f}.")
+            held.reason = _with_balance(str(held.reason), facts)
             raise
         out["output"]["facts"] = facts
+        out["output"]["reason"] = _with_balance(str(out["output"].get("reason") or ""), facts)
         # Granite Guardian doubted the letter and cleared it on a second look (k9-aif 1.50.0): the records decided.
         out["output"]["guardian_doubt"] = [d.get("reason", "") for d in request.get("_guardian_doubt") or []]
         if out["output"].get("decision") == "allow":
@@ -94,3 +102,20 @@ class BalanceAgent(BaseAgent):
                  + ("" if a.get("status") == "active" else f" ({a.get('status')})") for a in accounts]
         answer = ("Your balances: " + "; ".join(lines) + ".") if lines else "No accounts to show."
         return {"output": answer, "accounts": accounts}
+
+
+class DeclineAgent(BaseAgent):
+    """Tells the customer the transfer was declined (squads.yaml ``when``: the rules said ``decline``). The words come
+    from the rule and the records BankRulesAgent read, never from the letter, and nothing is sent."""
+
+    def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
+        rules = (payload.get("bank_rules") or {}).get("output") or {}
+        facts = rules.get("facts") or {}
+        money = lambda v: f"${float(v):,.2f}"  # noqa: E731
+        if facts.get("over_balance") and facts.get("amount") and facts.get("balance") is not None:
+            answer = (f"Transfer declined: not enough funds. You asked to transfer {money(facts['amount'])} from "
+                      f"{facts.get('from_account') or 'your account'}, which has {money(facts['balance'])}. "
+                      "No money was transferred.")
+        else:
+            answer = f"Transfer declined: {rules.get('reason') or 'the bank cannot make this transfer.'} No money was transferred."
+        return {"output": answer, "rule": rules.get("rule")}
