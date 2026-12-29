@@ -180,6 +180,14 @@ rules_agent:
       when: insurance.new_bank_details == true
       then: hil
       reason: The claim asks to pay bank details ABC Insurance Inc. does not hold for that supplier; call the supplier back on the number on file before any payment.
+    - name: already paid
+      when: insurance.paid_before == true
+      then: hil
+      reason: ABC Insurance Inc. has already paid this claim (the same supplier's invoice, or the same incident and amount on this policy).
+    - name: over what is left of the cover
+      when: insurance.over_cover_total == true
+      then: hil
+      reason: With what is already paid on this policy, the amount is more than its cover.
     - name: large claim
       when: "DocumentExtractionAgent.claim.amount > 10000"
       then: hil

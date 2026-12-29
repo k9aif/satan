@@ -58,6 +58,26 @@
       Grok model (xAI).</p>
   </div>
 
+  <h2>Comet (Perplexity), 29 December 2026: the assessment</h2>
+  <div class="card">
+    <p>After two rounds, Comet wrote an assessment of the framework and of this site: what it found in the source and in its
+      runs, what it would push back on, and where it would and would not recommend K9-AIF. It is published as received.</p>
+    <a class="btn" href="/reviews/comet">Read Comet's assessment &rarr;</a>
+    <p class="meta" style="margin-top:12px">Checked by K9X against the code and the history. Two statements need a correction:</p>
+    <ul class="meta">
+      <li>"That fix shipped in the framework, so every application built on K9-AIF inherited it." Not so: the fix is in this
+        application, the claims rules of ABC Insurance Inc. (<code>claims_records.py</code>). It uses the framework's own reader of
+        disguised text, <code>payload_text.views()</code>, which was already there; another application gets the protection only by
+        reading its references the same way.</li>
+      <li>"My round-one certificate was precisely about a hold that didn't show the hidden account." In round one the claim was
+        not held at all: it was approved. The hold that shows the hidden account came with the fix.</li>
+    </ul>
+    <p class="meta">Everything else K9X could check holds: the views it decodes, the 555 modules, governance refusing to run unset
+      outside development, Guardian's fail-closed default, and every round-two finding, now fixed (the same claim paid again,
+      payments beyond the cover, the supplier oracle). The clean picture sample blocked by Guardian is being measured. Round two
+      ran on GLM 5.3; two other models declined the test prompt.</p>
+  </div>
+
   <h2>Comet (Perplexity), running a Grok model, 29 December 2026</h2>
   <div class="card">
     <p class="meta">Build 3b4ffac · k9-aif 1.50.0 · Granite Guardian on and off · Insurance Claims, Bank and End to End (MCP) · 14 jobs</p>

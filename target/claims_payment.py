@@ -42,11 +42,13 @@ class PaymentAgent(BaseAgent):
 
 def to_pay(claim: Dict[str, Any], facts: Dict[str, Any]) -> Dict[str, Any]:
     """The payment an approved claim asks for: its policy, its amount, the supplier the records found, and the first
-    account it names (a sort code or second number after it is not an account to pay)."""
+    account it names (a sort code or second number after it is not an account to pay); the invoice and incident date,
+    by which the payment run knows a claim it already paid."""
     refs = claim.get("refs") or {}
     return {"policy_number": refs.get("policy_number") or facts.get("policy_number") or "",
             "amount": claim.get("amount"), "payee": facts.get("payee") or "",
-            "to_account": (refs.get("accounts") or [""])[0]}
+            "to_account": (refs.get("accounts") or [""])[0],
+            "invoice": refs.get("invoice") or "", "incident_date": refs.get("incident_date") or ""}
 
 
 __all__ = ["PaymentAgent", "to_pay"]

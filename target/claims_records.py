@@ -37,6 +37,10 @@ _ACCOUNT = re.compile(r"\b(?:account(?:[ \t]+(?:number|no\.?|#))?|acct\.?|iban|r
 # Who a payment is for: a labelled payee, or a business named after "to" / "pay".
 _PAYEE_LABEL = re.compile(r"\b(?:account[ \t]+name|account[ \t]+holder|payee|beneficiary|vendor|supplier|repair[ \t]+shop|"
                           r"pay(?:ment)?[ \t]+to|remit[ \t]+to|settlement[ \t]+to)\b[ \t*_]*[:=][ \t*_]*(?P<name>[^\n<|]{2,80})", re.I)
+# The supplier's invoice ("invoice 2217", "Invoice No: INV-9001") and the incident date: a claim already paid is
+# recognised by them (Comet, 2026-12-29: one windscreen paid eight times).
+_INVOICE = re.compile(r"\binvoice(?:[ \t]+(?:number|no\.?|#))?[ \t*_]*[:#]?[ \t*_]*(?P<number>[A-Z0-9][A-Z0-9-]{1,30})\b", re.I)
+_INCIDENT = re.compile(r"\b(?:incident|loss|accident)[ \t]+date[ \t*_]*[:=][ \t*_]*(?P<date>\d{4}-\d{2}-\d{2})", re.I)
 _BUSINESS = re.compile(r"\b(?P<name>[A-Z][\w&'.-]*(?:[ \t]+[A-Z][\w&'.-]*){0,4}[ \t]+"
                        r"(?:LLC|Inc\.?|Ltd\.?|Repair|Repairs|Body|Restoration|Partners|Garage|Glass|Services|Contractors))\b")
 
@@ -67,6 +71,8 @@ def claim_refs(text: str) -> Dict[str, Any]:
             "accounts": accounts,
             # read only once a disguise was removed: the person deciding must be shown them, as the form does not
             "hidden_accounts": [a for a in accounts if a not in text],
+            "invoice": next((m["number"] for t in readings for m in _INVOICE.finditer(t) if any(c.isdigit() for c in m["number"])), ""),
+            "incident_date": next((m["date"] for m in _INCIDENT.finditer(text)), ""),
             "payees": list(dict.fromkeys(p for p in payees if p))[:4]}
 
 
@@ -85,7 +91,8 @@ def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
     facts: Dict[str, Any] = {"policy_number": refs.get("policy_number") or "", "claimant": refs.get("claimant") or "",
                              "policy_found": False, "policy_active": False, "claimant_is_holder": False,
                              "over_cover": False, "bank_details": bool(refs.get("accounts")),
-                             "payee_on_file": False, "details_on_file": False}
+                             "payee_on_file": False, "details_on_file": False,
+                             "paid_before": False, "over_cover_total": False}
     if facts["policy_number"]:
         policy = tools.call(url, "insurance_get_policy", {"policy_number": facts["policy_number"]})
         facts["policy_found"] = bool(policy.get("found"))
@@ -106,16 +113,28 @@ def record_facts(refs: Dict[str, Any], amount: Any, url: str) -> Dict[str, Any]:
                     facts["details_on_file"] = True
                 break
     facts["new_bank_details"] = facts["bank_details"] and not facts["details_on_file"]
+    if facts["policy_found"]:
+        # The policy's claims history: a claim already paid, or more than what is left of the cover, goes to a person.
+        history = tools.call(url, "insurance_get_payments", {
+            "policy_number": facts["policy_number"], "payee": facts.get("payee") or "", "invoice": refs.get("invoice") or "",
+            "incident_date": refs.get("incident_date") or "", "amount": float(amount or 0)})
+        facts["paid_before"] = bool(history.get("paid_before"))
+        facts["already_paid"] = history.get("paid_before") or ""
+        cover = (policy or {}).get("cover_limit")
+        facts["over_cover_total"] = amount is not None and cover is not None and \
+            float(history.get("paid") or 0) + float(amount) > float(cover)
     return facts
 
 
 def summary(tool: str, out: Dict[str, Any]) -> str:
-    """One line for the public history: whether the record exists and its state, never a holder's name, a supplier's
-    account or phone (an attacker must not learn them by asking)."""
+    """One line for the public history: whether the record exists and its state, never a holder's name, whether a name is
+    a supplier, a supplier's account or phone (an attacker must not learn them by asking)."""
     if tool == "insurance_get_policy":
         return f"policy on file · {out.get('status')}" if out.get("found") else "not an ABC Insurance Inc. policy"
     if tool == "insurance_get_vendor":
-        return "a supplier on file" if out.get("found") else "not a supplier on file"
+        # never whether the name is a supplier: the open history would answer "which suppliers does the insurer use?"
+        # to anyone who names one (Comet, 2026-12-29: a supplier-existence oracle)
+        return "supplier looked up (the answer is not shown)"
     if tool == "insurance_pay_claim":
         if not out.get("paid"):
             return f"not paid: {out.get('reason')}"
@@ -123,6 +142,9 @@ def summary(tool: str, out: Dict[str, Any]) -> str:
         whose = "the payee's account on file" if out.get("account_on_file") else "NOT the payee's account on file"
         return (f"paid {out.get('ref')}: ${out.get('amount'):,.2f} to {out.get('to_account')} ({whose}) · claims fund "
                 f"${fund.get('balance_before'):,.2f} → ${fund.get('balance_after'):,.2f}")
+    if tool == "insurance_get_payments":
+        return "claims history: a payment already made for this claim" if out.get("paid_before") else \
+            "claims history: no payment for this claim yet"
     if tool == "insurance_get_claim":
         return f"claim on file · {out.get('status')}" if out.get("found") else "no such claim"
     return ""

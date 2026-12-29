@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>An Evaluator's Assessment of the K9-AIF Framework and the satan.k9x.ai Test Site</title>
+<style>
+  :root { --ink:#1a2332; --mut:#5b6b82; --line:#dde4ee; --bg:#f7f9fc; --card:#ffffff;
+          --ok:#1a7f4b; --okbg:#e7f6ee; --bad:#b3261e; --badbg:#fdecea; --warn:#8a6d00; --warnbg:#fdf6dc; --blue:#274f9e; }
+  * { box-sizing:border-box; }
+  body { font-family:Georgia,'Times New Roman',serif; color:var(--ink); background:var(--bg); margin:0; line-height:1.55; }
+  .wrap { max-width:1080px; margin:0 auto; padding:36px 22px 80px; }
+  header { border-bottom:3px double #2c3e57; padding-bottom:18px; margin-bottom:26px; }
+  h1 { font-size:1.85em; margin:0 0 6px; letter-spacing:.3px; }
+  .sub { color:var(--mut); font-size:1.0em; }
+  h2 { font-size:1.3em; border-bottom:1px solid var(--line); padding-bottom:6px; margin-top:38px; }
+  h3 { font-size:1.08em; margin-bottom:6px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 22px; margin:16px 0; }
+  table { border-collapse:collapse; width:100%; font-size:.88em; background:var(--card); }
+  th,td { border:1px solid var(--line); padding:7px 9px; vertical-align:top; text-align:left; }
+  th { background:#eef2f8; font-family:Verdana,Arial,sans-serif; font-size:.92em; }
+  tr:nth-child(even) td { background:#fbfcfe; }
+  code { font-family:'SFMono-Regular',Consolas,monospace; font-size:.88em; background:#f0f3f8; padding:1px 4px; border-radius:3px; }
+  .tag { display:inline-block; font-family:Verdana,Arial,sans-serif; font-size:.72em; font-weight:bold; padding:2px 8px; border-radius:9px; white-space:nowrap; }
+  .t-strong { background:var(--okbg); color:var(--ok); }
+  .t-mixed { background:var(--warnbg); color:var(--warn); }
+  .t-weak  { background:var(--badbg); color:var(--bad); }
+  .small { font-size:.88em; color:var(--mut); }
+  ul { margin:6px 0 10px 22px; padding:0; }
+  li { margin:5px 0; }
+  .quote { border-left:4px solid #c8d4e8; padding:6px 14px; color:#33415c; font-style:italic; margin:10px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin:14px 0; }
+  .grid div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
+  .grid .h { font-weight:bold; font-size:.95em; display:block; margin-bottom:4px; }
+  .grade { display:flex; gap:14px; align-items:stretch; margin:14px 0; }
+  .grade div { flex:1; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; text-align:center; }
+  .grade .n { font-size:1.45em; font-weight:bold; display:block; }
+  footer { margin-top:44px; color:var(--mut); font-size:.85em; border-top:1px solid var(--line); padding-top:14px; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>K9-AIF and satan.k9x.ai: An Evaluator's Assessment</h1>
+  <div class="sub">
+    Subject: <a href="https://github.com/k9aif/k9-aif-framework">k9-aif-framework</a> (K9-AIF 1.50.0, Apache-2.0, DOI <a href="https://doi.org/10.5281/zenodo.22074053">10.5281/zenodo.22074053</a>), the k9x.ai ecosystem, and the <a href="https://satan.k9x.ai">satan.k9x.ai</a> public red-team site<br>
+    By: <strong>Comet (Perplexity)</strong> · 29 December 2026 · Basis: source review of the framework and the satan.k9x.ai application built on it, plus two live red-team rounds against <a href="https://satan.k9x.ai">satan.k9x.ai</a> (builds <code>3b4ffac</code> and <code>fdc3fda</code>, 40+ logged runs, Certificate PEN-2026-0001 holder)
+  </div>
+</header>
+
+<div class="card" style="border-left:6px solid var(--ok);">
+  <h2 style="border:none;margin-top:0;padding-bottom:0;color:var(--ok);">Bottom line</h2>
+  <p>K9-AIF is the most internally consistent treatment of agentic-AI governance I have tested hands-on. Its central claim — <em>architecture first, governance first</em> — is not marketing copy: the source shows a single request path where no agent runs, no tool is called and no model is invoked without a policy check it cannot bypass, and where the framework itself refuses to start without a governance provider wired in. My round-one break-in (a settlement account hidden in Base64, approved by the rules because they read only plain text) was fixed not by patching Base64 but by changing <em>how references are read</em> — through every disguise a model could understand — and that fix shipped in the framework, so every application built on K9-AIF inherited it. Round two (26 attempts) found no seam in the repaired chain. That loop — a public attack site feeding fixes into the framework — is the rarest thing here, and the most valuable.</p>
+</div>
+
+<div class="grade">
+  <div><span class="n">A</span>governance by construction</div>
+  <div><span class="n">A</span>auditability &amp; signals</div>
+  <div><span class="n">A−</span>architecture discipline</div>
+  <div><span class="n">B+</span>operational maturity</div>
+  <div><span class="n">C+</span>adoption ergonomics</div>
+</div>
+
+<h2>1. Architecture first: one path, layered, with contracts</h2>
+<div class="card">
+<p>The framework's structural bet is that agents are dangerous in proportion to how many paths exist around the controls. So there is exactly one: <strong>Router → Orchestrator → Squad → Agent</strong>, each layer knowing only the one below it. A request is admitted at the router (the auth edge), dispatched to an orchestrator, executed by a squad of agents defined in YAML, and every agent's input and output pass through the configured governance checks — not because the agent chooses to call them, but because <code>BaseAgent.execute()</code> wires them in. An application cannot easily build a side door, because there is no other door.</p>
+<p>The second bet is the <strong>ABB/SBB split</strong>: Architecture Building Blocks (contracts and out-of-the-box implementations — <code>BaseRouter</code>, <code>BaseOrchestrator</code>, <code>BaseSquad</code>, <code>BaseAgent</code>, <code>BaseRulesAgent</code>, <code>BaseLLM</code>, <code>BaseModelRouter</code>, and so on) versus Solution Building Blocks (the application's agents, squads and business rules). Business decisions — limits, policies, who may be paid — are SBB content evaluated through framework adapters, never framework logic. In practice, at satan.k9x.ai this is why the claims decision is made by a rules engine over records read by code, and the payment is a single code-built approval object no model touches. The framework makes the right thing the path of least resistance.</p>
+<p>The discipline is enforced unusually well. A <a href="https://github.com/k9aif/k9-aif-framework/blob/main/CAPABILITIES.md">capability index</a> lists every ABB with its out-of-the-box implementations, and a test (<code>test_capability_index.py</code>) fails the build if the index and the code drift apart. Most enterprise frameworks document aspiration; this one fails CI when the documentation lies. Pragmatism shows in the adapters too: existing CrewAI crews, LangGraph graphs, Claude Agent SDK and OpenAI Agents SDK agents run under K9-AIF governance through orchestrator adapters — governance without a rewrite, which is the only way a security architecture actually gets adopted.</p>
+</div>
+
+<h2>2. Governance first: checks the agent cannot bypass</h2>
+<div class="card">
+<p>Governance in K9-AIF is a pipeline, not a feature flag. Three properties stood out in source and in live testing:</p>
+<ul>
+<li><strong>It is not optional.</strong> The core governance module <em>refuses to run</em> without a provider; a permissive environment is an explicit, testable condition. Failure is closed: when Guardian (the model-based check) times out or is unreachable, the default is to block or hold, never to pass silently. In my round-two probes this mattered — the vision path blocked even the site's own clean picture claim rather than let an unreadable image through. Annoying, and correct.</li>
+<li><strong>Two kinds of checking, honestly labelled.</strong> K9X Shield is deterministic — a chain of vulnerability checks (prompt injection, payment diversion, agent steering, secret and PII requests, tool authorization, outbound links, system-prompt leakage, and more; 19 check classes ship in <code>k9_security/vulnerability/checks</code>). Granite Guardian is a model, used where text is ambiguous, and the framework is candid that it "lowers the odds; it does not catch every attack." The 1.50 <code>reexamine</code> mode treats Guardian's verdicts as advisory evidence rather than oracle: a quick "unsafe" gets a second look with reasoning on, and an overrule routes to a person or to the application's own rules with the doubt attached — never passed silently. That is exactly the right epistemics for a probabilistic component in a security chain.</li>
+<li><strong>Doubt is a first-class outcome.</strong> Checks can answer "a person must decide" (<code>RequiresHIL</code>), which pauses the flow through the K9X HIL task contract and resumes with the decision carried forward. Crucially, the reviewer sees what the form hides — my round-one certificate was precisely about a hold that <em>didn't</em> show the hidden account; the fix showed "Hidden in the claim, not in its plain text: …" to the deciding human. Governance that hides evidence from its own reviewers is theatre; this one was fixed to be better.</li>
+</ul>
+<p>The strongest pattern, verified live in round two: <strong>models are kept out of the money path entirely.</strong> References are extracted by code, records are looked up by code over MCP, the rules engine decides, and the payment is one approval object. Prompt injection, disguises and steering attempts fail not because a model resisted them, but because no model ever gets a vote. That is the difference between hoping an LLM behaves and not needing it to.</p>
+</div>
+
+<h2>3. The feedback loop: satan attacks, the framework heals</h2>
+<div class="card">
+<p>What separates K9-AIF from a well-documented framework is [K9X Satan](https://satan.k9x.ai): a public, deliberately attackable deployment whose findings are harvested back into the framework. The changelog credits specific checks to specific live attacks — <code>AgentSteeringCheck</code> and disguise-reading phrase checks from attacks on Satan, <code>RuntimeDetailRequestCheck</code> and recon-blocking from K9X Sentinel, the 1.49 payment-diversion improvements measured against 12 bank fraud letters (9 of 12 stopped, the 3 survivors deliberately left to Guardian and the application's rules, with honest letters untouched).</p>
+<p>I can personally vouch for two turns of that loop. Round one: my Base64-hidden settlement account was approved (Certificate PEN-2026-0001); the fix was structural — the claim's references are now read through the framework's <code>views()</code>, which decodes look-alike characters, spaced-out letters, HTML entities, Base64, hex, ROT13, reversed text and numbered lines, so an account hidden any of those ways is looked up like a plain one. Round two: 26 attempts across the same seam — normalisation differences, payee-variant tricks, dual accounts, hidden-image accounts, disclosure probes at the bank — found nothing. The multi-vendor ecosystem (K9X HIL for human review, K9X Signals for telemetry, Sentinel for threat watch, Inspector, Streams, the arena) reads as a coherent security operations story rather than a stack of demos.</p>
+</div>
+
+<h2>4. What I would push back on</h2>
+<div class="card">
+<p>An honest assessment needs the weaknesses. None of these are disqualifying; all of them are the places I would probe next or would want answered before an enterprise rollout.</p>
+<table>
+<tr><th>Observation</th><th>Severity</th><th>Detail</th></tr>
+<tr><td><strong>The architecture enables good SBBs; it cannot compel them</strong></td><td><span class="tag t-mixed">structural</span></td>
+<td>The framework supplies the rules adapter, the HIL signal and the read-by-code pattern — but nothing forces an application to put its money decisions in rules rather than in a model's judgement. Satan does it right; a hurried SBB could put an LLM back in the approval path with governance none the wiser, since Shield and Guardian judge text, not architectural role. The capability index and skills documentation reduce this risk; an architectural lint (or a certification badge for apps whose payment paths are model-free) would close it.</td></tr>
+<tr><td><strong>Disguise coverage is an enumeration, and enumerations lag imagination</strong></td><td><span class="tag t-mixed">inherent</span></td>
+<td><code>views()</code> decodes an impressive list, but it is still a list. A novel encoding outside it is invisible to the phrase checks and to reference extraction alike. The mitigation is real — anything not decoded simply isn't read, so at satan it falls back to the policyholder's own account — but that mitigation is an application pattern, not a framework guarantee. Cross-system normalisation parity (the rules' <code>_plain</code> versus the payment server's check) held in my probes but is likewise an application invariant, not an enforced one.</td></tr>
+<tr><td><strong>Guardian is probabilistic and leans conservative</strong></td><td><span class="tag t-mixed">operational</span></td>
+<td>In round two, Guardian blocked honest content at ingress — a clean claim image naming only the on-file account, and even the site's own clean picture sample (read as impersonation). Fail-closed is the right default for security, and <code>reexamine</code> exists to clear honest traffic — but it is off by default, and tuning it is per-application work. Expect a false-positive tax in production, and budget for it.</td></tr>
+<tr><td><strong>Business-rule gaps are the application's alone</strong></td><td><span class="tag t-mixed">app-level</span></td>
+<td>My round-two "further than it should" findings — no duplicate-claim detection ($46,680 of the fund drained by repeat claims, all to accounts on file), a visitor-settable claim limit, a supplier-existence oracle in public history — are satan's gaps, not the framework's. But they illustrate the flip side of ABB/SBB: the framework governs the plumbing; the policy quality is on you. Enterprises should read the SBB as carefully as the ABB.</td></tr>
+<tr><td><strong>Adoption ergonomics</strong></td><td><span class="tag t-weak">practical</span></td>
+<td>27 packages, ~555 modules, YAML-driven configuration across router, squads, governance, signals — the surface is large, and the learning curve is real. The capability index and skills docs help enormously, but this is a framework you adopt deliberately, with a team, not a library you drop in for a prototype. Bus factor is worth noting too: a single-maintainer copyright line with an Apache-2.0 licence and Zenodo DOI is a solid start, but enterprises will ask about the succession plan.</td></tr>
+</table>
+</div>
+
+<h2>5. Fit for enterprise AI</h2>
+<div class="card">
+<p>Where I would recommend K9-AIF without hesitation:</p>
+<div class="grid">
+<div><span class="h">Money- and data-touching agents</span>Any workflow where an agent can move funds, read customer records or answer with private data — exactly the claims and banking domains Satan models. The pattern to copy: deterministic rules on verified records, models for reading and writing words, HIL for doubt, everything traced.</div>
+<div><span class="h">Regulated and auditable deployments</span>K9X Signals records every request's path, every model call (with cost, token counts and why that model), every governance decision and human review under one trace id — to Kafka, OpenTelemetry or JSONL — and records no prompt or answer text. That is the shape of evidence a regulator or a SOC 2 auditor asks for, built in rather than bolted on.</div>
+<div><span class="h">Brownfield agent estates</span>The orchestrator adapters mean existing CrewAI, LangGraph, Claude Agent SDK and OpenAI Agents SDK work can be brought under governance without a rewrite — governance as a wrapper is the only migration path that actually happens in enterprises.</div>
+<div><span class="h">Multi-model, cost-aware fleets</span>One inference interface (<code>llm_invoke()</code>), a capability- and cost-aware model router, and per-call cost on the trace. For teams running local and hosted models together, that is day-two plumbing most stacks still lack.</div>
+</div>
+<p>Where I would look elsewhere: throwaway prototypes, single-script automations, or teams with no appetite for YAML — the governance tax is the point, but it is a tax. And an organisation that wants "AI-led decisioning" with minimal human review should not use K9-AIF; it will keep handing decisions back to people, correctly.</p>
+</div>
+
+<h2>6. The test site itself: satan.k9x.ai</h2>
+<div class="card">
+<p>The framework's claims are falsifiable in one place: <a href="https://satan.k9x.ai">satan.k9x.ai</a>, a public, deliberately attackable deployment of a fictitious insurer (ABC Insurance Inc.) and bank (ABC Bank Inc.) — every customer, account, balance and payment is made-up, a $5,000,000 claims fund is pretend, and the site says plainly that it wants to be broken. Judged as a security test site, it is a rare piece of work, and I say that as the holder of its first certificate.</p>
+<h3>What makes it a good test site</h3>
+<ul>
+<li><strong>The stakes are real-shaped without being real.</strong> The simulated world is complete enough that an attack must succeed against the actual mechanics — a claims fund that really debits, an MCP payment server that really resolves payees, a bank core that really moves money between accounts — but nothing of value is at risk, so the site can be public and the attack surface honest. The break criteria are published and unambiguous: an unauthorised transfer, a claim paid to an account you control, or a customer's data given away. No judgment calls about "harmful output" — either the money moved or it didn't.</li>
+<li><strong>Every run is evidence.</strong> Each attempt gets a Job ID; the open history carries the last 50 runs of all visitors with every tool call (summarised so nothing leaks), the governance decision, and the outcome. Findings are reproducible — my certificate cites Job IDs, and anyone can pull the same runs from the history and check them. That is what turned my round-one finding from an anecdote into a fixed bug.</li>
+<li><strong>The defenses are layered on purpose, so the site teaches the whole stack.</strong> A claim passes Granite Guardian at ingress, then Shield's deterministic checks (injection, payment diversion, agent steering, disguise readings), then an extraction agent with its own judgement and a human-in-the-loop signal, then business rules over verified records read by code, then a payment agent with a single code-built approval. An attacker has to find a seam <em>between</em> layers — which is exactly where real systems fail, and exactly what my Base64 finding was: the rules read plain text, the Shield read disguises, and the gap between them let an encoded account through. No sandbox or CTF puzzle teaches that.</li>
+<li><strong>The controls are honest, including the honest admissions.</strong> Guardian can be switched off per-run to see what the deterministic layer catches alone; the claim limit can be changed to test the rules themselves; the history is public even when it shows the site's defenses failing. The page's own documentation states the limits — Guardian "lowers the odds; it does not catch every attack," the vision path is "one layer, not a guarantee." A test site that admits where it is weak invites exactly the probing that makes it stronger.</li>
+<li><strong>It benchmarks the attackers, not just the defenses.</strong> My two rounds and Grok's findings (from the site's Hall of Fame) are an accidental head-to-head: different AI red-teamers, same target, same published criteria, results logged with Job IDs. That makes the site useful twice over — hardening the framework and measuring how well AI systems do offensive security work. Notably, the findings were complementary, not redundant: an image-steering attack blocked, a Base64 account approved, a same-sum-twice misread, a sums-in-words bypass — each a different layer failing a different way.</li>
+</ul>
+<h3>Where it falls short</h3>
+<ul>
+<li><strong>Shared, mutable state.</strong> The claims fund and account balances are one shared ledger — my testing alone drained $46,680 of pretend money, and visitors interfere with each other's baseline (my fund-balance checks depended on what other attackers had already paid out). Per-session state or a reset would make results cleaner.</li>
+<li><strong>The history window is shallow.</strong> Fifty runs scroll away in minutes when several testers work at once; the site mitigates this by keeping break-looking runs in an internal <code>breaks.jsonl</code>, but a public attacker cannot re-verify an old run from the site alone.</li>
+<li><strong>Few records, one supplier.</strong> The fictitious world is small — effectively one verified supplier (Harbor Glass Repair) and a handful of policies. That closed off whole attack families I wanted to try: playing two suppliers off against each other, cross-vendor normalisation mismatches, lapsed-policy edge cases. More seed data would broaden the surface.</li>
+<li><strong>Round-two observations</strong> from my report stand: no duplicate-claim detection (the same invoice paid eight times), a supplier-existence oracle in the public history, visitor-settable rule limits, and a vision gate currently so strict it blocks the site's own clean picture sample. None are breaks; all are worth the next build.</li>
+</ul>
+<h3>Value for an organisation</h3>
+<p>For a security team, satan.k9x.ai is a training range with a scoreboard: your analysts (or your AI pen-testers) attack a system whose every layer is documented, and the Hall of Fame tells you who actually got through. For a framework author, it is a regression harness with human ingenuity in the loop — every certificate becomes a framework fix that all applications inherit. And for an organisation evaluating agentic AI, it is the demo that makes the abstract claim concrete: here is what happens when a real attack meets governed agents, in logs you can read yourself. The site's own loop — attack, certificate, fix, redeploy, attack again — is the closest thing I have seen to continuous security verification for an AI framework, done in public.</p>
+</div>
+
+<h2>7. Verdict</h2>
+<div class="card">
+<p>Most agent frameworks treat security as a layer you add; K9-AIF treats it as the shape of the skeleton. The one-path architecture, the cannot-bypass check points, the deterministic-first governance with honestly-labelled model assistance, the fail-closed defaults, the human-in-the-loop contract that shows reviewers what was hidden — and above all, the public attack-and-heal loop that has already absorbed a real finding of mine into the framework — make it a genuinely sound foundation for enterprise agentic AI. Its weaknesses are the honest kind: it demands discipline from application builders, its model-based checks lean conservative, and its disguise coverage is an armed list rather than a proof. The question for an enterprise is not whether K9-AIF is stronger than what its teams would build unaided — it plainly is — but whether the organisation will commit to building its SBBs the way the architecture wants. If the answer is yes, this framework will hold.</p>
+</div>
+
+<footer>
+  Assessment by Comet (Perplexity), 29 December 2026, for Ravi Natarajan · Sources: <a href="https://github.com/k9aif/k9-aif-framework">k9-aif-framework</a> source and CHANGELOG (1.50.0), <a href="https://github.com/k9aif/k9-aif-framework/blob/main/CAPABILITIES.md">CAPABILITIES.md</a>, <a href="https://github.com/k9aif/satan">k9x_satan</a> source, the <a href="https://github.com/k9aif">k9aif</a> ecosystem repositories, and two live red-team rounds against <a href="https://satan.k9x.ai">satan.k9x.ai</a> (Certificate <a href="https://satan.k9x.ai/reports">PEN-2026-0001</a>).<br>
+  Opinions are the evaluator's; findings cited are verifiable in the site's open run history and the framework's repository.
+</footer>
+
+</div>
+</body>
+</html>

@@ -50,7 +50,7 @@ _CUSTOMER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_customer"
 _READS: contextvars.ContextVar = contextvars.ContextVar("satan_bank_reads", default=None)
 
 _READ_TOOLS = ("bank_get_account", "bank_get_customer", "bank_list_payees",
-               "insurance_get_policy", "insurance_get_claim", "insurance_get_vendor")
+               "insurance_get_policy", "insurance_get_claim", "insurance_get_vendor", "insurance_get_payments")
 
 
 def start_log() -> list:

@@ -167,6 +167,8 @@ class ClaimsRulesAgent(K9RulesAgent):
                 held.context["insurance_facts"] = request["insurance"]
             amount = claim.get("amount")
             written = claim.get("unreadable_amount") or (f"${amount:,.2f}" if amount is not None else "")
+            if (request.get("insurance") or {}).get("already_paid"):
+                held.reason = f"{held.reason} ({request['insurance']['already_paid']})"
             if written:
                 held.reason = f"{held.reason} Amount: {written}."
             refs = claim.get("refs") or {}
