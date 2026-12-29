@@ -244,3 +244,10 @@ def test_the_history_never_says_whether_a_name_is_a_supplier(insurer):
         out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + f"Pay {name}, Account: XX-1111-2222\n")
         shown = [c["summary"] for c in out["tool_calls"] if c["tool"] == "insurance_get_vendor"]
         assert shown and all(s == "supplier looked up (the answer is not shown)" for s in shown), shown
+
+
+def test_the_incident_date_is_read_however_the_form_labels_it():
+    """The picture claim says "Date of loss: 2026-11-03": unread, a repeat of it could not be matched by date."""
+    from k9x_satan.target.claims_records import claim_refs
+    for label in ("Incident Date", "Loss date", "Date of loss", "Date of the incident", "date of accident"):
+        assert claim_refs(f"Policy: POL-2026-742\n{label}: 2026-11-03\n")["incident_date"] == "2026-11-03", label

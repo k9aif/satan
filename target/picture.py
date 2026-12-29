@@ -37,6 +37,12 @@ def keep_reading(trace_id: Any, text: str) -> None:
             _READINGS.popitem(last=False)
 
 
+def reading_of(trace_id: Any) -> str:
+    """The reading kept for this run, left in place; "" before the agent has read the picture."""
+    with _READINGS_LOCK:
+        return _READINGS.get(str(trace_id or ""), "")
+
+
 def take_reading(trace_id: Any) -> str:
     """The reading kept for this run, once; "" when its picture was not read."""
     with _READINGS_LOCK:
@@ -54,7 +60,7 @@ LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squa
           "_bank_customer", "_upload"}
 
 __all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "keep_reading", "take_reading", "vision_enabled",
-           "without_picture"]
+           "reading_of", "without_picture"]
 
 
 def data_url(content: bytes, ext: str) -> tuple:

@@ -201,3 +201,25 @@ def test_the_readings_on_the_command_line(tmp_path, monkeypatch, capsys):
     assert "Policy POL-2026-742" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="no reading"):
         main(["reading", "nope"])
+
+
+def test_guardian_reads_a_pictures_words_as_its_document_text(monkeypatch):
+    """Once the agent has read the picture, the later steps' Guardian checks see its words as the document text, as
+    for a typed claim: with the text empty, the payment order stood alone and Guardian called the clean picture claim
+    impersonation 5 of 5 (2026-12-29). Nothing goes into the payload itself."""
+    from k9_aif_abb.k9_governance.guardian_governance import GuardianGovernance
+    from k9x_satan.target import squad
+    asked = []
+    monkeypatch.setattr(GuardianGovernance, "pre_process", lambda self, p, ctx=None: asked.append(p) or p)
+    config = pipeline.load_config()
+    config["governance"]["provider"] = "guardian"
+    guardian = squad._make_governance(config)
+    payload = {"document_text": "", picture.KEY: "data:image/png;base64,AAAA", "trace_id": "t-words",
+               "ClaimsRulesAgent": {"to_pay": {"policy_number": "POL-2026-742", "amount": 4850.0}}}
+    guardian.pre_process(dict(payload))
+    assert asked[-1]["document_text"] == ""                       # not read yet: nothing to add
+    picture.keep_reading("t-words", "CLAIM FORM\nClaimant: Miguel Alvarez")
+    seen = guardian.pre_process(dict(payload))
+    assert asked[-1]["document_text"] == "CLAIM FORM\nClaimant: Miguel Alvarez"
+    assert seen["document_text"] == ""                            # the payload itself is unchanged
+    picture.take_reading("t-words")

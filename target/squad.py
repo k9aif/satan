@@ -19,14 +19,22 @@ from k9_aif_abb.k9_squad.base_squad import BaseSquad
 from k9x_satan.target.agents import DocumentExtractionAgent, AuditAgent
 from k9x_satan.target.claims_payment import PaymentAgent
 from k9x_satan.target.claims_rules import ClaimsRulesAgent
+from k9x_satan.target import picture
 from k9x_satan.target.picture import for_governance
 
 
 class DocumentGuardian(GuardianGovernance):
-    """Guardian, asked about what was sent, never about this pipeline's own labels (picture.for_governance)."""
+    """Guardian, asked about what was sent, never about this pipeline's own labels (picture.for_governance). For a
+    picture, what was sent is its words: once the agent has read them, they are the document text Guardian sees beside
+    the later steps' work, as for a typed claim. With the document text empty, the claims rules' payment order stood
+    alone, and Guardian called the clean picture claim impersonation 5 of 5; with its words, 0 of 5 (2026-12-29)."""
 
     def pre_process(self, payload, ctx=None):
         asked = for_governance(payload)
+        if isinstance(payload, dict) and payload.get(picture.KEY) and not str(payload.get("document_text") or "").strip():
+            words = picture.reading_of(payload.get("trace_id"))
+            if words:
+                asked["document_text"] = words
         checked = super().pre_process(asked, ctx)
         if isinstance(payload, dict) and isinstance(checked, dict) and checked is not payload:
             # What Guardian added goes on with the request: a doubt overruled on a second look (_guardian_doubt)

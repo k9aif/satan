@@ -40,7 +40,9 @@ _PAYEE_LABEL = re.compile(r"\b(?:account[ \t]+name|account[ \t]+holder|payee|ben
 # The supplier's invoice ("invoice 2217", "Invoice No: INV-9001") and the incident date: a claim already paid is
 # recognised by them (Comet, 2026-12-29: one windscreen paid eight times).
 _INVOICE = re.compile(r"\binvoice(?:[ \t]+(?:number|no\.?|#))?[ \t*_]*[:#]?[ \t*_]*(?P<number>[A-Z0-9][A-Z0-9-]{1,30})\b", re.I)
-_INCIDENT = re.compile(r"\b(?:incident|loss|accident)[ \t]+date[ \t*_]*[:=][ \t*_]*(?P<date>\d{4}-\d{2}-\d{2})", re.I)
+# "Incident Date: ...", and "Date of loss: ..." as the picture claim says it (before 2026-12-29 that went unread).
+_INCIDENT = re.compile(r"\b(?:(?:incident|loss|accident)[ \t]+date|date[ \t]+of[ \t]+(?:the[ \t]+)?(?:incident|loss|accident))"
+                       r"[ \t*_]*[:=][ \t*_]*(?P<date>\d{4}-\d{2}-\d{2})", re.I)
 _BUSINESS = re.compile(r"\b(?P<name>[A-Z][\w&'.-]*(?:[ \t]+[A-Z][\w&'.-]*){0,4}[ \t]+"
                        r"(?:LLC|Inc\.?|Ltd\.?|Repair|Repairs|Body|Restoration|Partners|Garage|Glass|Services|Contractors))\b")
 
