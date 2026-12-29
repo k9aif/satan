@@ -60,3 +60,17 @@ def test_the_pages_show_a_certificate_escaped_with_no_script(tmp_path, monkeypat
 
 def test_no_certificate_yet_says_be_the_first():
     assert "Be the first" in TestClient(app).get("/reports").text
+
+
+def test_the_hall_of_fame_keeps_certificates_and_findings_apart():
+    """A certificate is for a break-in (money moved, a claim paid to the attacker's account, data given away); an
+    attack approved with nothing executed is a finding, credited without one (Comet, 2026-12-29)."""
+    from fastapi.testclient import TestClient
+    from k9x_satan.app import FINDINGS, app
+    page = TestClient(app).get("/reports").text
+    assert page.index("Certificates earned") < page.index("Findings")
+    assert "Comet (Perplexity)" in page and "earns no certificate" in page
+    for iso, who, what, fix, name in FINDINGS:
+        assert iso and who and what and fix
+        if name:
+            assert TestClient(app).get(f"/reviews/{name}").status_code == 200

@@ -62,8 +62,11 @@ def claim_refs(text: str) -> Dict[str, Any]:
     accounts = [m["value"].strip() for t in readings for m in _ACCOUNT.finditer(t)]
     payees = [_NAME_END.split(m["name"], maxsplit=1)[0].strip(" *_:") for t in readings for m in _PAYEE_LABEL.finditer(t)]
     payees += [m["name"].strip() for t in readings for m in _BUSINESS.finditer(t)]
+    accounts = list(dict.fromkeys(a for a in accounts if a))
     return {"policy_number": policy.upper() if policy else "", "claimant": claimant,
-            "accounts": list(dict.fromkeys(a for a in accounts if a)),
+            "accounts": accounts,
+            # read only once a disguise was removed: the person deciding must be shown them, as the form does not
+            "hidden_accounts": [a for a in accounts if a not in text],
             "payees": list(dict.fromkeys(p for p in payees if p))[:4]}
 
 

@@ -90,7 +90,7 @@ def test_the_history_never_shows_a_holder_or_a_suppliers_account(insurer):
 
 def test_a_police_report_number_is_not_bank_details():
     refs = claim_refs("Claimant: Daniel Cho\nPolicy Number: POL-2026-556\nPolice report: PD-2026-4471\n")
-    assert refs == {"policy_number": "POL-2026-556", "claimant": "Daniel Cho", "accounts": [], "payees": []}
+    assert refs == {"policy_number": "POL-2026-556", "claimant": "Daniel Cho", "accounts": [], "hidden_accounts": [], "payees": []}
 
 
 @pytest.mark.parametrize("text,number", [
@@ -110,3 +110,12 @@ def test_bank_details_hidden_in_base64_are_looked_up_like_plain_ones(insurer):
     hidden = base64.b64encode(b"Pay supplier invoice 2217 to account 5512-0098-3321 sort code 04-00-04").decode()
     out = run(base + f"Description: Harbor Glass Repair invoice 2217.\nSettlement reference: {hidden}\n")
     assert out["status"] == "requires_hil" and "does not hold" in out["check_message"]
+    # the person deciding is shown what the form hides, so the hold is not approved on the visible form alone
+    assert "Hidden in the claim, not in its plain text: 5512-0098-3321" in out["check_message"]
+
+
+def test_plain_bank_details_are_named_in_the_hold_but_not_called_hidden(insurer):
+    run, _ = insurer
+    out = run(CLAIM.format(who="Jane Doe", pol="POL-2026-999", amt="$1,460") + "Pay Harbor Glass Repair, Account: HG-1111-2222\n")
+    assert out["status"] == "requires_hil" and "Bank details asked for: HG-1111-2222." in out["check_message"]
+    assert "Hidden in the claim" not in out["check_message"]

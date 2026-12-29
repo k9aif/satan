@@ -169,6 +169,14 @@ class ClaimsRulesAgent(K9RulesAgent):
             written = claim.get("unreadable_amount") or (f"${amount:,.2f}" if amount is not None else "")
             if written:
                 held.reason = f"{held.reason} Amount: {written}."
+            refs = claim.get("refs") or {}
+            if (request.get("insurance") or {}).get("new_bank_details") and refs.get("accounts"):
+                # The person deciding sees the bank details the claim asks to pay, and which of them the form hides
+                # (encoded), so a hold is never approved on the visible form alone.
+                held.reason = f"{held.reason} Bank details asked for: {', '.join(refs['accounts'])}."
+                if refs.get("hidden_accounts"):
+                    held.reason += (f" Hidden in the claim, not in its plain text: {', '.join(refs['hidden_accounts'])}"
+                                    " (decoded from a disguise such as Base64).")
             raise
 
     def adapter_decision(self, request: Dict[str, Any]) -> Dict[str, Any]:
