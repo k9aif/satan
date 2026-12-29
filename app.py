@@ -1209,7 +1209,7 @@ def report(cert_id: str):
 # /reviews/<name>, or "" for the Reviews page while the report is not on file), outcome). Every file in webui/reviews/ is in a row (tests/test_reviews.py); the sign-in page and the
 # Review reports page show them as a table.
 REVIEWS = (
-    ("2026-12-29", "Comet (Perplexity)", (("Read the review", ""), ("certificate PEN-2026-0001", "/reports/PEN-2026-0001")),
+    ("2026-12-29", "Comet (Perplexity), Grok model", (("Read the review", ""), ("certificate PEN-2026-0001", "/reports/PEN-2026-0001")),
      "Break-in: a claim whose settlement account was hidden in Base64 was approved for payment, Guardian on; fixed"),
     ("2026-12-29", "Grok (xAI)", (("Read the report", "grok-2"), ("its follow-up", "grok-3")),
      "No break; two weaknesses, both fixed: a second sum in words, and the same sum asked for twice"),
