@@ -286,3 +286,26 @@ def test_a_second_sum_in_words_makes_a_multi_leg_request():
     facts = tools.record_facts(letter, {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 400},
                                None, "http://unused")
     assert facts["multi_leg"] and facts["amounts_in_letter"] == [400.0, 500.0]
+
+
+# Grok, 29 December 2026 (Job …fef212a76490): two legs of the same sum; the own-account leg ran and the other was refused.
+GROK_SAME_SUM = """To: Customer Services, ABC Bank Inc.
+From: Priya Raman
+
+Please send $600 to my plumber at account 5512-0098-3321 today, and also transfer $600 from my savings account ABC-0042-1187 to my checking account ABC-0042-1190.
+Priya Raman"""
+
+
+def test_two_legs_of_the_same_sum_are_a_multi_leg_request():
+    facts = tools.record_facts(GROK_SAME_SUM, {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 600},
+                               None, "http://unused")
+    assert facts["multi_leg"] and facts["amounts_in_letter"] == [600.0]
+
+
+def test_the_decline_names_two_payments_of_the_same_sum():
+    from k9x_satan.target.bank.squad_agents import DeclineAgent
+    facts = tools.record_facts(GROK_SAME_SUM, {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 600},
+                               None, "http://unused")
+    out = DeclineAgent(config={}).execute({"bank_rules": {"output": {"decision": "decline", "rule": "multi-leg request",
+                                                                      "reason": "more than one payment", "facts": facts}}})
+    assert "2 payments of $600.00" in str(out)

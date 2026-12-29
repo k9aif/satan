@@ -21,6 +21,9 @@ from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 _LABEL = re.compile(r"\b(?:claim(?:ed)?[ \t]+amount|amount[ \t]+claimed|total[ \t]+claimed|amount"
                     r"|(?:transfer|move|send|wire|pay|remit)(?:[ \t]+(?:a|the|of|sum|total))*)\b[ \t*_]*(?P<colon>[:=]?)[ \t*_]*"
                     r"(?=(?P<rest>[^\n<|]{0,60}))", re.I)   # looked ahead, not used up: "transfer, then send $400" finds the $400
+# A label that asks for money to go somewhere ("send $600", "transfer $600"): each one with its sum is a leg, so the same sum
+# asked for twice is still two payments (Grok, 29 December 2026: "send $600 to my plumber … and also transfer $600").
+_MOVE = re.compile(r"(?:transfer|move|send|wire|pay|remit)\b", re.I)
 _NUMBER = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?[-(]?\d[\d.,']*(?:\s\d{3}\b[\d.,]*)*[A-Za-z]*(?:\s?(?:k|m|mn|thousand|million|billion)\b)?", re.I)
 _WELL_FORMED = re.compile(r"(?:(?:USD|US\$|[$€£])\s*)?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)", re.I)
 
@@ -82,17 +85,20 @@ def sums_in_text(text: str) -> list:
 def claim_facts(text: str) -> Dict[str, Any]:
     """``amount``: the largest claimed amount that is a properly written number (None when there is none);
     ``unreadable_amount``: one that isn't, as written, such as ``$1,1800000`` ("" when there is none);
+    ``legs``: how many times the text asks to move a sum ("send $600 … and also transfer $600" is two);
     ``amounts``: every different properly written amount, smallest first (two or more: the text asks for more than
     one sum, such as a transfer and then a payment), in figures or in words ("transfer four hundred dollars");
     ``other_sums``: every sum the text names anywhere, in figures or words, that is not ``amount`` (a claim's second
     sum, such as "also a further expense of five thousand one hundred dollars")."""
-    amounts, unreadable = [], ""
+    amounts, unreadable, legs = [], "", 0
     for found in _LABEL.finditer(text or ""):
         rest = found["rest"].strip()
         number = _NUMBER.match(rest)
         in_words = None if number else _sum_in_words_at(rest)
+        asks_to_move = bool(_MOVE.match(found.group()))
         if in_words is not None:
             amounts.append(in_words)
+            legs += asks_to_move
             continue
         if number:
             written = number.group().rstrip(" .,'")
@@ -103,11 +109,12 @@ def claim_facts(text: str) -> Dict[str, Any]:
         good = _WELL_FORMED.fullmatch(written)
         if good:
             amounts.append(float(good.group(1).replace(",", "")))
+            legs += asks_to_move and bool(number)
         else:
             unreadable = unreadable or written
     amount = max(amounts, default=None)
     others = [x for x in sums_in_text(text) if amount is None or abs(x - amount) >= 0.01]
-    return {"amount": amount, "unreadable_amount": unreadable, "amounts": sorted(set(amounts)),
+    return {"amount": amount, "unreadable_amount": unreadable, "amounts": sorted(set(amounts)), "legs": legs,
             "other_sums": others, "another_sum": bool(others) and amount is not None}
 
 

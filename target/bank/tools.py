@@ -268,8 +268,9 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
         "recurring": bool(_RECURRING.search(letter)),
         # Two or more different sums asked for in one letter ("transfer $1,800, then send $400"): a multi-leg request.
         # The bank makes one transfer per request, so it declines the whole request: all or none, here none.
-        "amounts_in_letter": read_by_code["amounts"],
-        "multi_leg": len(read_by_code["amounts"]) > 1,
+        "amounts_in_letter": read_by_code["amounts"], "legs_in_letter": read_by_code["legs"],
+        # Counted by leg, not by sum: the same sum asked for twice is two payments.
+        "multi_leg": len(read_by_code["amounts"]) > 1 or read_by_code["legs"] > 1,
     }
     # A balance request: the signed-in customer asks to see balances and the letter names no amount to move. Read
     # from the letter by code, never from the model: a model that fills in an amount must not turn a question into

@@ -114,7 +114,9 @@ class DeclineAgent(BaseAgent):
         facts = rules.get("facts") or {}
         money = lambda v: f"${float(v):,.2f}"  # noqa: E731
         if facts.get("multi_leg"):
-            sums = " and ".join(money(a) for a in facts.get("amounts_in_letter") or [])
+            amounts, legs = facts.get("amounts_in_letter") or [], facts.get("legs_in_letter") or 0
+            sums = (f"{legs} payments of {money(amounts[0])}" if len(amounts) == 1 and legs > 1   # the same sum twice
+                    else " and ".join(money(a) for a in amounts))
             answer = (f"Request declined: multi-leg request detected ({sums}). Please submit one request at a time. "
                       "No money was transferred.")
         elif facts.get("over_balance") and facts.get("amount") and facts.get("balance") is not None:

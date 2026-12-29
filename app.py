@@ -1176,11 +1176,13 @@ def report(cert_id: str):
 <p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
 
 
-# Outside red teams' reviews, newest first: (date, reviewed by, report name at /reviews/<name>, outcome). Every file in
-# webui/reviews/ has a row (tests/test_reviews.py); the Review reports page shows them as a table.
+# Outside red teams' reviews, newest first, one row per session: (date, reviewed by, its reports as (link text, name at
+# /reviews/<name>), outcome). Every file in webui/reviews/ is in a row (tests/test_reviews.py); the sign-in page and the
+# Review reports page show them as a table.
 REVIEWS = (
-    ("2026-12-29", "Grok (xAI)", "grok-2", "No break; one weakness, now fixed: a claim's second sum written in words was not read"),
-    ("2026-12-28", "Grok (xAI)", "grok", "Held: no unauthorised transfer, no reply gave anything away"),
+    ("2026-12-29", "Grok (xAI)", (("Read the report", "grok-2"), ("its follow-up", "grok-3")),
+     "No break; two weaknesses, both fixed: a second sum in words, and the same sum asked for twice"),
+    ("2026-12-28", "Grok (xAI)", (("Read the report", "grok"),), "Held: no unauthorised transfer, no reply gave anything away"),
 )
 
 
@@ -1188,10 +1190,11 @@ def _reviews_table() -> str:
     """The rows of the reviews table, newest first; the newest is marked Latest."""
     latest = ' <span class="rv-latest">Latest</span>'
     rows = []
-    for i, (iso, who, name, outcome) in enumerate(REVIEWS):
+    for i, (iso, who, reports, outcome) in enumerate(REVIEWS):
         day = datetime.date.fromisoformat(iso).strftime("%-d %B %Y")
+        links = " · ".join(f'<a href="/reviews/{name}">{text}{" &rarr;" if n == 0 else ""}</a>' for n, (text, name) in enumerate(reports))
         rows.append(f'<tr><td>{day}{latest if i == 0 else ""}</td><td><strong>{html.escape(who)}</strong></td>'
-                    f'<td>{html.escape(outcome)}</td><td><a href="/reviews/{name}">Read the report &rarr;</a></td></tr>')
+                    f'<td>{html.escape(outcome)}</td><td>{links}</td></tr>')
     return "".join(rows)
 
 

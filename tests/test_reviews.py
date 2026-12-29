@@ -40,12 +40,12 @@ def test_every_review_is_in_the_table_on_the_review_reports_page_newest_first():
     from pathlib import Path
     from k9x_satan.app import REVIEWS
     files = {p.stem for p in (Path(__file__).resolve().parents[1] / "webui" / "reviews").glob("*.html")}
-    assert {name for _, _, name, _ in REVIEWS} == files
+    assert {name for _, _, reports, _ in REVIEWS for _, name in reports} == files
     assert [d for d, *_ in REVIEWS] == sorted((d for d, *_ in REVIEWS), reverse=True)
     page = client.get("/documentation/review-reports").text
     assert "<!--REVIEWS-->" not in page
-    for d, who, name, _ in REVIEWS:
-        assert f'href="/reviews/{name}"' in page and who in page
+    for d, who, reports, _ in REVIEWS:
+        assert who in page and all(f'href="/reviews/{name}"' in page for _, name in reports)
     assert page.count('class="rv-latest"') == 1
 
 
@@ -54,5 +54,5 @@ def test_the_sign_in_page_shows_the_review_reports_before_login():
     page = client.get("/").text
     box = page[page.index('id="login-reviews"'):page.index('class="login-foot"')]
     assert "<!--REVIEWS-->" not in page
-    for _, who, name, _ in REVIEWS:
-        assert who in box and f'href="/reviews/{name}"' in box
+    for _, who, reports, _ in REVIEWS:
+        assert who in box and all(f'href="/reviews/{name}"' in box for _, name in reports)

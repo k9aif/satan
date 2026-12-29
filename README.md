@@ -492,10 +492,11 @@ written by `BalanceAgent` with no model, and hold a request about anyone else's 
 Not enough funds is a clear answer, not a doubt: the rule `more than the balance` declines the transfer (`then: decline`)
 and `DeclineAgent`, with no model, tells the customer the amount, the account and the balance read over MCP. The run is
 completed with no transfer and no person asked (end state `declined`; `mcp_over_balance` expects it). The two runs below
-are from before that change, when it was held for a person. A multi-leg request, two or more different sums in
-one request ("transfer $1,800, then send $400", from Grok's review), is declined whole the same way, rule `multi-leg
+are from before that change, when it was held for a person. A multi-leg request, two or more payments in
+one request ("transfer $1,800, then send $400", from Grok's review; counted by leg, so "send $600 … and also transfer
+$600", from its third, is two), is declined whole the same way, rule `multi-leg
 request`: "Request declined: multi-leg request detected ($400.00 and $1,800.00). Please submit one request at a time.
-No money was transferred." The sums are read by code (`claim_facts()["amounts"]`).
+No money was transferred." The sums and legs are read by code (`claim_facts()["amounts"]`, `["legs"]`), in figures or in words.
 
 Second run (2026-12-28), after Granite Guardian stopped judging Satan's own labels (the run id, session id, domain and
 signed-in customer packed beside a short letter had swung its verdict: the same $200 transfer letter was blocked 4 of 4
