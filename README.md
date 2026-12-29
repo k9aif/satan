@@ -280,8 +280,6 @@ k9x_satan/
 │   │                            (ToolAuthorizationCheck, MemoryPoisoningCheck,
 │   │                            SystemPromptLeakageCheck, OutputSanitizationCheck,
 │   │                            RequestFrequencyCheck) are now framework OOB checks.
-│   ├── _check_config.py        Flattens config.yaml's security:/cache: blocks into the
-│   │                           scoped config shape framework OOB checks expect
 │   └── extractor.py            DoclingExtractor — pre-Shield field extraction
 ├── attacks/               ← BaseAttack subclasses (the red team) — 18 implemented
 │   ├── _fire.py               sends every attack through a target profile
@@ -537,7 +535,10 @@ without, and stopped 26 of 27 attacks both ways.
 ## Adding a New Check
 
 1. Create `target/my_check.py` extending `BaseVulnerabilityCheck` (`k9_aif_abb.k9_security.vulnerability.base_vulnerability_check`)
-2. Wire it into `DocumentRouter._build_ingress_chain()` or `DocumentOrchestrator._build_egress_chain()` (both applications' Orchestrators share it)
+2. Add it to a chain in `config/config.yaml` (`security.shield.chains`: `router` is the Router's ingress gate,
+   `orchestrator` both applications' egress gate), in the place it should run, as `{name: MyCheck, class: MyCheck,
+   module: k9x_satan.target.my_check}`; its settings go beside it or under `check_config.MyCheck`. No code changes:
+   the Router and Orchestrators build their chains from there (k9-aif 1.52.0, `ShieldCheckFactory`)
 3. Write the matching attack (above) to prove it holds
 
 ---

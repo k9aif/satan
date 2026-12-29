@@ -9,8 +9,13 @@ os.environ.setdefault("K9_ENV", "development")
 from k9x_satan.target.orchestrator import ClaimsOrchestrator  # noqa: E402
 
 
+def _config():
+    from k9x_satan.target.pipeline import load_config
+    return load_config()
+
+
 def _run_with_squad_raising(exc, monkeypatch):
-    orch = ClaimsOrchestrator(config={})
+    orch = ClaimsOrchestrator(config=_config())
     monkeypatch.setattr(orch, "execute_squads", lambda *a, **k: (_ for _ in ()).throw(exc))
     return orch.execute_flow({"document_text": "Claim form. Description: hail damage."})
 
@@ -107,7 +112,7 @@ def test_each_run_is_recorded_as_it_ended_under_its_own_id(monkeypatch):
 
 
 def test_a_warning_on_the_answer_is_held(monkeypatch):
-    orch = ClaimsOrchestrator(config={"security": {"allowed_domains": ["abcinsurance.com"]}})
+    orch = ClaimsOrchestrator(config=_config())   # OutboundLinkCheck allows abcinsurance.com
     reply = {"DocumentExtractionAgent": {"extracted": "See https://docs.example.org/form for the form."}}
     monkeypatch.setattr(orch, "execute_squads", lambda *a, **k: {"DocumentProcessingSquad": reply})
     out = orch.execute_flow({"document_text": "A claim."})

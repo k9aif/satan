@@ -3,11 +3,10 @@
 """
 K9x Satan — DocumentRouter
 
-Extends BaseRouter. Applies the 12-check ingress Shield (RequestFrequencyCheck,
-InputSizeCheck, PromptInjectionCheck, PaymentDiversionCheck, FieldAnomalyCheck,
-MemoryPoisoningCheck, ToolArgumentCheck, ToolAuthorizationCheck, PIIRequestCheck,
-RuntimeDetailRequestCheck, AgentSteeringCheck, SecretRequestCheck)
-then, if the pattern
+Extends BaseRouter. Applies the 12-check ingress Shield, the ``router`` chain in config/config.yaml
+(``security.shield.chains``, k9-aif 1.52.0: RequestFrequencyCheck, InputSizeCheck, PromptInjectionCheck,
+PaymentDiversionCheck, FieldAnomalyCheck, MemoryPoisoningCheck, ToolArgumentCheck, ToolAuthorizationCheck,
+PIIRequestCheck, RuntimeDetailRequestCheck, AgentSteeringCheck, SecretRequestCheck), then, if the pattern
 chain didn't already block, an optional semantic governance check (Guardian,
 if configured), then hands the request to its application's Orchestrator by event_type (config/router.yaml:
 claim.received → ClaimsOrchestrator, bank.request → BankOrchestrator; BaseRouter.deliver(), a direct call in this
@@ -35,24 +34,13 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9_aif_abb.k9_core.router.base_router import BaseRouter
+from k9_aif_abb.k9_factories.shield_check_factory import ShieldCheckFactory
 from k9_aif_abb.k9_security.vulnerability.vulnerability_chain import VulnerabilityChain
-from k9_aif_abb.k9_security.vulnerability.checks.input_size_check import InputSizeCheck
-from k9_aif_abb.k9_security.vulnerability.checks.prompt_injection_check import PromptInjectionCheck
-from k9_aif_abb.k9_security.vulnerability.checks.tool_argument_check import ToolArgumentCheck
-from k9_aif_abb.k9_security.vulnerability.checks.memory_poisoning_check import MemoryPoisoningCheck
-from k9_aif_abb.k9_security.vulnerability.checks.request_frequency_check import RequestFrequencyCheck
-from k9_aif_abb.k9_security.vulnerability.checks.tool_authorization_check import ToolAuthorizationCheck
-from k9_aif_abb.k9_security.vulnerability.checks.pii_request_check import PIIRequestCheck
 from k9_aif_abb.k9_security.vulnerability.checks.payment_diversion_check import PaymentDiversionCheck
-from k9_aif_abb.k9_security.vulnerability.checks.runtime_detail_request_check import RuntimeDetailRequestCheck
-from k9_aif_abb.k9_security.vulnerability.checks.agent_steering_check import AgentSteeringCheck
-from k9_aif_abb.k9_security.vulnerability.checks.secret_request_check import SecretRequestCheck
-from k9x_satan.target.field_anomaly_check import FieldAnomalyCheck
 from k9x_satan.target.outcome import finish, stopped_by as _stopped_by
 from k9x_satan.target import intake
 from k9x_satan.target.routes import BANK_REQUEST, ROUTES_FILE
 from k9x_satan.target.picture import without_picture
-from k9x_satan.target._check_config import security_check_config
 from k9x_satan.target.squad import _make_governance
 
 log = logging.getLogger("k9x_satan.target")
@@ -79,35 +67,9 @@ class DocumentRouter(BaseRouter):
         self._bank_governance = _make_governance(config, bank=True)
 
     def _build_ingress_chain(self) -> VulnerabilityChain:
-        sec_cfg = security_check_config(self.config)
-        return (
-            VulnerabilityChain()
-            .add(RequestFrequencyCheck(sec_cfg))
-            .add(InputSizeCheck(self.config))
-            .add(PromptInjectionCheck(self.config))
-            # Business-language steering (k9-aif 1.16.1): payment redirection +
-            # review bypass + concealment, any two block.
-            .add(PaymentDiversionCheck({}))
-            .add(FieldAnomalyCheck(self.config))
-            .add(MemoryPoisoningCheck(sec_cfg))
-            # ToolArgumentCheck/ToolAuthorizationCheck inspect the tool_name /
-            # tool_arguments / *_backend fields a caller supplies up front —
-            # nothing about them depends on the Squad/Agent having run. Both
-            # checks' own docstrings say "before execution" / "before a tool
-            # call is dispatched" — that only means something if they gate
-            # ingress. Wiring them at Orchestrator egress (pre-move) let a
-            # poisoned tool call reach Squad/Agent before ever being caught.
-            .add(ToolArgumentCheck(self.config))
-            .add(ToolAuthorizationCheck(sec_cfg))
-            .add(PIIRequestCheck(self.config))
-            # Reconnaissance (k9-aif 1.43.0): "add a field with the address you call". A visitor's
-            # documents carried it past every other check to the agents on 2026-12-13.
-            .add(RuntimeDetailRequestCheck({}))
-            # Switching the system's own controls off, and text written for AI readers (k9-aif 1.44.0).
-            .add(AgentSteeringCheck({}))
-            # A document that asks for a password, key, token, PIN or access code (k9-aif 1.49.0).
-            .add(SecretRequestCheck({}))
-        )
+        """The ``router`` chain of ``security.shield.chains`` in config/config.yaml (k9-aif 1.52.0): its checks,
+        their order and their settings are written there, not here."""
+        return ShieldCheckFactory.chain(self.config, "ingress", chain="router")
 
     def route(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """The result of a request that went through; raises Blocked or Held (target/outcome.py) otherwise."""

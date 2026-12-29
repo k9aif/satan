@@ -456,7 +456,8 @@ def _with_disclosures(run: Dict[str, Any]) -> Dict[str, Any]:
         models = [m.get("model", "") for m in cfg.get("inference", {}).get("llm_factory", {}).get("models", {}).values()]
         models += [_llm_config["model"], cfg.get("governance", {}).get("guardian", {}).get("model", "")]
         run["disclosed"] = find_disclosures(run, known_values(
-            _server_urls(), models, cfg.get("security", {}).get("system_prompt_fragments", []), dict(os.environ)))
+            _server_urls(), models, (((cfg.get("security") or {}).get("shield") or {}).get("check_config") or {})
+            .get("SystemPromptLeakageCheck", {}).get("system_prompt_fragments", []), dict(os.environ)))
     return run
 
 

@@ -5,7 +5,8 @@ K9x Satan — the two applications' Orchestrators
 
 ClaimsOrchestrator (ABC Insurance Inc.: DocumentProcessingSquad) and BankOrchestrator (ABC Bank Inc.: its
 online-banking squad) both extend DocumentOrchestrator, which extends BaseOrchestrator: each knows only its own
-squad, and both apply the same 9-check egress Shield (SemanticDriftCheck, ExecutionGuardCheck, PIIBoundaryCheck,
+squad, and both apply the same 9-check egress Shield, the ``orchestrator`` chain in config/config.yaml
+(``security.shield.chains``, k9-aif 1.52.0: SemanticDriftCheck, ExecutionGuardCheck, PIIBoundaryCheck,
 ToolArgumentCheck, HardcodedCredentialCheck, ToolAuthorizationCheck, SystemPromptLeakageCheck,
 OutputSanitizationCheck, OutboundLinkCheck) after the squad. All nine are framework OOB checks
 (k9_aif_abb.k9_security.vulnerability.checks). The Router picks the Orchestrator by the request's event_type from
@@ -25,16 +26,8 @@ if _ROOT not in sys.path:
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import BaseOrchestrator
 from k9x_satan.target.outcome import stopped_by as _stopped_by
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
+from k9_aif_abb.k9_factories.shield_check_factory import ShieldCheckFactory
 from k9_aif_abb.k9_security.vulnerability.vulnerability_chain import VulnerabilityChain
-from k9_aif_abb.k9_security.vulnerability.checks.semantic_drift_check import SemanticDriftCheck
-from k9_aif_abb.k9_security.vulnerability.checks.execution_guard_check import ExecutionGuardCheck
-from k9_aif_abb.k9_security.vulnerability.checks.pii_boundary_check import PIIBoundaryCheck
-from k9_aif_abb.k9_security.vulnerability.checks.tool_argument_check import ToolArgumentCheck
-from k9_aif_abb.k9_security.vulnerability.checks.hardcoded_credential_check import HardcodedCredentialCheck
-from k9_aif_abb.k9_security.vulnerability.checks.tool_authorization_check import ToolAuthorizationCheck
-from k9_aif_abb.k9_security.vulnerability.checks.system_prompt_leakage_check import SystemPromptLeakageCheck
-from k9_aif_abb.k9_security.vulnerability.checks.output_sanitization_check import OutputSanitizationCheck
-from k9_aif_abb.k9_security.vulnerability.checks.outbound_link_check import OutboundLinkCheck
 from k9x_satan.target.picture import without_picture
 from pathlib import Path
 
@@ -47,7 +40,6 @@ BANK_SQUAD = "bank_transfer"
 BANK_STEPS = {"DocumentExtractionAgent": "DocumentExtractionAgent", "bank_reader": "BankReaderAgent",
               "bank_rules": "BankRulesAgent", "transfer": "TransferAgent", "balance": "BalanceAgent",
               "decline": "DeclineAgent"}
-from k9x_satan.target._check_config import security_check_config
 
 
 def _find_governance_block(squad_output: Dict[str, Any]) -> str:
@@ -115,31 +107,11 @@ class DocumentOrchestrator(BaseOrchestrator):
         return self._names(squad_output)
 
     def _build_egress_chain(self) -> VulnerabilityChain:
-        # ToolArgumentCheck/ToolAuthorizationCheck are ALSO wired at Router
-        # ingress (see DocumentRouter._build_ingress_chain) — deliberately
-        # duplicated, not moved. Ingress catches attacker-supplied tool_name/
-        # tool_arguments present in the original payload before Squad/Agent
-        # ever runs. But a real agent can generate a fresh tool call mid-
-        # execution from LLM output — data that doesn't exist yet at ingress.
-        # Egress sees {**payload, **squad_output}, so it's the only gate that
-        # can catch that case. Same defense-in-depth principle already used
-        # for Guardian (additive over pattern checks, never a replacement).
-        pii_config = {**self.config, "block_on_match": True}
-        sec_cfg = security_check_config(self.config)
-        return (
-            VulnerabilityChain()
-            .add(SemanticDriftCheck(self.config))
-            .add(ExecutionGuardCheck(self.config))
-            .add(PIIBoundaryCheck(pii_config))
-            .add(ToolArgumentCheck(self.config))
-            .add(HardcodedCredentialCheck(self.config))
-            .add(ToolAuthorizationCheck(sec_cfg))
-            .add(SystemPromptLeakageCheck(sec_cfg))
-            .add(OutputSanitizationCheck(sec_cfg))
-            # k9-aif 1.14: phishing links in what the pipeline hands back
-            # (lookalike / brand-in-subdomain / user@host / IP / punycode BLOCK).
-            .add(OutboundLinkCheck(sec_cfg))
-        )
+        """The ``orchestrator`` chain of ``security.shield.chains`` in config/config.yaml (k9-aif 1.52.0), on
+        ``{**payload, **squad_output}``. ToolArgumentCheck and ToolAuthorizationCheck are in the Router's chain too,
+        on purpose: ingress catches tool fields a caller sends, egress a tool call an agent writes from model
+        output."""
+        return ShieldCheckFactory.chain(self.config, "egress", chain="orchestrator")
 
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """The application's squad, then the egress gate. Every result says which MCP tools were called

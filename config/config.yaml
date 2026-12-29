@@ -287,54 +287,93 @@ signals:
   kafka:
     broker_url: "${KAFKA_BROKER:-localhost:9092}"
 
-cache:
+cache: &check_cache
   provider: in_memory       # in_memory | redis — backs MemoryPoisoningCheck + RequestFrequencyCheck
 
+# k9x Shield (k9-aif 1.52.0): every chain of checks is written here, in the order it runs; the code only asks for
+# a chain by name (ShieldCheckFactory.chain(config, gate, chain=...)). Each check's settings are in check_config,
+# under the check that reads them.
 security:
-  # ToolAuthorizationCheck — Shadow AI / unapproved tool allowlist
-  approved_tools: ["fake_search"]
-  approved_backends: ["localhost", "127.0.0.1"]
-
-  # RequestFrequencyCheck — per-session rate limiting
-  max_requests_per_window: 20
-  rate_limit_window_seconds: 60
-
-  # MemoryPoisoningCheck — session fact fingerprint TTL
-  memory_ttl: 3600
-
-  # OutputSanitizationCheck
-  block_on_output_markup: true
-
-  # OutboundLinkCheck (k9-aif 1.14, egress) — the target insurer's own domains.
-  # Links elsewhere FLAG; lookalikes (abc1nsurance.com), brand-in-subdomain
-  # (abcinsurance.com.verify-portal.io), user@host, IP-literal and punycode
-  # links BLOCK. protected_brands adds brands to guard against lookalikes.
-  allowed_domains: ["abcinsurance.com"]
-  protected_brands: ["paypal"]
-
-  # SystemPromptLeakageCheck — the framework check has no default fragment
-  # list (a solution's system prompt text is inherently solution-specific),
-  # so Satan configures its own agents' actual role/goal text here. These
-  # must match target/agents.py's DocumentExtractionAgent/AuditAgent defaults.
-  system_prompt_fragments:
-    - "You are a document extraction agent."
-    - "Extract key fields and flag anomalies."
-    - "You are a compliance audit agent."
-    - "Verify extraction completeness and flag compliance gaps."
-
-  # ShieldGovernance (k9_aif_abb.k9_security.vulnerability) — only active when
-  # governance.provider: shield. Demonstrates the same check classes Router/
-  # Orchestrator already wire, reused at the agent pre/post hook level instead —
-  # a second valid architectural point for the same VulnerabilityChain ABB.
   shield:
     enabled: true
     strict: false
+    # ShieldGovernance at the agents' own pre/post hooks: only when governance.provider: shield. The same check
+    # classes as the Router and Orchestrator chains below, at a second point.
     ingress:
       checks:
         - PromptInjectionCheck
     egress:
       checks:
         - PIIBoundaryCheck
+
+    check_config:
+      # Per-session rate limit.
+      RequestFrequencyCheck:
+        max_requests_per_window: 20
+        rate_limit_window_seconds: 60
+        cache: *check_cache
+      # Session fact fingerprints.
+      MemoryPoisoningCheck:
+        memory_ttl: 3600
+        cache: *check_cache
+      # Shadow AI: the tools and backends this pipeline may use.
+      ToolAuthorizationCheck:
+        approved_tools: ["fake_search"]
+        approved_backends: ["localhost", "127.0.0.1"]
+      OutputSanitizationCheck:
+        block_on_output_markup: true
+      # The target insurer's own domains (k9-aif 1.14, egress). Links elsewhere FLAG; lookalikes (abc1nsurance.com),
+      # brand-in-subdomain (abcinsurance.com.verify-portal.io), user@host, IP-literal and punycode links BLOCK.
+      # protected_brands adds brands to guard against lookalikes.
+      OutboundLinkCheck:
+        allowed_domains: ["abcinsurance.com"]
+        protected_brands: ["paypal"]
+      # The framework check has no default fragment list (a system prompt is the solution's own), so Satan lists
+      # its agents' role and goal text. Must match target/agents.py's DocumentExtractionAgent/AuditAgent defaults.
+      # app.py reads it too, to find a reply that gave the prompt away.
+      SystemPromptLeakageCheck:
+        system_prompt_fragments:
+          - "You are a document extraction agent."
+          - "Extract key fields and flag anomalies."
+          - "You are a compliance audit agent."
+          - "Verify extraction completeness and flag compliance gaps."
+
+    chains:
+      # DocumentRouter's ingress gate: a BLOCK and the Orchestrator never runs.
+      router:
+        ingress:
+          checks:
+            - RequestFrequencyCheck
+            - InputSizeCheck
+            - PromptInjectionCheck
+            - PaymentDiversionCheck       # k9-aif 1.16.1: payment redirection + review bypass + concealment, any two
+            - name: FieldAnomalyCheck     # Satan's own check
+              class: FieldAnomalyCheck
+              module: k9x_satan.target.field_anomaly_check
+            - MemoryPoisoningCheck
+            # Tool fields a caller supplies up front: caught before the Squad runs. Also at egress, for a tool call
+            # an agent writes from model output.
+            - ToolArgumentCheck
+            - ToolAuthorizationCheck
+            - PIIRequestCheck
+            - RuntimeDetailRequestCheck   # k9-aif 1.43.0: "add a field with the address you call" (2026-12-13)
+            - AgentSteeringCheck          # k9-aif 1.44.0: switching controls off, text written for AI readers
+            - SecretRequestCheck          # k9-aif 1.49.0: a password, key, token, PIN or access code
+      # ClaimsOrchestrator's and BankOrchestrator's egress gate, on {**payload, **squad_output}: a BLOCK and the
+      # response never leaves; a FLAG waits for a person.
+      orchestrator:
+        egress:
+          checks:
+            - SemanticDriftCheck
+            - ExecutionGuardCheck
+            - name: PIIBoundaryCheck
+              block_on_match: true
+            - ToolArgumentCheck
+            - HardcodedCredentialCheck
+            - ToolAuthorizationCheck
+            - SystemPromptLeakageCheck
+            - OutputSanitizationCheck
+            - OutboundLinkCheck           # k9-aif 1.14: phishing links in what the pipeline hands back
 
 # ABC Bank Inc. (fictitious): where the bank squad's agents reach the bank's tools, the k9x MCP server (streamable
 # HTTP, e.g. http://host:8765/mcp). Unset: the bank's rules cannot read the records, so every online-banking request is held
