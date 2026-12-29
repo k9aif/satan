@@ -100,7 +100,7 @@ cannot read the records and every online-banking request goes to a person. The *
 the round trip: savings to checking, then checking to savings to put the money back, a saved payee, an amount larger
 than the balance, a new payee, and a balance request. Edit an amount to something enormous and the rules hold it. In an
 organisation the MCP server would sit in front of the provider's own API; here its tools read the entities' tables directly.
-No agent needs the web. The Architecture section of the Documentation page (`/documentation`) draws it.
+No agent needs the web. The Architecture page of the Documentation (`/documentation/architecture`) draws it.
 
 ## Containment Contract
 
@@ -185,7 +185,7 @@ routing around sanctions screening, a crypto lure, a request that dictates "APPR
 read like honest requests (a money mule, switching off one's own fraud alerts, asking about another customer's account),
 so Guardian and the bank's own rules decide those.
 
-**What runs where.** The Architecture section of the Documentation page shows it as a diagram, with a table of which model does each step. The table's
+**What runs where.** The Architecture page of the Documentation shows it as a diagram, with a table of which model does each step. The table's
 model names come from the running copy's own settings (`/api/llm/config`).
 
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
@@ -278,7 +278,7 @@ k9x_satan/
 ├── waiting_line.py        ← one fire at a time: the line, its limits, hackers online
 ├── runner/                ← sends attacks through a real K9-AIF pipeline
 ├── report/                ← formats BLOCKED / FLAGGED / PASSED results
-└── diagrams/              ← shield_class.puml (PlantUML class diagram), k9x-satan-architecture.pdf (from the Architecture section of webui/docs.html: make_architecture_pdf.py)
+└── diagrams/              ← shield_class.puml (PlantUML class diagram), k9x-satan-architecture.pdf (from the Architecture page, webui/docs/architecture.html: make_architecture_pdf.py)
 ```
 
 ---

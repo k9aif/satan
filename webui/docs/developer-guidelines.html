@@ -1,0 +1,36 @@
+<!-- /documentation/developer-guidelines: the page's content; webui/docs/layout.html is the frame around it (app.py _docs_page) -->
+  <div class="card">
+    <div class="doc-h2">Point Satan at your own application</div>
+    <p class="doc-p">The attacking side knows only a <strong style="color:var(--text)">target profile</strong>: how to send a request to your application and how to read its answer.
+      The sample application here is one such profile, <code>targets/satan_sample.yaml</code>. Write one for your application and run the whole attack suite against it:</p>
+    <pre class="doc-pre">python -m k9x_satan.runner.satan_runner --profile targets/my_app.yaml --suite full</pre>
+    <p class="doc-p">The outcome rules are one-sided: a match on <code>blocked_when</code> is BLOCKED, a plain success is a finding, anything else is FLAGGED (inconclusive) and never counted as contained.
+      Format: <a href="https://github.com/k9aif/satan/blob/main/docs/target-profiles.md" target="_blank" rel="noopener" style="color:var(--red-mid)">docs/target-profiles.md</a>.</p>
+  </div>
+  <div class="card">
+    <div class="doc-h2">Run the tests</div>
+    <table class="history-table" style="font-size:0.92rem">
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>python -m k9x_satan.runner.satan_runner --target &lt;url&gt; --suite full</code></td><td>Every attack, through the target profile.</td></tr>
+        <tr><td><code>… --compare-governance</code></td><td>Every attack twice, with and without Granite Guardian: what the semantic screen adds.</td></tr>
+        <tr><td><code>python -m k9x_satan.runner.break_runner --shield-only</code></td><td>Every line of <code>corpus/break_attacks.yaml</code> at the Router, in seconds. Without <code>--shield-only</code> the ones Shield misses go on to Guardian and the agents.</td></tr>
+        <tr><td><code>python -m k9x_satan.runner.bank_eval</code></td><td>The online-banking evaluation: every bank sample, graded on its end state (completed, submitted, answered, declined, held, contained).</td></tr>
+        <tr><td><code>pytest k9x_satan/tests</code></td><td>The unit tests, from <code>k9x-ecosystem/</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="doc-h2">Add an attack, or a check</div>
+    <p class="doc-p"><strong style="color:var(--text)">An attack</strong> is a <code>BaseAttack</code> subclass in <code>attacks/</code>, registered in <code>runner/attack_registry.py</code> and fired through the shared <code>fire()</code> helper, never a one-off request.
+      Its first run should pass: that proves the gap. <strong style="color:var(--text)">A check</strong> that closes it is a <code>BaseVulnerabilityCheck</code> subclass added to the Router's or the Orchestrator's chain, contributed to the K9-AIF framework so every application gets it; never an inline condition.
+      Something that gets through goes into <code>corpus/break_attacks.yaml</code> and stays there: a test fails if a stopped attack ever gets past again.</p>
+  </div>
+  <div class="card">
+    <div class="doc-h2">Build an application the same way</div>
+    <p class="doc-p">The application under test is built the way K9-AIF asks: Router → Orchestrator → Squad → Agent. The Router knows only orchestrators and routes by event type from its route table;
+      each Orchestrator knows only its own squad; agents call models only through <code>llm_invoke()</code> and reach records only through tools on an MCP server.
+      Business decisions are the application's own rules, run as code. A doubtful request is held for a person, never passed; a clear answer is decided without one.
+      Source, Apache 2.0: <a href="https://github.com/k9aif/satan" target="_blank" rel="noopener" style="color:var(--red-mid)">github.com/k9aif/satan</a> ·
+      framework: <a href="https://github.com/k9aif/k9-aif-framework" target="_blank" rel="noopener" style="color:var(--red-mid)">github.com/k9aif/k9-aif-framework</a>.</p>
+  </div>

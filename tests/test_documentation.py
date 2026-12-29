@@ -1,24 +1,60 @@
-"""The Documentation page (/documentation): one place for About, Architecture, Domains, Rules, Developer guidelines,
-Review reports and README; the main page keeps the tabs where you work."""
+"""The Documentation (/documentation): one page per tab, each its own file in webui/docs/, in one frame; the main page keeps
+the tabs where you work."""
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
-from k9x_satan.app import app
+from k9x_satan.app import DOC_PAGES, app
 
 client = TestClient(app)
-SECTIONS = ("about", "architecture", "domains", "rules", "developer-guidelines", "review-reports", "readme")
+PAGES = ("about", "architecture", "domains", "rules", "developer-guidelines", "review-reports", "readme")
+DOCS = Path(__file__).resolve().parents[1] / "webui" / "docs"
 
 
-def test_every_section_is_on_the_page_and_in_the_list_on_the_left():
-    page = client.get("/documentation").text
-    for s in SECTIONS:
-        assert f'<section id="{s}">' in page and f'<a href="#{s}">' in page, s
+def test_every_page_is_served_with_every_tab_and_its_own_marked():
+    assert tuple(s for s, _, _ in DOC_PAGES) == PAGES
+    for slug in PAGES:
+        page = client.get(f"/documentation/{slug}")
+        assert page.status_code == 200, slug
+        for other in PAGES:
+            assert f'href="/documentation/{other}"' in page.text, (slug, other)
+        assert f'<a href="/documentation/{slug}" class="on" aria-current="page">' in page.text, slug
+        assert not any(f"<!--{p}-->" in page.text for p in
+                       ("MAIN_STYLE", "EXTRA_HEAD", "TITLE", "LEDE", "TABS", "PREVNEXT", "MOVED", "CONTENT")), slug   # all filled
+
+
+def test_each_page_but_about_is_its_own_file():
+    for slug in PAGES[1:]:
+        assert (DOCS / f"{slug}.html").exists(), slug
+    assert not (DOCS.parent / "docs.html").exists()
+
+
+def test_documentation_starts_at_about_and_an_unknown_page_is_not_found():
+    first = client.get("/documentation", follow_redirects=False)
+    assert first.status_code == 307 and first.headers["location"] == "/documentation/about"
+    assert client.get("/documentation/nothing-here").status_code == 404
+
+
+def test_old_one_page_links_are_sent_to_their_page():
+    page = client.get("/documentation/about").text
+    assert '"what-runs-where": "/documentation/architecture#what-runs-where"' in page
+    assert '"domains": "/documentation/domains"' in page
+
+
+def test_pages_have_a_theme_switch_back_to_top_and_previous_next():
+    page = client.get("/documentation/domains").text
+    assert 'data-theme-set="dark"' in page and 'data-theme-set="light"' in page
+    assert 'id="dx-up"' in page
+    assert "← Previous" in page and "Next →" in page
+    assert "← Previous" not in client.get("/documentation/about").text
+    assert "Next →" not in client.get("/documentation/readme").text
 
 
 def test_about_is_written_once_and_shown_on_both_pages():
-    main, docs = client.get("/").text, client.get("/documentation").text
+    main, docs = client.get("/").text, client.get("/documentation/about").text
     assert "K9X Satan: try to break a real-looking application" in main
     assert "K9X Satan: try to break a real-looking application" in docs
-    assert "<!--ABOUT-->" not in docs and "<!--MAIN_STYLE-->" not in docs
+    assert 'href="/documentation/architecture"' in main
 
 
 def test_the_main_page_has_the_working_tabs_and_a_documentation_tab():
@@ -28,3 +64,14 @@ def test_the_main_page_has_the_working_tabs_and_a_documentation_tab():
     assert 'class="tab-doc-link" href="/documentation"' in main
     for moved in ('id="tab-architecture"', 'id="tab-domains"', 'id="tab-readme"'):
         assert moved not in main, moved
+
+
+def test_about_starts_with_how_to_test_it_and_a_try_button():
+    """A first visitor, a senior stakeholder included, sees first what to press: the left pane, then Fire."""
+    for page in (client.get("/").text, client.get("/documentation/about").text):
+        how = page.index('id="about-how-to-run"')
+        assert how < page.index("What this does") < page.index("Behind this page runs")
+        assert "Select Payload" in page[how:how + 1500] and "⚡ Fire" in page[how:how + 1500]
+        assert 'href="/?try=1"' in page
+    main = client.get("/").text
+    assert "function tryOne()" in main and "has('try')" in main

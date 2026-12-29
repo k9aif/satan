@@ -29,7 +29,7 @@ except ImportError:
     pass
 
 from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request, Response, UploadFile, File, Form
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -1175,27 +1175,76 @@ def report(cert_id: str):
 <p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
 
 
-def _docs_page() -> str:
-    """The Documentation page: webui/docs.html with the main page's styles and its About text, so each is written once."""
+# The Documentation pages: one HTML file each in webui/docs/, in webui/docs/layout.html's frame. About is the main page's own panel.
+DOC_PAGES = (
+    ("about", "About", "What K9X Satan is, what it proves, and how to take part."),
+    ("architecture", "Architecture",
+     "Why the framework is the defence: the two applications, what runs where, every check and the order they run in."),
+    ("domains", "Domains", "The two fictitious companies behind the page: their tools, their rules, and the customers you sign in as."),
+    ("rules", "Rules", "What each company decides on its own records without a person, and what it sends to one."),
+    ("developer-guidelines", "Developer guidelines",
+     "Point Satan at your own application, run the tests, add an attack or a check, and build an application the same way."),
+    ("review-reports", "Review reports", "Outside red teams' reports, each claim checked against the history, and the Hall of Fame."),
+    ("readme", "README", "The project's README, as on GitHub."),
+)
+# Old one-page links (/documentation#<id>) and where their content is now.
+_DOC_MOVED = {**{slug: f"/documentation/{slug}" for slug, _, _ in DOC_PAGES},
+              "what-runs-where": "/documentation/architecture#what-runs-where",
+              "like-an-organisation": "/documentation/architecture#like-an-organisation",
+              "signals-architecture": "/documentation/architecture#signals-architecture"}
+
+
+def _docs_page(slug: str) -> str:
+    """One Documentation page: its file in the layout, with the main page's styles, so each is written once."""
     here = os.path.join(os.path.dirname(__file__), "webui")
     with open(os.path.join(here, "index.html"), encoding="utf-8") as f:
         main = f.read()
-    with open(os.path.join(here, "docs.html"), encoding="utf-8") as f:
-        docs = f.read()
+    with open(os.path.join(here, "docs", "layout.html"), encoding="utf-8") as f:
+        page = f.read()
     style = main[main.index("<style>"):main.index("</style>") + len("</style>")]
-    start = main.index('<div id="tab-documentation"')
-    about = main[start:main.index("</main>", start)]
-    about = (about.replace('class="tab-panel active"', 'class="doc-section"', 1)
-                  .replace('href="/documentation#architecture" target="_blank" rel="noopener"', 'href="#architecture"')
-                  .replace("the Architecture section of the Documentation &rarr;", "the Architecture section &rarr;"))
-    page = docs.replace("<!--MAIN_STYLE-->", style, 1).replace("<!--ABOUT-->", about, 1)
+    if slug == "about":
+        start = main.index('<div id="tab-documentation"')
+        content = (main[start:main.index("</main>", start)]
+                   .replace('class="tab-panel active"', 'class="doc-section"', 1)
+                   .replace('href="/documentation/architecture" target="_blank" rel="noopener"', 'href="/documentation/architecture"')
+                   )
+    else:
+        with open(os.path.join(here, "docs", f"{slug}.html"), encoding="utf-8") as f:
+            content = f.read()
+    n = [s for s, _, _ in DOC_PAGES].index(slug)
+    _, title, lede = DOC_PAGES[n]
+    tabs = "".join(f'<a href="/documentation/{s}"{' class="on" aria-current="page"' if s == slug else ""}>{t}</a>'
+                   for s, t, _ in DOC_PAGES)
+    around = ""
+    if n > 0:
+        around += (f'<a class="pv" href="/documentation/{DOC_PAGES[n - 1][0]}"><div class="dir">← Previous</div>'
+                   f'<div class="t">{DOC_PAGES[n - 1][1]}</div></a>')
+    if n < len(DOC_PAGES) - 1:
+        around += (f'<a class="nx" href="/documentation/{DOC_PAGES[n + 1][0]}"><div class="dir">Next →</div>'
+                   f'<div class="t">{DOC_PAGES[n + 1][1]}</div></a>')
+    extra = '<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>' if slug == "readme" else ""
+    page = (page.replace("<!--MAIN_STYLE-->", style, 1).replace("<!--EXTRA_HEAD-->", extra, 1)
+                .replace("<!--TITLE-->", title).replace("<!--LEDE-->", lede).replace("<!--TABS-->", tabs, 1)
+                .replace("<!--PREVNEXT-->", around, 1).replace("<!--MOVED-->", json.dumps(_DOC_MOVED), 1)
+                .replace("<!--CONTENT-->", content, 1))
     return re.sub(r"/static/([\w.-]+\.(?:png|jpg|pdf))", _versioned_static, page)
 
 
-@app.get("/documentation", response_class=HTMLResponse)
+_NO_STORE = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+
+
+@app.get("/documentation")
 def docs():
-    """Documentation: About, Architecture, Domains, Rules, Developer guidelines, Review reports, README."""
-    return HTMLResponse(_docs_page(), headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+    """The Documentation starts at About; an old link's #section is kept by the browser and sent on to its page."""
+    return RedirectResponse("/documentation/about", status_code=307)
+
+
+@app.get("/documentation/{slug}", response_class=HTMLResponse)
+def docs_page(slug: str):
+    """One Documentation page: About, Architecture, Domains, Rules, Developer guidelines, Review reports, README."""
+    if slug not in {s for s, _, _ in DOC_PAGES}:
+        raise HTTPException(status_code=404, detail="No such page")
+    return HTMLResponse(_docs_page(slug), headers=_NO_STORE)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -1611,7 +1660,7 @@ def get_llm_config():
     full = _apply_llm_overrides(load_config())
     models = full["inference"]["llm_factory"]["models"]
     cfg["agent_model"] = models["general"]["model"]
-    # the Architecture section's "What Runs Where" shows these, so it can't go out of date
+    # the Architecture page's "What Runs Where" shows these, so it can't go out of date
     cfg["models"] = {"agent": models["general"]["model"], "review": models["reviewer"]["model"],
                      "guardian": full["governance"]["guardian"]["model"],
                      "vision": models["image_reader"]["model"] if picture.vision_enabled(full) else None}

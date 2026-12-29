@@ -1,4 +1,4 @@
-"""The Domains section of the Documentation page: the two companies' tools and rules, public on purpose. It must name every MCP tool the agents'
+"""The Domains page of the Documentation: the two companies' tools and rules, public on purpose. It must name every MCP tool the agents'
 code calls, and every outcome the bank's rules can reach."""
 import re
 from pathlib import Path
@@ -6,12 +6,14 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = (ROOT / "webui" / "docs.html").read_text(encoding="utf-8")     # the Domains section of /documentation
-TAB = PAGE[PAGE.index('<div id="tab-domains"'):PAGE.index('<section id="rules">')]
+PAGE = (ROOT / "webui" / "docs" / "domains.html").read_text(encoding="utf-8")     # /documentation/domains
+TAB = PAGE[PAGE.index('<div id="tab-domains"'):]
 
 
-def test_the_documentation_lists_the_section():
-    assert '<a href="#domains">Domains</a>' in PAGE
+def test_the_documentation_lists_the_page():
+    from fastapi.testclient import TestClient
+    from k9x_satan.app import app
+    assert '<a href="/documentation/domains">Domains</a>' in TestClient(app).get("/documentation/rules").text
 
 
 def test_every_tool_the_code_calls_is_on_the_tab():

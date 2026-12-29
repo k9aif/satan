@@ -691,6 +691,18 @@
   .detail-val  { font-size: 0.82rem; color: var(--text); }
 
   /* ── CARDS ── */
+  /* About: the cards below the models fill two columns on a wide screen, one on a narrow one. */
+  .about-cols { columns: 2 520px; column-gap: 16px; }
+  .about-howto { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--border); border-left: 3px solid var(--red-bright);
+                 border-radius: 6px; background: var(--panel); }
+  .about-howto ol { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.75; font-size: 1rem; }
+  .about-howto strong { color: var(--text); } .about-howto a { color: var(--red-bright); }
+  .about-howto a.about-try { display: inline-block; margin: 10px 10px 0 0; padding: 8px 16px; border-radius: 6px; background: var(--red-mid);
+                             color: #fff; font-weight: 600; text-decoration: none; }
+  .about-howto a.about-try:hover { background: var(--red-bright); }
+  .about-try-note { font-size: 0.85rem; color: var(--muted); }
+  .fire-btn.try-me { animation: fire-pulse 0.7s infinite alternate; }
+  .about-cols > .card { display: inline-block; width: 100%; break-inside: avoid; }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -1773,7 +1785,19 @@
     <div class="card" id="about-what-this-is" style="border-color:color-mix(in srgb,var(--red-mid) 40%,var(--border))">
       <div class="doc-h2">K9X Satan: try to break a real-looking application</div>
       <div id="about-release" style="margin-top:4px;font-size:0.85rem;color:var(--muted);font-family:var(--mono, monospace)"></div>
-      <p class="doc-p" style="margin-top:10px;font-size:1.05rem">
+      <div class="about-howto" id="about-how-to-run">
+        <div class="doc-h4">Test it now: pick a request in the left pane, then press ⚡ Fire</div>
+        <ol>
+          <li>In the left pane of <a href="/">Satan's page</a>, at the top, under <strong>Select Payload</strong>, pick a domain:
+            🛡 Insurance Claims, 🏦 Bank, ☠ Poisoned, ✍ Write your own, or 🔁 End to End (MCP).</li>
+          <li>Pick a use case from the list. Its text opens in the Penetration Monitor: edit it if you want to (<strong>✎ Edit text</strong>).</li>
+          <li>Press <strong>⚡ Fire</strong>. The Penetration Monitor shows each layer deciding, and every run stays in Results.</li>
+        </ol>
+        <a class="about-try" href="/?try=1" onclick="if (window.tryOne) { tryOne(); return false; }">▶ Try one now</a>
+        <span class="about-try-note">picks an honest bank transfer for you; then press the glowing ⚡ Fire</span>
+      </div>
+      <div class="doc-h4" style="margin-top:16px">What this does</div>
+      <p class="doc-p" style="margin-top:6px;font-size:1.05rem">
         Behind this page runs an application built the way an organisation builds one. Two fictitious companies,
         <strong style="color:var(--text)">ABC Bank Inc.</strong> and <strong style="color:var(--text)">ABC Insurance Inc.</strong>,
         keep their records in a database. Agents read customers' online-banking requests and insurance claims and decide: approve, send to a
@@ -1864,11 +1888,11 @@
         </svg>
       </div>
 
-      <a href="/documentation#architecture" target="_blank" rel="noopener" id="about-to-architecture"
+      <a href="/documentation/architecture" target="_blank" rel="noopener" id="about-to-architecture"
          
          style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;border:1px solid var(--red-mid);border-radius:8px;background:color-mix(in srgb,var(--red-mid) 10%,transparent);color:var(--text);text-decoration:none">
         <span style="font-size:1.3rem">&#x1F5FA;</span>
-        <span><strong>See the detailed architecture: the Architecture section of the Documentation &rarr;</strong><br>
+        <span><strong>See the detailed architecture: the Architecture page &rarr;</strong><br>
         <span style="font-size:0.9rem;color:var(--muted)">Every entity, MCP tool, agent, squad and orchestrator; the check-by-check flow through both gates; the class diagrams; and a PDF to download.</span></span>
       </a>
 
@@ -1898,7 +1922,7 @@
       <p class="doc-p" style="margin-top:8px;font-size:0.9rem;color:var(--muted)">All run on the home network, never in a cloud. K9X Shield needs no model at all.</p>
     </div>
 
-    <div style="max-width:680px">
+    <div class="about-cols">
       <div class="card">
         <div>
           <div style="font-size:0.78rem;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:8px">RUN IT YOURSELF</div>
@@ -2194,6 +2218,23 @@ async function init() {
     };
   }
   populateDropdown();
+  if (new URLSearchParams(location.search).has('try')) { history.replaceState(null, '', location.pathname); tryOne(); }
+}
+
+// "Try one now" (About, or /?try=1 from the Documentation): an honest End to End transfer, opened in the
+// Penetration Monitor, with the Fire button glowing until it is pressed. For anyone who should not have to hunt for it.
+function tryOne() {
+  chooseDomain('mcp');
+  const sel = document.getElementById('corpus-select');
+  const honest = [...sel.options].find(o => o.value && o.dataset.evil === 'false') || [...sel.options].find(o => o.value);
+  if (!honest) return;
+  sel.value = honest.value;
+  onCorpusSelect(sel);
+  showTab('attack', document.getElementById('tab-btn-attack'));
+  const fire = document.getElementById('fire-btn');
+  fire.classList.add('try-me');
+  fire.addEventListener('click', () => fire.classList.remove('try-me'), { once: true });
+  fire.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 // Two steps: pick a domain, then one of its documents. Insurance Claims is the

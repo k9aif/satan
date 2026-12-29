@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><!--TITLE--> · K9X Satan Documentation</title>
+<meta name="description" content="<!--LEDE-->">
+<script>try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('satan-docs-theme'); if (t === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+<!--EXTRA_HEAD-->
+<!--MAIN_STYLE-->
+<style>
+  /* The Documentation frame: one page per tab, the whole width, dark by default with a light reading theme. */
+  html, body { height: auto; overflow: auto; display: block; }
+  body { background: var(--bg); color: var(--text); }
+  html[data-theme="light"], html[data-theme="light"] #tab-architecture {
+    --bg:#f6f7fa; --surface:#ffffff; --panel:#f1f3f7; --card:#ffffff; --border:#d9dce5; --border-r:#e3bcbc;
+    --text:#1b1e28; --muted:#454b5c; --dim:#6a7083; --red:#8b0000; --red-mid:#b0161d; --red-bright:#c01a21; --red-glow:#c01a21;
+    --red-dim:#fbeaea; --green:#0b7a35; --green-dim:#e7f5ec; --yellow:#8a5a00; }
+  html[data-theme="light"] .arch-box.attack, html[data-theme="light"] .arch-box.finding { background: #fdf3f3; }
+  html[data-theme="light"] .arch-box.gate { background: #fdf8ec; }
+  html[data-theme="light"] .check-status.flag { background: #fdf8ec; }
+  html[data-theme="light"] .arch-pdf { background: #b0161d; }
+  html[data-theme="light"] .card { box-shadow: 0 1px 2px rgba(20, 24, 40, 0.05); }
+  html[data-theme="light"] pre, html[data-theme="light"] code { background: var(--panel); color: var(--text); }
+
+  .dx-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 22px;
+            height: auto; padding: 0 clamp(16px, 3vw, 44px); background: color-mix(in srgb, var(--surface) 92%, transparent);
+            backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  .dx-brand { display: flex; align-items: baseline; gap: 10px; text-decoration: none; padding: 14px 0; }
+  .dx-brand .k9 { font-weight: 800; letter-spacing: 0.18em; color: var(--muted); font-size: 0.95rem; }
+  .dx-brand .name { font-weight: 300; letter-spacing: 0.3em; color: var(--red-bright); font-size: 1.25rem; }
+  .dx-brand .what { color: var(--dim); font-size: 0.9rem; letter-spacing: 0.04em; }
+  .dx-tabs { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; scrollbar-width: none; align-self: stretch; }
+  .dx-tabs a { display: flex; align-items: center; padding: 0 13px; color: var(--muted); text-decoration: none; font-size: 0.92rem;
+               white-space: nowrap; border-bottom: 2px solid transparent; }
+  .dx-tabs a:hover { color: var(--text); }
+  .dx-tabs a.on { color: var(--text); font-weight: 600; border-bottom-color: var(--red-bright); }
+  .dx-actions { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  .dx-theme { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .dx-theme button { font: inherit; font-size: 0.8rem; padding: 6px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .dx-theme button[aria-pressed="true"] { background: var(--panel); color: var(--text); font-weight: 600; }
+  .dx-open { padding: 7px 14px; border-radius: 6px; background: var(--red-mid); color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+  .dx-open:hover { background: var(--red-bright); }
+  @media (max-width: 1180px) { .dx-tabs { order: 3; flex-basis: 100%; margin-left: 0; } .dx-tabs a { padding: 10px 13px 11px; } .dx-actions { margin-left: auto; } }
+
+  .dx-head { padding: 34px clamp(16px, 3vw, 44px) 22px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .dx-crumbs { font-size: 0.82rem; color: var(--dim); margin-bottom: 10px; }
+  .dx-crumbs a { color: var(--red-bright); text-decoration: none; }
+  .dx-crumbs .sep { margin: 0 8px; }
+  .dx-head h1 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 650; color: var(--text); letter-spacing: -0.01em; margin: 0 0 8px; }
+  .dx-head .lede { font-size: 1.08rem; color: var(--muted); max-width: 900px; line-height: 1.6; }
+
+  .dx-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px clamp(16px, 3vw, 44px) 40px; }
+  .dx-body.with-toc { grid-template-columns: 230px minmax(0, 1fr); }
+  .dx-toc { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 0.86rem; }
+  .dx-toc .h { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+  .dx-toc ul { list-style: none; border-left: 1px solid var(--border); }
+  .dx-toc a { display: block; padding: 5px 0 5px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--muted);
+              text-decoration: none; line-height: 1.35; }
+  .dx-toc a:hover { color: var(--text); }
+  .dx-toc a.on { color: var(--red-bright); border-left-color: var(--red-bright); }
+  .dx-main { min-width: 0; }
+  .dx-main [id] { scroll-margin-top: 90px; }
+  .dx-main .doc-section { display: block; }
+  .dx-main .card { padding: 22px 26px; margin-bottom: 18px; }
+  .dx-main .readme-body { max-width: 1040px; }
+  pre.doc-pre { white-space: pre-wrap; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-size: 0.85rem; }
+
+  .dx-next { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 34px; }
+  .dx-next a { display: block; padding: 16px 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); text-decoration: none; }
+  .dx-next a:hover { border-color: var(--red-mid); }
+  .dx-next .dir { font-size: 0.76rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .dx-next .t { color: var(--text); font-weight: 600; margin-top: 4px; }
+  .dx-next .nx { text-align: right; grid-column: 2; }
+  .dx-foot { padding: 22px clamp(16px, 3vw, 44px) 34px; border-top: 1px solid var(--border); color: var(--dim); font-size: 0.84rem;
+             display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .dx-foot a { color: var(--muted); text-decoration: none; }
+  .dx-foot a:hover { color: var(--text); }
+
+  .dx-up { position: fixed; right: 22px; bottom: 22px; z-index: 30; width: 44px; height: 44px; border-radius: 50%;
+           border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1.15rem; cursor: pointer;
+           box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .dx-up.show { opacity: 1; pointer-events: auto; }
+  .dx-up:hover { border-color: var(--red-mid); }
+
+  @media (max-width: 900px) {
+    .dx-body.with-toc { grid-template-columns: 1fr; }
+    .dx-toc { display: none; }
+    .dx-brand .what { display: none; }
+    .dx-next { grid-template-columns: 1fr; } .dx-next .nx { grid-column: 1; }
+  }
+</style>
+</head>
+<body>
+<header class="dx-top">
+  <a class="dx-brand" href="/documentation/about"><span class="k9">K9X</span><span class="name">SATAN</span><span class="what">Documentation</span></a>
+  <nav class="dx-tabs" aria-label="Documentation pages"><!--TABS--></nav>
+  <div class="dx-actions">
+    <div class="dx-theme" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-set="dark">☾ Dark</button><button type="button" data-theme-set="light">☀ Light</button>
+    </div>
+    <a class="dx-open" href="/">Open Satan →</a>
+  </div>
+</header>
+
+<div class="dx-head">
+  <div class="dx-crumbs"><a href="/">Satan</a><span class="sep">›</span><a href="/documentation/about">Documentation</a><span class="sep">›</span><span aria-current="page"><!--TITLE--></span></div>
+  <h1><!--TITLE--></h1>
+  <p class="lede"><!--LEDE--></p>
+</div>
+
+<div class="dx-body" id="dx-body">
+  <aside class="dx-toc" id="dx-toc" aria-label="On this page" hidden><div class="h">On this page</div><ul></ul></aside>
+  <main class="dx-main" id="dx-main">
+<!--CONTENT-->
+    <nav class="dx-next" aria-label="Previous and next page"><!--PREVNEXT--></nav>
+  </main>
+</div>
+
+<footer class="dx-foot">
+  <span>K9X Satan · Security Analysis Tool for Agentic Networks, built on the K9-AIF framework</span>
+  <a href="https://github.com/k9aif/satan" target="_blank" rel="noopener">Source (Apache 2.0)</a>
+  <a href="/reviews">Reviews</a>
+  <a href="/reports">Hall of Fame</a>
+  <a href="https://k9x.ai" target="_blank" rel="noopener">k9x.ai</a>
+</footer>
+
+<button class="dx-up" id="dx-up" type="button" aria-label="Back to top" title="Back to top">↑</button>
+
+<script>
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// Old links (/documentation#architecture, #what-runs-where) land on the page that now holds them.
+(() => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id || document.getElementById(id)) return;
+  const moved = <!--MOVED-->;
+  if (moved[id]) location.replace(moved[id]);
+})();
+
+// Theme: dark by default, light on request, remembered on this browser. The drawings swap their own colours.
+const SVG_LIGHT = {'#0e0e1a':'#ffffff','#121220':'#ffffff','#1a0d12':'#fdf5f5','#e6e6f2':'#14161f','#c0c0d4':'#2b2f3c','#c4c4d6':'#2b2f3c',
+                   '#8888a4':'#5b6070','#55556a':'#9aa0b0','#ff6b6b':'#b3151b','#6ea8fe':'#1f5fc4','#e0a030':'#a86a00','#3ecf74':'#0b7a35'};
+function paintDrawings(light) {
+  document.querySelectorAll('.dx-main svg [fill], .dx-main svg [stroke], .dx-main svg [stop-color]').forEach(el => {
+    for (const a of ['fill', 'stroke', 'stop-color']) {
+      if (!el.hasAttribute(a)) continue;
+      const key = 'dark' + a.replace('-', '');
+      if (!(key in el.dataset)) el.dataset[key] = el.getAttribute(a);
+      const dark = el.dataset[key], mapped = SVG_LIGHT[dark.toLowerCase()];
+      el.setAttribute(a, light && mapped ? mapped : dark);
+    }
+  });
+}
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('satan-docs-theme', t); } catch (e) {}
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === t)));
+  paintDrawings(t === 'light');
+}
+document.querySelectorAll('[data-theme-set]').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+setTheme(document.documentElement.dataset.theme);
+
+// On this page: the page's own headings, listed on the left when there are enough of them.
+(() => {
+  const heads = [...document.querySelectorAll('.dx-main .card > h2, .dx-main .card > h3, .dx-main .card > .doc-h2')];
+  if (heads.length < 4) return;
+  const ul = document.querySelector('#dx-toc ul');
+  heads.forEach((h, i) => {
+    const card = h.parentElement;
+    const id = card.id || h.id || ('part-' + (h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i));
+    if (!card.id && !h.id) h.id = id;
+    const li = document.createElement('li'), a = document.createElement('a');
+    a.href = '#' + id; a.textContent = h.textContent.trim(); li.appendChild(a); ul.appendChild(li);
+  });
+  document.getElementById('dx-toc').hidden = false;
+  document.getElementById('dx-body').classList.add('with-toc');
+  const links = [...ul.querySelectorAll('a')];
+  const seen = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    const id = en.target.id || en.target.querySelector('[id]')?.id;
+    links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+  }), { rootMargin: '-120px 0px -65% 0px' });
+  heads.forEach(h => seen.observe(h.id ? h : h.parentElement));
+})();
+
+// Back to top, once the page has scrolled.
+const up = document.getElementById('dx-up');
+addEventListener('scroll', () => up.classList.toggle('show', scrollY > 600), { passive: true });
+up.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
+// What each page reads from the running server.
+const on = id => document.getElementById(id);
+if (on('about-release')) fetch('/api/health').then(r => r.json()).then(h => {
+  if (h.version) on('about-release').textContent = `Version ${h.version} · build ${h.build || 'local'}${h.built ? ' · ' + h.built.slice(0, 10) : ''} · on K9-AIF ${h.k9_aif}`;
+}).catch(() => {});
+if (document.querySelector('[data-model]')) fetch('/api/llm/config').then(r => r.json()).then(cfg => {
+  document.querySelectorAll('[data-model]').forEach(e => { e.textContent = (cfg.models || {})[e.dataset.model] || 'off'; });
+}).catch(() => {});
+if (on('docs-claims-rules')) fetch('/api/rules').then(r => r.json()).then(d => {
+  on('docs-claims-rules').innerHTML = (d.claims.rules || []).map((r, i) =>
+    `<tr><td>${i + 1}</td><td><strong>${escapeHtml(r.name)}</strong></td><td>${escapeHtml(r.reason)}</td>` +
+    `<td>${r.then === 'hil' ? '⏸ held for a person' : escapeHtml(r.then)}</td></tr>`).join('');
+}).catch(() => { on('docs-claims-rules').innerHTML = '<tr><td colspan="4">The rules could not be loaded.</td></tr>'; });
+if (on('readme-content')) fetch('/api/readme').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+  .then(md => { on('readme-content').innerHTML = marked.parse(md); })
+  .catch(e => { on('readme-content').textContent = 'Failed to load README: ' + e; });
+</script>
+</body>
+</html>

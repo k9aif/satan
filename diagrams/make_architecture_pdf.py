@@ -5,7 +5,7 @@
 
     python3 diagrams/make_architecture_pdf.py [--url https://satan.k9x.ai]   # needs Google Chrome or Chromium
 
-The model names come from the running copy at --url. Run it after any change to the Architecture section of webui/docs.html:
+The model names come from the running copy at --url. Run it after any change to the Architecture page, webui/docs/architecture.html:
 tests/test_architecture_pdf.py fails when the PDF was made from an older tab.
 """
 import argparse
@@ -20,9 +20,10 @@ import tempfile
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
-PAGE = HERE.parent / "webui" / "docs.html"
+PAGE = HERE.parent / "webui" / "docs" / "architecture.html"
+MAIN = HERE.parent / "webui" / "index.html"          # its styles
 PDF = HERE / "k9x-satan-architecture.pdf"
-STAMP = HERE / "k9x-satan-architecture.sha256"      # of the Architecture section the PDF was made from
+STAMP = HERE / "k9x-satan-architecture.sha256"      # of the Architecture page the PDF was made from
 
 LIGHT = """
 :root, #tab-architecture { --bg:#fff; --surface:#fff; --panel:#f5f6fa; --card:#fff; --border:#ccd0dc; --border-r:#d9b3b3;
@@ -86,7 +87,7 @@ def tab() -> str:
 
 
 def stamp() -> str:
-    """What the PDF depends on: the Architecture section and the class diagram."""
+    """What the PDF depends on: the Architecture page and the class diagram."""
     return hashlib.sha256(tab().encode() + (HERE / "shield_class_small.svg").read_bytes()).hexdigest()
 
 
@@ -100,7 +101,7 @@ def html(url: str) -> str:
     body = re.sub(r"<svg id=\"where-diagram\".*?</svg>",
                   lambda m: re.sub("|".join(SVG_LIGHT), lambda c: SVG_LIGHT[c.group()], m.group()), body, flags=re.S)
     body = body.replace("/static/", HERE.as_uri() + "/")
-    style = re.search(r"<style>.*?</style>", PAGE.read_text(encoding="utf-8"), re.S).group()
+    style = re.search(r"<style>.*?</style>", MAIN.read_text(encoding="utf-8"), re.S).group()
     body = body.replace("shield_class_small.png", "shield_class_small.svg")
     body = re.sub(r'(<!-- Phase \d\w?: [^>]*-->\s*<div) style', r'\1 class="phase" style', body)
     for name in SAME_PAGE:
