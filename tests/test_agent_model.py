@@ -39,7 +39,7 @@ def test_the_architecture_tab_gets_the_model_of_every_step(monkeypatch):
                      "vision": "a-vision-model"}
     monkeypatch.setenv("SATAN_VISION", "false")
     assert get()["vision"] is None
-    page = (Path(satan.__file__).parent / "webui" / "index.html").read_text(encoding="utf-8")
+    page = (Path(satan.__file__).parent / "webui" / "docs.html").read_text(encoding="utf-8")   # the Architecture section
     for step in ("agent", "review", "guardian", "vision"):
         assert f'data-model="{step}"' in page
 

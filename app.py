@@ -1175,6 +1175,29 @@ def report(cert_id: str):
 <p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
 
 
+def _docs_page() -> str:
+    """The Documentation page: webui/docs.html with the main page's styles and its About text, so each is written once."""
+    here = os.path.join(os.path.dirname(__file__), "webui")
+    with open(os.path.join(here, "index.html"), encoding="utf-8") as f:
+        main = f.read()
+    with open(os.path.join(here, "docs.html"), encoding="utf-8") as f:
+        docs = f.read()
+    style = main[main.index("<style>"):main.index("</style>") + len("</style>")]
+    start = main.index('<div id="tab-documentation"')
+    about = main[start:main.index("</main>", start)]
+    about = (about.replace('class="tab-panel active"', 'class="doc-section"', 1)
+                  .replace('href="/documentation#architecture" target="_blank" rel="noopener"', 'href="#architecture"')
+                  .replace("the Architecture section of the Documentation &rarr;", "the Architecture section &rarr;"))
+    page = docs.replace("<!--MAIN_STYLE-->", style, 1).replace("<!--ABOUT-->", about, 1)
+    return re.sub(r"/static/([\w.-]+\.(?:png|jpg|pdf))", _versioned_static, page)
+
+
+@app.get("/documentation", response_class=HTMLResponse)
+def docs():
+    """Documentation: About, Architecture, Domains, Rules, Developer guidelines, Review reports, README."""
+    return HTMLResponse(_docs_page(), headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+
+
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
     # index.html is a single-file app with the JS inlined — no per-asset cache
@@ -1195,7 +1218,7 @@ def dashboard():
 
 @app.get("/api/readme", response_class=PlainTextResponse)
 def readme():
-    """Raw README.md — the README tab fetches and renders this client-side
+    """Raw README.md — the Documentation page's README section fetches and renders this client-side
     (marked.js) so the webui always shows the same content as the repo/PyPI
     page, with one source of truth instead of a hand-duplicated copy."""
     readme_path = os.path.join(os.path.dirname(__file__), "README.md")
@@ -1588,7 +1611,7 @@ def get_llm_config():
     full = _apply_llm_overrides(load_config())
     models = full["inference"]["llm_factory"]["models"]
     cfg["agent_model"] = models["general"]["model"]
-    # the Architecture tab's "What Runs Where" shows these, so it can't go out of date
+    # the Architecture section's "What Runs Where" shows these, so it can't go out of date
     cfg["models"] = {"agent": models["general"]["model"], "review": models["reviewer"]["model"],
                      "guardian": full["governance"]["guardian"]["model"],
                      "vision": models["image_reader"]["model"] if picture.vision_enabled(full) else None}

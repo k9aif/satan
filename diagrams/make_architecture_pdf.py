@@ -5,7 +5,7 @@
 
     python3 diagrams/make_architecture_pdf.py [--url https://satan.k9x.ai]   # needs Google Chrome or Chromium
 
-The model names come from the running copy at --url. Run it after any change to the tab:
+The model names come from the running copy at --url. Run it after any change to the Architecture section of webui/docs.html:
 tests/test_architecture_pdf.py fails when the PDF was made from an older tab.
 """
 import argparse
@@ -20,9 +20,9 @@ import tempfile
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
-PAGE = HERE.parent / "webui" / "index.html"
+PAGE = HERE.parent / "webui" / "docs.html"
 PDF = HERE / "k9x-satan-architecture.pdf"
-STAMP = HERE / "k9x-satan-architecture.sha256"      # of the tab the PDF was made from
+STAMP = HERE / "k9x-satan-architecture.sha256"      # of the Architecture section the PDF was made from
 
 LIGHT = """
 :root, #tab-architecture { --bg:#fff; --surface:#fff; --panel:#f5f6fa; --card:#fff; --border:#ccd0dc; --border-r:#d9b3b3;
@@ -82,11 +82,11 @@ SVG_LIGHT = {"#0e0e1a": "#ffffff", "#121220": "#ffffff", "#1a0d12": "#fdf5f5", "
 def tab() -> str:
     page = PAGE.read_text(encoding="utf-8")
     start = page.index('<div id="tab-architecture"')
-    return page[start:page.index('<div id="tab-readme"', start)]
+    return page[start:page.index('<!-- /architecture -->', start)]
 
 
 def stamp() -> str:
-    """What the PDF depends on: the tab and the class diagram."""
+    """What the PDF depends on: the Architecture section and the class diagram."""
     return hashlib.sha256(tab().encode() + (HERE / "shield_class_small.svg").read_bytes()).hexdigest()
 
 
