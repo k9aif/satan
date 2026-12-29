@@ -1248,7 +1248,8 @@ def _reviews_table() -> str:
 
 
 def _latest_review() -> str:
-    """The newest review, for the box under a Documentation page's contents: from REVIEWS, so a new review replaces it."""
+    """The newest review, for the banner at the top of About and the box under a Documentation page's contents: from
+    REVIEWS, so a new review replaces both."""
     iso, who, reports, _ = REVIEWS[0]
     day = datetime.date.fromisoformat(iso).strftime("%-d %B %Y")
     links = "".join(f'<a href="{html.escape(review_href(name))}">{html.escape(text)}{" &rarr;" if n == 0 else ""}</a>'
@@ -1342,6 +1343,7 @@ def dashboard():
     # Images get a content-hash URL, so a redrawn diagram is never served from a browser or edge cache.
     html = re.sub(r"/static/([\w.-]+\.(?:png|jpg|pdf))", _versioned_static, html)
     html = html.replace("<!--REVIEWS-->", _reviews_table(), 1)          # the sign-in page's table of review reports
+    html = html.replace("<!--LATEST_REVIEW-->", _latest_review(), 1)    # the banner at the top of About, as on the Documentation
     return HTMLResponse(
         content=html,
         headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},

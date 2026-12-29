@@ -693,6 +693,12 @@
   /* ── CARDS ── */
   /* About: the cards below the models fill two columns on a wide screen, one on a narrow one. */
   .about-cols { columns: 2 520px; column-gap: 16px; }
+  .about-latest { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 14px; padding: 10px 16px;
+    border: 1px solid var(--red-mid); border-radius: 8px; background: color-mix(in srgb, var(--red-mid) 8%, transparent); }
+  .about-latest .h { color: var(--red-bright); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; }
+  .about-latest .who { color: var(--text); font-weight: 600; } .about-latest .day { color: var(--muted); font-size: 0.85rem; }
+  .about-latest a { color: var(--red-bright); text-decoration: none; } .about-latest a:hover { text-decoration: underline; }
+  .about-latest a.all { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
   .about-howto { margin-top: 14px; padding: 14px 18px; border: 1px solid var(--border); border-left: 3px solid var(--red-bright);
                  border-radius: 6px; background: var(--panel); }
   .about-howto ol { margin: 8px 0 0 20px; color: var(--muted); line-height: 1.75; font-size: 1rem; }
@@ -1801,6 +1807,7 @@
 
   <!-- ── DOCUMENTATION TAB ── -->
   <div id="tab-documentation" class="tab-panel active">
+    <div class="about-latest" id="about-latest"><!--LATEST_REVIEW--></div>
     <div class="card" id="about-what-this-is" style="border-color:color-mix(in srgb,var(--red-mid) 40%,var(--border))">
       <div class="doc-h2">K9X Satan: try to break a real-looking application</div>
       <div id="about-release" style="margin-top:4px;font-size:0.85rem;color:var(--muted);font-family:var(--mono, monospace)"></div>

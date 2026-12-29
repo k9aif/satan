@@ -97,6 +97,20 @@ def test_latest_review_box_shows_the_newest_review():
     assert 'href="/reviews"' in box
 
 
+def test_about_on_the_main_page_opens_with_the_latest_review():
+    """The banner at the top of About is the same newest review as the Documentation's box."""
+    from k9x_satan.app import REVIEWS, review_href
+    page = client.get("/").text
+    assert "<!--LATEST_REVIEW-->" not in page
+    about = page[page.index('id="tab-documentation"'):]
+    banner = about[about.index('id="about-latest"'):about.index('id="about-what-this-is"')]
+    iso, who, reports, _ = REVIEWS[0]
+    assert html.escape(who) in banner
+    for _, name in reports:
+        assert f'href="{review_href(name)}"' in banner
+    assert 'href="/reviews"' in banner
+
+
 def test_domains_lists_both_companies_by_name_in_the_left_pane():
     page = client.get("/documentation/domains").text
     assert "data-toc-sub" in page
