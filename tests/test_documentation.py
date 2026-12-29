@@ -1,5 +1,6 @@
 """The Documentation (/documentation): one page per tab, each its own file in webui/docs/, in one frame; the main page keeps
 the tabs where you work."""
+import html
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -75,3 +76,15 @@ def test_about_starts_with_how_to_test_it_and_a_try_button():
         assert 'href="/?try=1"' in page
     main = client.get("/").text
     assert "function tryOne()" in main and "has('try')" in main
+
+
+def test_latest_review_box_shows_the_newest_review():
+    """The box under the contents names REVIEWS' first entry and links to its reports, so a new review replaces it."""
+    from k9x_satan.app import REVIEWS, review_href
+    page = client.get("/documentation/about").text
+    box = page[page.index('id="dx-latest"'):page.index("</aside>")]
+    iso, who, reports, _ = REVIEWS[0]
+    assert html.escape(who) in box
+    for _, name in reports:
+        assert f'href="{review_href(name)}"' in box
+    assert 'href="/reviews"' in box

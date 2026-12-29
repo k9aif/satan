@@ -1247,6 +1247,16 @@ def _reviews_table() -> str:
     return "".join(rows)
 
 
+def _latest_review() -> str:
+    """The newest review, for the box under a Documentation page's contents: from REVIEWS, so a new review replaces it."""
+    iso, who, reports, _ = REVIEWS[0]
+    day = datetime.date.fromisoformat(iso).strftime("%-d %B %Y")
+    links = "".join(f'<a href="{html.escape(review_href(name))}">{html.escape(text)}{" &rarr;" if n == 0 else ""}</a>'
+                    for n, (text, name) in enumerate(reports))
+    return (f'<div class="h">Latest review</div><div class="who">{html.escape(who)}</div>'
+            f'<div class="day">{day}</div>{links}<a class="all" href="/reviews">All reviews</a>')
+
+
 # The Documentation pages: one HTML file each in webui/docs/, in webui/docs/layout.html's frame. About is the main page's own panel.
 DOC_PAGES = (
     ("about", "About", "What K9X Satan is, what it proves, and how to take part."),
@@ -1296,6 +1306,7 @@ def _docs_page(slug: str) -> str:
                    f'<div class="t">{DOC_PAGES[n + 1][1]}</div></a>')
     extra = '<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>' if slug == "readme" else ""
     content = content.replace("<!--REVIEWS-->", _reviews_table(), 1)
+    page = page.replace("<!--LATEST_REVIEW-->", _latest_review(), 1)
     page = (page.replace("<!--MAIN_STYLE-->", style, 1).replace("<!--EXTRA_HEAD-->", extra, 1)
                 .replace("<!--TITLE-->", title).replace("<!--LEDE-->", lede).replace("<!--TABS-->", tabs, 1)
                 .replace("<!--PREVNEXT-->", around, 1).replace("<!--MOVED-->", json.dumps(_DOC_MOVED), 1)

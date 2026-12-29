@@ -59,6 +59,14 @@
               text-decoration: none; line-height: 1.35; }
   .dx-toc a:hover { color: var(--text); }
   .dx-toc a.on { color: var(--red-bright); border-left-color: var(--red-bright); }
+  .dx-latest { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--red-mid); border-radius: 8px;
+               background: color-mix(in srgb, var(--red-mid) 10%, transparent); }
+  .dx-latest .h { color: var(--red-bright); margin-bottom: 6px; }
+  .dx-latest .who { color: var(--text); font-weight: 600; line-height: 1.35; }
+  .dx-latest .day { color: var(--muted); font-size: 0.8rem; margin: 2px 0 8px; }
+  .dx-toc .dx-latest a { padding: 3px 0; margin: 0; border: 0; color: var(--red-bright); }
+  .dx-toc .dx-latest a.all { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+  .dx-toc .dx-latest a:hover { color: var(--text); }
   .dx-main { min-width: 0; }
   .dx-main [id] { scroll-margin-top: 90px; }
   .dx-main .doc-section { display: block; }
@@ -117,7 +125,8 @@
 </div>
 
 <div class="dx-body" id="dx-body">
-  <aside class="dx-toc" id="dx-toc" aria-label="On this page" hidden><div class="h">On this page</div><ul></ul></aside>
+  <aside class="dx-toc" id="dx-toc" aria-label="On this page" hidden><div class="h">On this page</div><ul></ul>
+    <div class="dx-latest" id="dx-latest"><!--LATEST_REVIEW--></div></aside>
   <main class="dx-main" id="dx-main">
 <!--CONTENT-->
     <nav class="dx-next" aria-label="Previous and next page"><!--PREVNEXT--></nav>
