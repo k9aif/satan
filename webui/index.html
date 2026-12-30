@@ -1859,8 +1859,9 @@
 
       <div class="doc-h4" style="margin-top:16px" id="about-real-bank">In a real bank</div>
       <p class="doc-p" style="margin-top:6px;font-size:1.05rem">
-        This bank exists only for testing. Its agents read whatever online request you type, because that gives an attacker something to
-        attack. A real banking application would send most requests down a fixed path, with no model choosing the way:
+        This demo is only for testing. It puts agents on every bank request, so that an attacker has something to attack. A real bank
+        would use agents much less. Most requests are routine and take a fixed path, with no model choosing the way; an agent helps
+        only where a customer's own words have to be understood:
       </p>
       <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:0.98rem;color:var(--muted)">
           <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;color:var(--text)">A button or a form: transfer, balance, pay a bill</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top">The screen already says what is wanted. The Router sends it straight to the code for that request.</td></tr>
