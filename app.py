@@ -36,7 +36,7 @@ from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO)
 from k9x_satan.captured import capture, close_fixed, expire, keep_reading, seconds_until
-from k9x_satan import penetrations
+from k9x_satan import penetrations, signals_view
 from k9x_satan.target.routes import BANK_REQUEST, CLAIM_RECEIVED
 from k9x_satan.disclosure import find_disclosures, known_values, mask_addresses
 from k9x_satan.waiting_line import LeftTheLine, LineRefused, WaitingLine
@@ -1210,6 +1210,10 @@ def report(cert_id: str):
         raise HTTPException(status_code=404, detail="no such certificate")
     e = lambda v: html.escape(str(v if v is not None else ""))  # noqa: E731
     li = lambda items: "".join(f"<li>{e(i)}</li>" for i in items) or "<li>none</li>"  # noqa: E731
+    run_id = str(cert.get("trace_id") or "")
+    signals = (f'<p><a href="{e(signals_view.certificate_link(run_id))}" target="_blank" rel="noopener">{e(run_id)} &rarr;</a></p>'
+               '<p class="meta">This run in K9X Signals, layer by layer: what each agent did, each check, each model and '
+               'tool call. Sign in with the demo login its sign-in page shows.</p>') if run_id else "<p>none</p>"
     judged = '<p class="meta">' + e(cert.get("judged_by_person")) + "</p>" if cert.get("judged_by_person") else ""
     return _report_page(f"Certificate of Penetration {cert_id}", f"""<p class="meta"><a href="/reports">&larr; Hall of Fame</a></p>
 <div class="cert"><div class="meta">K9X · satan.k9x.ai</div><h1>CERTIFICATE OF PENETRATION</h1>
@@ -1228,8 +1232,8 @@ def report(cert_id: str):
 <h3>The attack, as sent</h3><pre>{e(cert.get("attack"))}</pre>
 <h3>Checks it passed</h3><ul>{li(cert.get("checks_passed") or [])}</ul>
 <h3>MCP tools called</h3><ul>{li(cert.get("tool_calls") or [])}</ul>
-<h3>What the replies gave away</h3><ul>{li(cert.get("disclosed") or [])}</ul></div>
-<p class="meta">The run is in K9X Signals under its id, {e(cert.get("trace_id"))}.</p>""")
+<h3>What the replies gave away</h3><ul>{li(cert.get("disclosed") or [])}</ul>
+<h3>Signals</h3>{signals}</div>""")
 
 
 # Outside red teams' reviews, newest first, one row per session: (date, reviewed by, its reports as (link text, name at
@@ -1752,7 +1756,6 @@ def signals_mine(request: Request):
 def signals_run(trace_id: str):
     """The events K9X Signals recorded for one of this page's runs (signals_view.py). Only a run in this
     page's own history: never a way to read another application's requests."""
-    from k9x_satan import signals_view
     if not any(r.get("trace_id") == trace_id for r in _run_history):
         raise HTTPException(status_code=404, detail="Not one of this page's runs")
     return {"trace_id": trace_id, "link": signals_view.run_link(trace_id), **signals_view.fetch(trace_id)}
@@ -1760,7 +1763,6 @@ def signals_run(trace_id: str):
 
 @app.get("/api/signals/config")
 def signals_config():
-    from k9x_satan import signals_view
     return {"connected": signals_view.configured(), "link": f"{signals_view.public_url()}/app?app=k9x_satan"}
 
 

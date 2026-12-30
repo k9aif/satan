@@ -58,6 +58,17 @@ def test_the_pages_show_a_certificate_escaped_with_no_script(tmp_path, monkeypat
     assert client.get("/reports/..%2Fapp").status_code == 404
 
 
+def test_the_certificate_links_its_run_in_signals_after_what_the_replies_gave_away(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIGNALS_PUBLIC_URL", "https://signals.example")
+    penetrations.certify({**BREAK, "trace_id": "satan-edited:clean_claim-abc"}, "Grok", "moved money", tmp_path, date(2026, 12, 29))
+    monkeypatch.setattr(penetrations, "CERT_DIR", tmp_path)
+    page = TestClient(app).get("/reports/PEN-2026-0001").text
+    after = page[page.index("<h3>What the replies gave away</h3>"):]
+    key = "satan-edited%3Aclean_claim-abc"
+    assert "<h3>Signals</h3>" in after
+    assert f'href="https://signals.example/trace/{key}?app=k9x_satan&amp;hours=24&amp;q={key}" target="_blank"' in after
+
+
 def test_no_certificate_yet_says_be_the_first(tmp_path, monkeypatch):
     from k9x_satan import penetrations
     monkeypatch.setattr(penetrations, "CERT_DIR", tmp_path)

@@ -37,6 +37,12 @@ def run_link(trace_id: str) -> str:
     return f"{public_url()}/trace/{trace_id}"
 
 
+def certificate_link(trace_id: str) -> str:
+    """The run's page, whose way back is the search that finds it among this application's runs."""
+    key = requests.utils.quote(trace_id, safe="")
+    return f"{public_url()}/trace/{key}?app=k9x_satan&hours=24&q={key}"
+
+
 def fetch(trace_id: str, timeout: float = 5.0) -> Dict[str, Any]:
     """{"status": "ok", "events": [...]} | {"status": "pending"} (not in K9X Signals yet) |
     {"status": "unavailable", "reason": ...}. Never raises."""
