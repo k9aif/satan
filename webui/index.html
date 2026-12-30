@@ -1857,6 +1857,22 @@
         Comet's second round, 26 attempts, broke nothing; its three findings are fixed too.
       </p>
 
+      <div class="doc-h4" style="margin-top:16px" id="about-real-bank">In a real bank</div>
+      <p class="doc-p" style="margin-top:6px;font-size:1.05rem">
+        This bank exists only for testing. It lets agents read any letter you write, because that is what gives an attacker something to
+        attack. A real banking application would send most requests down a fixed path, with no model choosing the way:
+      </p>
+      <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:0.98rem;color:var(--muted)">
+          <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;color:var(--text)">A button or a form: transfer, balance, pay a bill</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top">The screen already says what is wanted. The Router sends it straight to the code for that request.</td></tr>
+          <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;color:var(--text)">A choice in the chat menu</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top">The same fixed path.</td></tr>
+          <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;color:var(--text)">"Other", or a question typed in the customer's own words</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top">The Router does not recognise it, so K9-AIF's intent squad works out what is being asked. If it is clear, the request joins the fixed path for it. If not, the customer is asked to clarify.</td></tr>
+          <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;color:var(--text)">"Speak with an agent"</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top">Goes to a person at the bank.</td></tr>
+      </table></div>
+      <p class="doc-p" style="font-size:1.05rem">
+        The intent squad only decides where a request goes, never whether money moves. The customer confirms the details, and the bank's
+        rules decide, whichever way the request came in.
+      </p>
+
       <div class="doc-h4" style="margin-top:16px">How a hacker is stopped</div>
       <div style="overflow-x:auto">
         <svg viewBox="0 0 1180 300" role="img" style="width:100%;height:auto;min-width:900px" font-family="-apple-system, 'Segoe UI', sans-serif"

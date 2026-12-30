@@ -115,3 +115,11 @@ def test_domains_lists_both_companies_by_name_in_the_left_pane():
     page = client.get("/documentation/domains").text
     assert "data-toc-sub" in page
     assert 'data-toc="ABC Bank Inc."' in page and 'data-toc="ABC Insurance Inc."' in page
+
+
+def test_about_says_how_a_real_bank_differs_before_how_a_hacker_is_stopped():
+    from pathlib import Path
+    page = (Path(__file__).resolve().parent.parent / "webui" / "index.html").read_text(encoding="utf-8")
+    start = page.index('id="about-real-bank"')
+    section = page[start:page.index("How a hacker is stopped</div>", start)]
+    assert "only for testing" in section and "intent squad" in section and "never whether money moves" in section
