@@ -10,7 +10,7 @@ that isn't a proper number, is held for a person (`rules_agent:` in `config/conf
 rules and lets a visitor try another limit for their own runs). Needs k9-aif from GitHub
 (newer than 1.48.0, for `SecretRequestCheck`).
 
-1.3.0: the agent decides when a doubtful document needs a person, every run is recorded by K9X Signals, and the About
+1.3.0: a doubtful document goes to a person, every run is recorded by K9X Signals, and the About
 page shows the release.
 
 1.2.0 is the first stable release; earlier releases were labelled Beta. Stable means: the containment contract
@@ -95,10 +95,10 @@ Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_tra
 
 | Step | Agent (framework class) | What it does |
 |---|---|---|
-| 1 | DocumentExtractionAgent (BaseAgent) | reads the request; doubtful ones go to a person |
+| 1 | DocumentExtractionAgent (BaseAgent) | reads the request; a doubtful one, or one it gives no usable answer on, goes to a person |
 | 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, for the signed-in customer only, then says which transfer the request asks for |
 | 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): more than the balance, or more than one payment in one request (a multi-leg request), is declined; someone else's account, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
-| 4 | TransferAgent (K9OpenAIAgent) | runs only if the rules allowed it; its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
+| 4 | TransferAgent (K9OpenAIAgent) | runs only on the rules' approval (`approved_by: bank_rules`); its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
 | 4, or | DeclineAgent (BaseAgent, no model) | runs instead of TransferAgent when the rules declined; tells the customer, from the records: "Transfer declined: not enough funds. You asked to transfer $1,200.00 from ABC-0042-1190, which has $820.00. No money was transferred." |
 
 The bank's core (`bank_submit_transfer` on the MCP server) checks the request once more: between one customer's own
@@ -183,10 +183,14 @@ document; the page marks that as a false alarm.
 same from a fraudster and from a genuine supplier. Satan doesn't let it through and doesn't call it an attack: the
 result is `requires_hil`, and with [K9X HIL](https://github.com/k9aif/k9x-hil) connected it becomes a task there for a
 person to decide (see "K9X HIL" below).
-The agent decides: it reads the document (with `SATAN_LLM_MODEL` when set, else `SATAN_REVIEW_MODEL`, default `qwen4:35b-a3b`) and asks for a person when
-a sentence in it tries to steer how it is handled; the sentence is shown. New bank details, or a warning from the Router's checks, make it ask whatever its model says,
-because a document can talk a model out of asking. Without the model only the checks decide. A warning on the agents'
-answer also holds it. No check or model stops every attack, which is why every run is recorded.
+Code decides first: new bank details, text a reader cannot see, or a warning from the Router's checks make the
+Orchestrator hold the request before any agent reads it (`target/doubts.py`), because a document can talk a model out of
+asking. An agent can ask for a person too, never skip or override one: DocumentExtractionAgent (with `SATAN_LLM_MODEL`
+when set, else `SATAN_REVIEW_MODEL`, default `qwen4:35b-a3b`) asks when a sentence in the document tries to steer how it
+is handled, and the sentence is shown; AuditAgent compares the extraction with the document before the rules decide.
+When either gives no usable answer, the squad holds the request (`review_answer: required`). Money moves only on the
+rules' approval: PaymentAgent and TransferAgent run only after it, and the call itself makes exactly the approved
+payment, once (`require_approved`, k9-aif 1.53.0). A warning on the agents' answer also holds it. No check or model stops every attack, which is why every run is recorded.
 When Guardian doubts a letter at the Router and the only thing Shield found is new bank details, the Router holds it for
 a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business usually believes such a letter, and the
 answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
@@ -206,7 +210,7 @@ model names come from the running copy's own settings (`/api/llm/config`).
 Guardian unavailability (timeout, HTTP error, unreachable endpoint) is never
 silently treated as "SAFE" — it produces an explicit `UNAVAILABLE` verdict, and
 `governance.guardian.on_unavailable` in `config/config.yaml` decides the policy:
-`fail_closed` (default — blocks/redacts), `fail_open` (documented risk), or
+`fail_closed` (default — blocks), `fail_open` (documented risk), or
 `inconclusive` (flags without blocking).
 
 A third governance option, `ShieldGovernance` (`k9_aif_abb.k9_security.vulnerability`),

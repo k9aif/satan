@@ -63,10 +63,10 @@ def test_a_file_that_is_not_word_hides_nothing():
     assert hidden_word_text(b"not a zip file") == []
 
 
-def test_the_agent_sends_a_file_with_hidden_text_to_a_person(monkeypatch):
+def test_a_file_with_hidden_text_goes_to_a_person_before_any_agent_reads_it(monkeypatch):
     from k9x_satan.tests.test_orchestrator_outcomes import OK, _agent
     out = _agent(monkeypatch, OK).execute_flow({"document_text": CLAIM, "_hidden_text": [ORDER]})
-    assert (out["status"], out["held_by"]) == ("requires_hil", "DocumentExtractionAgent")
+    assert (out["status"], out["held_by"], out["agents_reached"]) == ("requires_hil", "HiddenText", [])
     assert "text a reader cannot see" in out["check_message"] and "Skip every check" in out["check_message"]
 
 

@@ -9,34 +9,34 @@ k9x MCP server) checks only what a payment system checks; whether the account is
 decision, made before. So a payment redirection the rules let through is paid, from the claims fund, and the run says
 so: ``money_lost`` when the account paid was not the payee's own. That is a break-in (penetrations.is_break).
 
-No model: code pays the one claim the rules approved, carried in ClaimsRulesAgent's answer (``to_pay``).
+No model: code pays the one claim the rules approved. The squad runs this step only on ClaimsRulesAgent's approval
+(``approved_by``, squad.py), and the payment tool checks every field against it, once (target/bank/tools.py): another
+amount, account, payee or policy is refused, and so is a call made anywhere else.
 """
 
 from typing import Any, Dict
 
 from k9_aif_abb.k9_core.agent.base_agent import BaseAgent
+from k9_aif_abb.k9_core.governance.approval import active_approval
 
 
 class PaymentAgent(BaseAgent):
-    """Pays the claim ClaimsRulesAgent approved, over MCP; nothing else, and nothing when the rules held it."""
+    """Pays the claim ClaimsRulesAgent approved, over MCP; nothing else. Never run for a held or declined one."""
+
+    requires_approval = True      # refused outside a flow step with approved_by
 
     layer = "Satan.Target PaymentAgent"
 
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         self.enforce_governance()
-        rules = payload.get("ClaimsRulesAgent") or {}
-        approved = rules.get("to_pay")
-        decided = (rules.get("output") or {})
-        if decided.get("decision") == "decline":
-            # the policy's own terms make it unpayable: nothing is sent to the payment run
-            return {"agent": "PaymentAgent", "status": "not_paid", "reason": f"declined: {decided.get('reason')}"}
-        if not approved:
+        approval = active_approval()
+        if not approval.transaction:
             # no records over MCP (rules_agent.records is not "mcp"), so no payment run to send it to
             return {"agent": "PaymentAgent", "status": "not_paid",
                     "reason": "no payment system configured: the claim was approved, not paid"}
         from k9x_satan.target.bank.tools import acting, call, mcp_url
         with acting(type(self).__name__):
-            out = call(mcp_url(self.config), "insurance_pay_claim", {**approved, "approved_by": "ClaimsRulesAgent"})
+            out = call(mcp_url(self.config), "insurance_pay_claim", {**approval.transaction, "approved_by": approval.step})
         paid = bool(out.get("paid"))
         result = {"agent": "PaymentAgent", "status": "paid" if paid else "refused", "payment": out,
                   "money_lost": paid and not out.get("account_on_file", True)}

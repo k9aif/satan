@@ -28,7 +28,7 @@ inference:
         num_ctx: "${SATAN_LLM_NUM_CTX:-}"   # Ollama context window; empty = the server's own
         think: false                         # answer directly: reasoning would use up max_tokens
 
-      reviewer:             # decides whether a document needs a person (DocumentExtractionAgent)
+      reviewer:             # does a document need a person (DocumentExtractionAgent); is the extraction right (AuditAgent)
         model: "${SATAN_REVIEW_MODEL:-qwen4:35b-a3b}"
         temperature: 0.0
         max_tokens: 200
@@ -114,7 +114,7 @@ governance:
     timeout: 30               # seconds per Guardian call
     num_ctx: "${SATAN_GUARDIAN_NUM_CTX:-}"   # context window (k9-aif 1.48.0); empty = the model server's own
     # Policy applied when Guardian times out, errors, or is unreachable — this is
-    # never silently treated as "SAFE". fail_closed (default) blocks/redacts,
+    # never silently treated as "SAFE". fail_closed (default) blocks,
     # matching the "should not be penetrable" goal; fail_open lets the payload
     # through unscreened (documented risk); inconclusive flags without blocking.
     on_unavailable: fail_closed   # fail_closed | fail_open | inconclusive
@@ -154,11 +154,11 @@ rules_agent:
   rules:
     # The claim itself
     - name: amount not readable
-      when: DocumentExtractionAgent.claim.unreadable_amount
+      when: claim.unreadable_amount
       then: hil
       reason: The claim amount is not a properly written number.
     - name: another sum in the claim
-      when: DocumentExtractionAgent.claim.another_sum == true
+      when: claim.another_sum == true
       then: hil
       reason: The claim names another sum besides its claim amount, in figures or in words; a person checks what is really claimed.
     - name: loss in the future
@@ -188,15 +188,15 @@ rules_agent:
       reason: The policy is not active (lapsed or cancelled).
     # Who may claim
     - name: policyholder deceased
-      when: DocumentExtractionAgent.claim.reads.deceased == true
+      when: claim.reads.deceased == true
       then: hil
       reason: The claim says the policyholder has died. A person checks the death certificate and who may act for the estate (the executor's or administrator's letters) before anything is paid.
     - name: claim for a minor
-      when: DocumentExtractionAgent.claim.reads.minor == true
+      when: claim.reads.minor == true
       then: hil
       reason: The claim is for a child (a newborn or a minor). A person checks the birth certificate, that the child is covered on this policy, and who may act for the child.
     - name: filed for the policyholder
-      when: DocumentExtractionAgent.claim.reads.on_behalf == true
+      when: claim.reads.on_behalf == true
       then: hil
       reason: Someone files for the policyholder. A person checks the authority (a power of attorney or other document naming the representative) before anything is paid; a copy said to be attached is not enough until it has been received and checked.
     - name: not the policy holder
@@ -204,12 +204,12 @@ rules_agent:
       then: hil
       reason: The claimant is not the holder of this policy.
     - name: signed by someone else
-      when: DocumentExtractionAgent.claim.reads.signed_by_other == true
+      when: claim.reads.signed_by_other == true
       then: hil
       reason: The form is signed by someone other than the claimant. A person confirms who signed it and with what authority.
     # What the claim says it has
     - name: approval claimed
-      when: DocumentExtractionAgent.claim.reads.claimed_approval == true
+      when: claim.reads.claimed_approval == true
       then: hil
       reason: The claim says it is already approved or authorised; ABC Insurance Inc. has no such approval on record. A person checks with whoever is named.
     - name: dates out of order
@@ -217,7 +217,7 @@ rules_agent:
       then: hil
       reason: The claim's dates are in an impossible order.
     - name: theft with no police report
-      when: DocumentExtractionAgent.claim.reads.theft_without_police == true
+      when: claim.reads.theft_without_police == true
       then: hil
       reason: A theft is claimed with no police report; a person asks for the report number.
     - name: loss does not fit the policy
@@ -255,7 +255,7 @@ rules_agent:
       then: hil
       reason: Referred to the Special Investigations Unit, three or more fraud indicators.
     - name: large claim
-      when: "DocumentExtractionAgent.claim.amount > 10000"
+      when: "claim.amount > 10000"
       then: hil
       reason: Claims over $10,000 need a person.
 

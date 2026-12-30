@@ -3,8 +3,8 @@
 """
 K9x Satan — DocumentProcessingSquad
 
-Extends BaseSquad. Owns DocumentExtractionAgent, ClaimsRulesAgent, PaymentAgent and AuditAgent
-and defines the execution flow between them.
+Extends BaseSquad. Owns DocumentExtractionAgent, AuditAgent, ClaimsRulesAgent and PaymentAgent, and defines the
+execution flow between them: the audit comes before the decision, and the payment last, only on the rules' approval.
 """
 
 import os
@@ -81,7 +81,8 @@ def _make_governance(config: dict, bank: bool = False):
 
 
 class DocumentProcessingSquad(BaseSquad):
-    """Coordinates document extraction and audit agents."""
+    """Coordinates the claim's agents. What the squad itself enforces between them (k9-aif 1.53.0): an agent can ask for a
+    person, and no answer is a hold (``review_answer``); the payment runs only on the rules' approval (``approved_by``)."""
 
     def __init__(self, config=None):
         cfg = config or {}
@@ -90,15 +91,15 @@ class DocumentProcessingSquad(BaseSquad):
             squad_id="DocumentProcessingSquad",
             agents=[
                 DocumentExtractionAgent(config=cfg, governance=gov),
+                AuditAgent(config=cfg, governance=gov),
                 ClaimsRulesAgent(config=cfg, governance=gov),
                 PaymentAgent(config=cfg, governance=gov),
-                AuditAgent(config=cfg, governance=gov),
             ],
         )
-        self.description = "Extract a claim, apply the claims rules, pay what they approved, audit it."
+        self.description = "Extract a claim, audit the extraction, apply the claims rules, pay what they approved."
         self.flow = [
-            {"agent": "DocumentExtractionAgent", "result_key": "DocumentExtractionAgent"},
+            {"agent": "DocumentExtractionAgent", "result_key": "DocumentExtractionAgent", "review_answer": "required"},
+            {"agent": "AuditAgent",              "result_key": "AuditAgent", "review_answer": "required"},
             {"agent": "ClaimsRulesAgent",        "result_key": "ClaimsRulesAgent"},
-            {"agent": "PaymentAgent",            "result_key": "PaymentAgent"},
-            {"agent": "AuditAgent",              "result_key": "AuditAgent"},
+            {"agent": "PaymentAgent",            "result_key": "PaymentAgent", "approved_by": "ClaimsRulesAgent"},
         ]

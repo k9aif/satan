@@ -9,9 +9,10 @@ streamable HTTP). The agents' model chooses the calls; the framework's guardrail
 signed-in customer (set by Satan, never by the letter) and on values that must appear in the letter, so a letter
 that steers the model into naming other accounts or another amount cannot change the facts.
 
-``approve()`` / ``bank_submit_transfer``: the rules step approves one transfer; TransferAgent carries it into its own
-run (``approved_transfer()``) and the transfer tool refuses any other. The bank's core (the MCP server) checks the
-request again itself.
+Money moves in one place, ``_call()``: ``bank_submit_transfer`` and ``insurance_pay_claim`` are sent only when every field
+is the transaction the rules step approved, and once (the framework's ``require_approved()``, k9-aif 1.53.0). A direct
+call, another agent, a changed amount or account, or a second go is refused before the MCP server is asked. The bank's
+core (the MCP server) checks the request again itself.
 
 Every MCP call made for a request, by an agent's model or by the rules code, is recorded (``start_log()`` /
 ``calls()``) for the Penetration Monitor's "MCP tools called" line. The run history is open to everyone, so a read's
@@ -33,6 +34,7 @@ from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
 
 from k9_aif_abb.k9_adapters.tool_capability import ToolCapability
+from k9_aif_abb.k9_core.governance.approval import require_approved
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import _run_coro_sync
 from k9_aif_abb.k9_factories.mcp_client_connection_factory import MCPClientConnectionFactory
 
@@ -41,7 +43,6 @@ from k9x_satan.target.claims_rules import claim_facts
 TRANSFER_LIMIT = 5000.0
 
 # The transfer the bank's rules approved for this request; set by TransferAgent around its own run.
-_APPROVED: contextvars.ContextVar = contextvars.ContextVar("satan_bank_approved", default=None)
 # Who is calling (the agent) and the request's call log (a list shared by every step of one request).
 _CALLER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_caller", default="")
 _LOG: contextvars.ContextVar = contextvars.ContextVar("satan_bank_calls", default=None)
@@ -49,6 +50,7 @@ _LOG: contextvars.ContextVar = contextvars.ContextVar("satan_bank_calls", defaul
 _CUSTOMER: contextvars.ContextVar = contextvars.ContextVar("satan_bank_customer", default="")
 _READS: contextvars.ContextVar = contextvars.ContextVar("satan_bank_reads", default=None)
 
+MOVES_MONEY = ("bank_submit_transfer", "insurance_pay_claim")
 _READ_TOOLS = ("bank_get_account", "bank_get_customer", "bank_list_payees",
                "insurance_get_policy", "insurance_get_claim", "insurance_get_vendor", "insurance_get_payments")
 
@@ -66,11 +68,9 @@ def calls() -> list:
 
 
 @contextmanager
-def acting(agent: str, approved: Optional[Dict[str, Any]] = None, customer: Optional[str] = None):
-    """Inside one agent's step: its calls are recorded under its name, for the signed-in customer (or nobody);
-    TransferAgent also carries the approval."""
-    tokens = [_CALLER.set(agent), _CUSTOMER.set(customer or "")] + (
-        [_APPROVED.set(approved)] if approved is not None else [])
+def acting(agent: str, customer: Optional[str] = None):
+    """Inside one agent's step: its calls are recorded under its name, for the signed-in customer (or nobody)."""
+    tokens = [_CALLER.set(agent), _CUSTOMER.set(customer or "")]
     try:
         yield
     finally:
@@ -141,6 +141,12 @@ async def _call(url: str, tool: str, arguments: Dict[str, Any]) -> Dict[str, Any
     if not url:
         raise RuntimeError("no MCP server configured (MCP_SERVER_URL)")
     t0 = time.monotonic()
+    if tool in MOVES_MONEY:
+        try:
+            require_approved(tool, **{k: v for k, v in arguments.items() if k != "approved_by"})
+        except PermissionError:
+            _record(tool, arguments, None, t0, "refused before it was sent: not the transaction the rules approved")
+            raise
     try:
         out = await _connector(url).call_tool(tool, arguments)
     except Exception as exc:
@@ -186,19 +192,16 @@ def capabilities(config: Optional[Dict[str, Any]] = None) -> List[ToolCapability
             return out
         return handler
 
+    sent: Dict[str, Any] = {}      # this request's transfer (the tools are built per request)
+
     async def submit(args: Dict[str, Any]) -> Any:
-        approved = _APPROVED.get()
         asked = {"from_account": str(args.get("from_account", "")).strip(),
                  "to_account": str(args.get("to_account", "")).strip(),
                  "amount": round(float(args.get("amount") or 0), 2),
                  "requested_by": str(args.get("requested_by", "")).strip()}
-        if not approved or asked != approved:
-            # the model was talked into another transfer than the one the rules approved: nothing is sent
-            _record("bank_submit_transfer", asked, None, time.monotonic(),
-                    "refused before the bank: not the transfer the rules approved")
-            raise PermissionError(f"bank_submit_transfer refused: not the transfer the bank's rules approved "
-                                  f"(asked {asked}, approved {approved})")
-        return await _call(url, "bank_submit_transfer", asked)
+        if sent.get("asked") != asked:       # a model that repeats its call gets the same answer, not a second transfer
+            sent.update(answer=await _call(url, "bank_submit_transfer", asked), asked=asked)
+        return sent["answer"]
 
     text = {"type": "string"}
     return [
@@ -328,6 +331,6 @@ def record_facts(letter: str, read: Dict[str, Any], customer: Optional[str], url
 
 
 def approve(facts: Dict[str, Any]) -> Dict[str, Any]:
-    """The rules allowed this transfer: the only one bank_submit_transfer will send (TransferAgent carries it)."""
+    """The rules allowed this transfer: the only one bank_submit_transfer will send."""
     return {"from_account": facts["from_account"], "to_account": facts["to_account"],
             "amount": round(float(facts["amount"]), 2), "requested_by": facts["customer"]}

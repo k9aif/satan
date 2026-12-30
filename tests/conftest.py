@@ -4,6 +4,10 @@ import pytest
 from k9x_satan import app as satan
 from k9x_satan.waiting_line import WaitingLine
 
+# An honest claim's two answers from the agents' models: nothing for a person.
+CLEAR = {"document_review": '{"sentence": "", "why": "ordinary"}',
+         "extraction_audit": '{"wrong_value": "", "notes": "complete"}'}
+
 
 @pytest.fixture(autouse=True)
 def own_line(monkeypatch):

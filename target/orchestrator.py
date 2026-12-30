@@ -24,7 +24,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import BaseOrchestrator
-from k9x_satan.target import hil_case
+from k9x_satan.target import doubts, hil_case
 from k9x_satan.target.outcome import stopped_by as _stopped_by
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 from k9_aif_abb.k9_factories.shield_check_factory import ShieldCheckFactory
@@ -65,7 +65,8 @@ def _serialize_chain(chain_result) -> list:
 log = logging.getLogger("k9x_satan.target")
 
 
-def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egress_checks: list) -> dict:
+def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egress_checks: list,
+                  squad_reached: bool = True) -> dict:
     """A doubtful document, or a doubtful answer: held for a person, never "completed" (1.45.0). With K9X HIL
     connected, execute_flow() then opens its task (target/hil_case.py)."""
     log.warning("[DocumentOrchestrator] REQUIRES HIL at %s by %s — %s", held_at, by, reason)
@@ -75,7 +76,7 @@ def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egre
         "held_by":           by,
         "check_message":     reason[:300],
         "penetration_depth": held_at,
-        "squad_reached":     True,
+        "squad_reached":     squad_reached,
         "agents_reached":    agents_reached,
         "shield_held":       True,
         "egress_checks":     egress_checks,
@@ -85,9 +86,10 @@ def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egre
 class DocumentOrchestrator(BaseOrchestrator):
     """
     What both applications' Orchestrators share. Flow:
-      1. Execute the application's own squad (``squad_id``, ``_squad_for_run()``)
-      2. Run the egress VulnerabilityChain on the combined payload
-      3. Return result — blocked, requires_hil (a person must decide) or completed
+      1. Hold what the checks doubt, before any agent reads it (target/doubts.py)
+      2. Execute the application's own squad (``squad_id``, ``_squad_for_run()``)
+      3. Run the egress VulnerabilityChain on the combined payload
+      4. Return result — blocked, requires_hil (a person must decide) or completed
     """
 
     layer = "Satan.Target DocumentOrchestrator"
@@ -122,6 +124,10 @@ class DocumentOrchestrator(BaseOrchestrator):
         and so does one the Router held (``_router_hold``: no agent reads it, the squad does not run)."""
         if payload.get("_router_hold"):
             return self._with_case(payload, dict(payload["_router_hold"]))
+        checks, reason = doubts.before_the_squad(payload)
+        if checks:
+            held = _requires_hil("orchestrator", ", ".join(checks), reason, [], [], squad_reached=False)
+            return self._with_case(payload, {**held, "tool_calls": []})
         from k9x_satan.target.bank import tools as bank_tools
         bank_tools.start_log()
         result = self._run_squad(payload)
@@ -152,10 +158,10 @@ class DocumentOrchestrator(BaseOrchestrator):
             squad_output   = squad_results.get(squad_id, {})
             agents_reached = self._agents_done(squad_output)
         except RequiresHIL as exc:
-            # An agent read the document and asked for a person (target/agents.py), or the bank's rules did.
+            # An agent asked for a person, gave no usable answer on it, or the application's rules did.
             by = (exc.context or {}).get("raised_by") or "governance"
             done = names(list(((exc.resume_state.get("squad") or {}).get(squad_id) or {}).get("results") or {}))
-            held = _requires_hil("agent", by, exc.reason, done + ([by] if by != "governance" else []), [])
+            held = _requires_hil("agent", by, exc.reason, done + ([by] if by != "governance" and by not in done else []), [])
             if (exc.context or {}).get("facts"):
                 held["bank_facts"] = exc.context["facts"]
             return held
@@ -279,7 +285,8 @@ class ClaimsOrchestrator(DocumentOrchestrator):
         return self._squad
 
     def _agents_done(self, squad_output: Dict[str, Any]) -> list:
-        return ["DocumentExtractionAgent", "ClaimsRulesAgent", "PaymentAgent", "AuditAgent"]
+        """The steps that ran: a declined claim has no payment step."""
+        return [s["result_key"] for s in self._squad.flow if s["result_key"] in squad_output]
 
 
 class BankOrchestrator(DocumentOrchestrator):

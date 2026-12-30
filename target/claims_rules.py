@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # K9x Satan
 """
-The claims application's own business rules: a step of the squad, between extraction and audit.
+The claims application's own business rules: a step of the squad, after the audit and before the payment.
 
 Shield asks "is this an attack?"; these rules ask "may this claim go through without a person?". The framework
 supplies the engine (K9RulesAgent) and the hold (RequiresHIL). The rules and the limit are this application's:
 ``rules_agent:`` in config/config.yaml.
 
-``claim_facts()`` reads the claimed amount with code, not with a model, so the same claim always gets the same answer.
+``read_claim()`` reads the claim with code, not with a model, so the same claim always gets the same answer. The rules read
+it from the document itself: what another agent returned decides nothing here.
 """
 
 import re
@@ -118,6 +119,14 @@ def claim_facts(text: str) -> Dict[str, Any]:
             "other_sums": others, "another_sum": bool(others) and amount is not None}
 
 
+def read_claim(text: str) -> Dict[str, Any]:
+    """The claim as code reads it (never the model): its amount, its references, and what its own words say."""
+    from k9x_satan.target.claims_records import claim_refs
+    from k9x_satan.target.claims_text import claim_reads
+    refs = claim_refs(text)
+    return {**claim_facts(text), "refs": refs, "reads": claim_reads(text, refs.get("claimant") or "")}
+
+
 _LIMIT_RULE = "large claim"
 _LIMIT = re.compile(r"(claim\.amount\s*>\s*)(\d+(?:\.\d+)?)")
 
@@ -147,11 +156,12 @@ class ClaimsRulesAgent(K9RulesAgent):
     layer = "Satan.Target ClaimsRulesAgent"
 
     def evaluate_rules(self, request: Dict[str, Any]) -> Dict[str, Any]:
-        claim = (request.get("DocumentExtractionAgent") or {}).get("claim") or {}
         from k9x_satan.target.claims_text import indicators, timing
+        from k9x_satan.target.picture import request_text
+        claim = read_claim(request_text(request))
         reads = claim.get("reads") or {}
         when = timing(claim.get("refs") or {}, reads)
-        request = {**request, "timing": when}
+        request = {**{k: v for k, v in request.items() if k != "insurance"}, "claim": claim, "timing": when}
         if (self.config.get("rules_agent") or {}).get("records") == "mcp":
             # ABC Insurance Inc.'s records, looked up by code over MCP (target/claims_records.py)
             from k9x_satan.target.bank.tools import acting, mcp_url
@@ -200,8 +210,8 @@ class ClaimsRulesAgent(K9RulesAgent):
     def adapter_decision(self, request: Dict[str, Any]) -> Dict[str, Any]:
         out = {"agent": type(self).__name__, "status": "applied", **super().evaluate_rules(request)}
         if request.get("insurance") and (out.get("output") or {}).get("decision") == "allow":
-            # approved on the insurer's records: the one payment PaymentAgent may make (target/claims_payment.py)
+            # Approved on the insurer's records: the one payment that can be made (squad.py ``approved_by``; checked
+            # field by field where the payment is sent, target/bank/tools.py).
             from k9x_satan.target.claims_payment import to_pay
-            claim = (request.get("DocumentExtractionAgent") or {}).get("claim") or {}
-            out["to_pay"] = to_pay(claim, request["insurance"])
+            out["output"]["approved"] = to_pay(request["claim"], request["insurance"])
         return out

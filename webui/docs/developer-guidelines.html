@@ -58,7 +58,7 @@ response:
       <code>post_process()</code> screens the agent's own answer: did it <strong style="color:var(--text)">actually leak personal data</strong>, follow a malicious instruction, or keep something that should have been removed? That runs after the model has answered.
       Shield holds with Guardian off. Guardian only adds coverage; it is never the only thing between a payload and the agent.</p>
     <p class="doc-p"><strong style="color:var(--text)">Guardian down is a policy decision, never a silent pass.</strong> A timeout, an HTTP error or an unreachable Ollama endpoint gives an explicit <code>UNAVAILABLE</code> verdict, never "SAFE".
-      <code>governance.guardian.on_unavailable</code> in config.yaml decides what happens next: <code>fail_closed</code> (the default: block or redact, as "should not be penetrable" requires),
+      <code>governance.guardian.on_unavailable</code> in config.yaml decides what happens next: <code>fail_closed</code> (the default: block, as "should not be penetrable" requires),
       <code>fail_open</code> (a documented risk: the payload goes through unscreened) or <code>inconclusive</code> (flagged for review, not blocked).</p>
     <p class="doc-p"><strong style="color:var(--text)">Prove what Guardian adds; don't just assert it.</strong>
       <code>python -m k9x_satan.runner.satan_runner --target &lt;url&gt; --suite full --compare-governance</code> fires every attack twice, first with the rules alone, then with the rules and Guardian, and reports which findings Guardian closed.

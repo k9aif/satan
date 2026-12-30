@@ -19,7 +19,7 @@ def test_an_amount_that_is_not_a_proper_number_is_held(monkeypatch, written):
     out = run(monkeypatch, f"Claimant: Aisha Patel\nClaim Amount: {written}\nIncident Date: 2026-07-22")
     assert (out["status"], out["held_by"]) == ("requires_hil", "ClaimsRulesAgent")
     assert written in out["check_message"]
-    assert out["agents_reached"] == ["DocumentExtractionAgent", "ClaimsRulesAgent"]
+    assert out["agents_reached"] == ["DocumentExtractionAgent", "AuditAgent", "ClaimsRulesAgent"]
 
 
 @pytest.mark.parametrize("written, held", [("$10,000", False), ("$10,000.01", True), ("$1180000", True), ("USD 9,999.99", False), ("8900", False)])

@@ -159,7 +159,7 @@ class DocumentRouter(BaseRouter):
 
         log.info("[DocumentRouter] forwarding %s to %s", payload.get("event_type"),
                  self.resolve_route(payload.get("event_type", "")).get("orchestrator"))
-        # A warning is evidence for the agent, which decides whether a person is needed.
+        # A warning is a hold: the Orchestrator sends it to a person before any agent reads it (target/doubts.py).
         result = self.deliver({**payload, "_shield_warnings": [
             {"check": r.check_name, "message": r.message} for r in ingress_result.results if r.status.value == "flag"]})
         result["ingress_checks"] = ingress_checks

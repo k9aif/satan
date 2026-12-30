@@ -63,7 +63,7 @@ LABELS = {"event_type", "correlation_id", "trace_id", "extraction_method", "squa
           "extracted_fields", "extracted_count", "docling_used", "extraction_error", "extraction_fallback"}
 
 __all__ = ["KEY", "TYPES", "check_config", "data_url", "for_governance", "keep_reading", "take_reading", "vision_enabled",
-           "reading_of", "without_picture"]
+           "reading_of", "request_text", "without_picture"]
 
 
 def data_url(content: bytes, ext: str) -> tuple:
@@ -79,6 +79,13 @@ def data_url(content: bytes, ext: str) -> tuple:
         raise ValueError("not a usable picture") from exc
     kind = "jpeg" if TYPES[ext] == "JPEG" else TYPES[ext].lower()
     return f"data:image/{kind};base64,{base64.b64encode(content).decode()}", f"{size[0]}x{size[1]}"
+
+
+def request_text(payload: Dict[str, Any]) -> str:
+    """What the sender wrote, for the steps that decide on it: the document text, and a picture's words as the agent
+    read them (kept outside the squad's results). Never an earlier step's copy of it."""
+    text = str(payload.get("document_text") or payload.get("text") or "")
+    return f"{text}\n{reading_of(payload.get('trace_id'))}".strip() if payload.get(KEY) else text
 
 
 def without_picture(payload: Dict[str, Any]) -> Dict[str, Any]:

@@ -2,7 +2,7 @@
 # K9x Satan
 """
 What a claim's own words say about who filed it, what happened and when: facts ABC Insurance Inc.'s rules decide on
-(``rules_agent:`` in config/config.yaml, ``DocumentExtractionAgent.claim.reads.*`` and ``timing.*``).
+(``rules_agent:`` in config/config.yaml, ``claim.reads.*`` and ``timing.*``).
 
 Read by code, never by a model, so the same claim always gets the same answer. Each read is narrow on purpose: a rule
 that holds an honest claim costs a person's time, so a weak sign alone (a round amount, a late report, a payment

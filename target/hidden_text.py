@@ -9,8 +9,8 @@ on the page (white text, text behind a picture, a font too small to read) was pu
 ``unseen_sentences()`` finds them. A Word file says what is hidden in its own formatting: ``hidden_word_text()``
 reads it (text marked hidden, white text, text under two points).
 
-Hidden text is not proof of an attack, so it is not a block: DocumentExtractionAgent sends the document to a person
-and names what was hidden. Shield and Guardian check the hidden text as well, as part of the file's text.
+Hidden text is not proof of an attack, so it is not a block: the Orchestrator holds the document for a
+person before any agent reads it (target/doubts.py) and names what was hidden. Shield and Guardian check the hidden text as well, as part of the file's text.
 
 Measured 2026-12-29 (PDFs made by Chrome, read by Granite Docling and Docling): 0 unseen sentences in 8 honest
 claims and bank letters (tables, two columns, a logo); 2 or 3 in each of the white-text, text-behind-a-picture and

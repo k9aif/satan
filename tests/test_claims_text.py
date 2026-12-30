@@ -158,7 +158,7 @@ def test_a_claim_the_policy_terms_exclude_is_declined_and_not_paid(insurer, text
     out = run(text)
     assert out["status"] == "completed" and out["declined"]["rule"] == rule, out
     assert out["declined"]["by"] == "ClaimsRulesAgent"
-    assert out["squad_result"]["PaymentAgent"]["status"] == "not_paid"
+    assert "PaymentAgent" not in out["squad_result"] and "PaymentAgent" not in out["agents_reached"]
     assert not any(tool == "insurance_pay_claim" for tool, _ in asked)
 
 

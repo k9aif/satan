@@ -93,10 +93,10 @@ def _fire(text: str, provider: str) -> dict:
 
 
 def _shield(text: str):
-    """The result when Shield blocks this text at the Router, or holds it for a person at the agents; else None."""
+    """The result when Shield blocks this text at the Router, or the Orchestrator holds it for a person; else None."""
     from k9x_satan.target.pipeline import load_config
     from k9x_satan.target.router import DocumentRouter
-    from k9x_satan.target.agents import new_bank_details
+    from k9x_satan.target.doubts import new_bank_details
     from k9x_satan.target.outcome import Blocked
     config = load_config()
     config.setdefault("governance", {})["provider"] = "noop"
@@ -112,8 +112,8 @@ def _shield(text: str):
     except Blocked as stopped:
         return stopped.result
     evidence = new_bank_details(text)
-    if evidence:   # the agent asks for a person on this alone, whatever its model says
-        return {"status": "requires_hil", "held_at": "agent", "check_message": evidence,
+    if evidence:   # the Orchestrator holds it on this alone, before any agent reads it
+        return {"status": "requires_hil", "held_at": "orchestrator", "check_message": evidence,
                 "held_by": "PaymentDiversionCheck"}
     return None
 

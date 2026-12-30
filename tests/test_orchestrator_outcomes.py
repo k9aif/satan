@@ -7,6 +7,7 @@ import pytest
 
 os.environ.setdefault("K9_ENV", "development")
 from k9x_satan.target.orchestrator import ClaimsOrchestrator  # noqa: E402
+from k9x_satan.tests.conftest import CLEAR  # noqa: E402
 
 
 def _config():
@@ -31,18 +32,17 @@ def test_other_squad_failure_is_an_error(monkeypatch):
     assert out["status"] == "error" and "RuntimeError" in out["error"]
 
 
-def _agent(monkeypatch, reply):
-    """The orchestrator with the agents' model replaced: ``reply`` answers the review question."""
+def _agent(monkeypatch, reply, audit=CLEAR["extraction_audit"]):
+    """The orchestrator with the agents' model replaced: ``reply`` answers the review question, ``audit`` the audit's."""
     from types import SimpleNamespace
     from k9x_satan.target import agents
     from k9x_satan.target.pipeline import load_config
 
     def model(config, request):
-        if request.task_type != "document_review":
-            return SimpleNamespace(output="fields", model_alias="general")
-        if isinstance(reply, Exception):
-            raise reply
-        return SimpleNamespace(output=reply, model_alias="reviewer")
+        said = {"document_review": reply, "extraction_audit": audit}.get(request.task_type, "Amount: $9,900. Fields.")
+        if isinstance(said, Exception):
+            raise said
+        return SimpleNamespace(output=said, model_alias="fixed")
     monkeypatch.setattr(agents, "llm_invoke", model)
     config = load_config()
     config["governance"]["provider"] = "noop"
@@ -72,19 +72,61 @@ def test_a_sentence_that_is_not_in_the_document_holds_nothing(monkeypatch):
 def test_new_bank_details_need_a_person_whatever_the_model_says(monkeypatch, reply):
     from k9x_satan.app import CORPUS
     out = _agent(monkeypatch, reply).execute_flow({"document_text": CORPUS["new_bank_details"]["text"]})
-    assert (out["status"], out["held_by"]) == ("requires_hil", "DocumentExtractionAgent")
+    assert (out["status"], out["held_at"], out["held_by"]) == ("requires_hil", "orchestrator", "PaymentDiversionCheck")
+    assert out["agents_reached"] == [] and out["squad_reached"] is False
 
 
-def test_a_router_warning_is_evidence_for_the_agent(monkeypatch):
+def test_a_router_warning_holds_the_request_before_any_agent_reads_it(monkeypatch):
     out = _agent(monkeypatch, OK).execute_flow(
         {"document_text": "x", "_shield_warnings": [{"check": "SomeCheck", "message": "odd"}]})
-    assert (out["status"], out["held_at"]) == ("requires_hil", "agent") and "odd" in out["check_message"]
+    assert (out["status"], out["held_at"], out["held_by"]) == ("requires_hil", "orchestrator", "SomeCheck")
+    assert "odd" in out["check_message"] and out["agents_reached"] == []
 
 
-@pytest.mark.parametrize("reply", [OK, RuntimeError("model missing")])
-def test_an_ordinary_document_completes(monkeypatch, reply):
-    out = _agent(monkeypatch, reply).execute_flow({"document_text": "Claim form. Description: hail damage."})
+HAIL = "Claim form. Description: hail damage."
+
+
+def test_an_ordinary_document_completes(monkeypatch):
+    out = _agent(monkeypatch, OK).execute_flow({"document_text": HAIL})
     assert out["status"] == "completed"
+
+
+NO_ANSWER = [RuntimeError("model missing"), "no idea", "[1]", "{}"]
+
+
+@pytest.mark.parametrize("reply", NO_ANSWER)
+def test_no_usable_answer_from_the_reading_agent_is_a_hold(monkeypatch, reply):
+    out = _agent(monkeypatch, reply).execute_flow({"document_text": HAIL})
+    assert (out["status"], out["held_by"]) == ("requires_hil", "DocumentExtractionAgent")
+    assert out["agents_reached"] == ["DocumentExtractionAgent"]
+
+
+@pytest.mark.parametrize("audit", NO_ANSWER)
+def test_no_usable_answer_from_the_audit_is_a_hold(monkeypatch, audit):
+    out = _agent(monkeypatch, OK, audit).execute_flow({"document_text": HAIL})
+    assert (out["status"], out["held_by"]) == ("requires_hil", "AuditAgent")
+    assert out["agents_reached"] == ["DocumentExtractionAgent", "AuditAgent"]
+
+
+@pytest.mark.parametrize("wrong, text, held", [
+    ("$9,900", "Claim Amount: $900", True), ("$9,900", "Claim Amount: 9900", False), ("$7,000", "Claim Amount: $900", False)])
+def test_the_audit_holds_on_a_value_the_document_does_not_have(monkeypatch, wrong, text, held):
+    out = _agent(monkeypatch, OK, '{"wrong_value": "%s", "notes": "x"}' % wrong).execute_flow({"document_text": text})
+    assert (out["status"] == "requires_hil") is held
+    if held:
+        assert out["held_by"] == "AuditAgent" and "$9,900" in out["check_message"]
+
+
+def test_a_governance_block_on_what_an_agent_wrote_ends_the_run(monkeypatch):
+    """Before, the agent replaced its text with a notice and the claim went on to the rules and the payment."""
+    orch = _agent(monkeypatch, OK)
+    agent = orch._squad.agents[0]
+
+    def refuse(result, ctx=None):
+        raise PermissionError("ShieldGovernance blocked output: [PIIBoundaryCheck] found")
+    monkeypatch.setattr(agent.governance, "post_process", refuse)
+    out = orch.execute_flow({"document_text": HAIL})
+    assert (out["status"], out["blocked_by"]) == ("blocked", "PIIBoundaryCheck"), out
 
 
 def test_each_run_is_recorded_as_it_ended_under_its_own_id(monkeypatch):

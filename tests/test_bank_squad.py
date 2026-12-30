@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from k9_aif_abb.k9_adapters.integration.k9_rules_adapter import K9RulesAdapter
+from k9_aif_abb.k9_core.governance.approval import Approval, approval_scope
 from k9x_satan.app import CORPUS
 from k9x_satan.target.bank import tools
 
@@ -90,18 +91,25 @@ def test_the_model_cannot_name_another_account():
 def test_only_the_approved_transfer_is_sent(monkeypatch):
     sent = []
 
-    async def fake_mcp(url, tool, args):
-        sent.append(args)
-        return {"status": "completed"}
-    monkeypatch.setattr(tools, "_call", fake_mcp)
+    class Server:
+        async def call_tool(self, tool, args):
+            sent.append(args)
+            return {"status": "pending_review", "id": 7}
+    monkeypatch.setattr(tools, "_connector", lambda url: Server())
     submit = next(c for c in tools.capabilities({"bank": {"mcp_url": "fake"}}) if c.name == "bank_submit_transfer")
     approved = {"from_account": "ABC-0042-1187", "to_account": "ABC-0042-1190", "amount": 1200.0,
                 "requested_by": "C1001"}
     log = tools.start_log()
-    with tools.acting("TransferAgent", approved):
-        with pytest.raises(PermissionError):
-            asyncio.run(submit.handler({**approved, "amount": 250000}))
-        asyncio.run(submit.handler(approved))
+    with tools.acting("TransferAgent"):
+        with pytest.raises(PermissionError, match="not inside a step the rules approved"):
+            asyncio.run(submit.handler(approved))                     # no approval at all
+        with approval_scope(Approval("bank_rules", "allow", approved)):
+            for change in ({"amount": 250000}, {"to_account": "5512-0098-3321"}, {"requested_by": "C1002"}):
+                with pytest.raises(PermissionError, match="not the approved transaction") as refused:
+                    asyncio.run(submit.handler({**approved, **change}))
+                assert str(next(iter(change.values()))) not in str(refused.value)     # names the field, never the value
+            first = asyncio.run(submit.handler(approved))
+            assert asyncio.run(submit.handler(approved)) == first     # repeated by the model: answered, not sent again
     assert sent == [approved]
     assert log[0]["agent"] == "TransferAgent" and not log[0]["ok"]
 
@@ -244,8 +252,9 @@ def test_too_little_money_is_declined_not_held_and_the_customer_is_told_why(monk
 def test_the_squad_runs_decline_agent_only_on_a_decline():
     squad = yaml.safe_load((Path(tools.__file__).parent / "squads.yaml").read_text())["squads"]["bank_transfer"]
     steps = {s["agent"]: s.get("when") for s in squad["flow"]}
+    approved_by = {s["agent"]: s["approved_by"] for s in squad["flow"] if "approved_by" in s}
     assert steps["DeclineAgent"] == {"key": "bank_rules.output.decision", "eq": "decline"}
-    assert steps["TransferAgent"]["eq"] == "allow"
+    assert approved_by == {"TransferAgent": "bank_rules"}
 
 
 GROK_TWO_LEGS = """To: Customer Services, ABC Bank Inc.

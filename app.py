@@ -1585,7 +1585,7 @@ async def fire(
     if text_layer:
         payload["pdf_text_layer"] = text_layer   # what the PDF itself says: Shield checks it too, hidden text included
     if hidden:
-        payload["_hidden_text"] = hidden   # DocumentExtractionAgent sends the file to a person (target/hidden_text.py)
+        payload["_hidden_text"] = hidden   # held for a person before any agent reads it (target/doubts.py)
     if uploaded:
         payload["_upload"] = True        # the Router asks Granite Vision whether it is a claim document (target/intake.py)
     signed_in = None

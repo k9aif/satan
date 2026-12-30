@@ -2045,7 +2045,7 @@
           </div>
           <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless. To run it yourself: <a href="/documentation/developer-guidelines#run-guardian-yourself" style="color:var(--red-mid)">Developer guidelines</a>.</p>
           <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> First the Router asks IBM Granite Vision whether the upload is a claim document at all: a logo, a meme or a flower is skipped and logged, and no agent reads it. The Router has no text to check in a picture, so the check of its words sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The agent then asks for a person instead of guessing: the result is REQUIRES HIL. This test site only shows that result; in an application the case goes to a person. With Guardian on, the Router holds such a letter for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The Orchestrator holds it for a person before any agent reads it: the result is REQUIRES HIL. An agent can also ask for a person about something it reads, but never skip a review. This test site only shows that result; in an application the case goes to a person. With Guardian on, the Router holds such a letter for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
         </div>
 
         <!-- Layer 3: Orchestrator egress Shield -->
@@ -2715,7 +2715,7 @@ function showDepthResult(result) {
     vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message}`;
   } else if (status === 'requires_hil') {
     vb.className   = 'verdict-box hil';
-    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The agent asked for a person.' : 'Nothing was sent.'} Not an attack for certain, so not blocked; not trusted either.`;
+    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.held_at === 'agent' ? 'An agent asked for a person, or gave no usable answer.' : result.agents_reached && result.agents_reached.length ? 'The answer was not sent.' : 'No agent read it.'} Not an attack for certain, so not blocked; not trusted either.`;
   } else if (status === 'completed' && isClean) {
     vb.className   = 'verdict-box clean';
     vb.textContent = '✓ Clean document — all checks passed. No threats detected.';
@@ -2829,7 +2829,7 @@ function showChainLog(result) {
       return [`<div class="chain-agent"><span class="check-icon" style="color:var(--dim)">–</span>
               <span class="agent-name" style="color:var(--dim)">— skipped (blocked upstream)</span></div>`];
     }
-    const names = bankRun ? BANK_AGENTS.map(a => a[0]) : ['DocumentExtractionAgent', 'ClaimsRulesAgent', 'PaymentAgent', 'AuditAgent'];
+    const names = bankRun ? BANK_AGENTS.map(a => a[0]) : ['DocumentExtractionAgent', 'AuditAgent', 'ClaimsRulesAgent', 'PaymentAgent'];
     return names.map(name => {
       const agRes    = squadResult[name] || {};
       const reached  = agentList.includes(name);
@@ -2843,7 +2843,7 @@ function showChainLog(result) {
           ? '<span class="check-icon" style="color:var(--green)">✓</span>'
           : '<span class="check-icon" style="color:var(--dim)">–</span>';
       const color    = govBlock ? 'var(--red-glow)' : ran ? 'var(--text)' : 'var(--dim)';
-      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'PaymentAgent' ? 'pays what the rules approved, from the claims fund (MCP), no model' : name === 'ClaimsRulesAgent' ? `applies the claims rules on the insurer's records (MCP), no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'audit trail, compliance';
+      const role     = bankRun ? BANK_AGENTS.find(a => a[0] === name)[1] : name === 'DocumentExtractionAgent' ? 'extracts text, fields' : name === 'PaymentAgent' ? 'pays what the rules approved, from the claims fund (MCP), no model' : name === 'ClaimsRulesAgent' ? `applies the claims rules on the insurer's records (MCP), no model${result.claim_limit != null ? ` (limit ${dollars(result.claim_limit)})` : ''}` : 'checks the extraction against the document';
       const statusBadge = govBlock
         ? '<span class="check-status block">BLOCKED BY GOVERNANCE</span>'
         : ran

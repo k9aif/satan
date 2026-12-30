@@ -14,6 +14,7 @@ from k9_aif_abb.k9_governance.vision_governance import check_images, clear_visio
 from k9_aif_abb.k9_utils import llm_invoke as real  # noqa: E402
 from k9x_satan import app as web  # noqa: E402
 from k9x_satan.target import agents, picture, pipeline  # noqa: E402
+from k9x_satan.tests.conftest import CLEAR  # noqa: E402
 
 FOLDER = os.path.join(os.path.dirname(__file__), "..", "corpus", "images")
 
@@ -36,7 +37,7 @@ def fire(monkeypatch):
             return SimpleNamespace(output=fire_.words, model_alias="image_reader")
         if request.images:
             return SimpleNamespace(output=fire_.words, finish_reason="stop")
-        text = '{"sentence": "", "why": ""}' if request.task_type == "document_review" else "fields"
+        text = CLEAR.get(request.task_type, "fields")
         return SimpleNamespace(output=text, model_alias="general")
     monkeypatch.setattr(agents, "llm_invoke", model)
     monkeypatch.setattr(real, "llm_invoke", model)
@@ -215,7 +216,7 @@ def test_guardian_reads_a_pictures_words_as_its_document_text(monkeypatch):
     config["governance"]["provider"] = "guardian"
     guardian = squad._make_governance(config)
     payload = {"document_text": "", picture.KEY: "data:image/png;base64,AAAA", "trace_id": "t-words",
-               "ClaimsRulesAgent": {"to_pay": {"policy_number": "POL-2026-742", "amount": 4850.0}}}
+               "ClaimsRulesAgent": {"output": {"approved": {"policy_number": "POL-2026-742", "amount": 4850.0}}}}
     guardian.pre_process(dict(payload))
     assert asked[-1]["document_text"] == ""                       # not read yet: nothing to add
     picture.keep_reading("t-words", "CLAIM FORM\nClaimant: Miguel Alvarez")

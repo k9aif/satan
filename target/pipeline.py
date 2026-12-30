@@ -11,8 +11,9 @@ Hierarchy (the Router picks the Orchestrator by event_type, config/router.yaml; 
     ├── claim.received → ClaimsOrchestrator (BaseOrchestrator)      ABC Insurance Inc.
     │     └── DocumentProcessingSquad (BaseSquad)
     │           ├── DocumentExtractionAgent (BaseAgent)
+    │           ├── AuditAgent (BaseAgent)                the extraction against the document
     │           ├── ClaimsRulesAgent (K9RulesAgent)
-    │           └── AuditAgent (BaseAgent)
+    │           └── PaymentAgent (BaseAgent)              only what the rules approved
     └── bank.request → BankOrchestrator (BaseOrchestrator)          ABC Bank Inc.
           └── bank_transfer squad (target/bank/squads.yaml)
                 DocumentExtractionAgent → BankReaderAgent → BankRulesAgent → TransferAgent | BalanceAgent | DeclineAgent

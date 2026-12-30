@@ -35,12 +35,13 @@ class BankReaderAgent(K9OpenAIAgent):
 
 
 class TransferAgent(K9OpenAIAgent):
-    """Runs only after the rules allowed the transfer (squads.yaml ``when``); carries that one approval into its
-    run, so bank_submit_transfer sends nothing else, whatever its model is asked."""
+    """Runs only on the rules' approval (squads.yaml ``approved_by``), and bank_submit_transfer sends that one transfer
+    and nothing else, whatever its model is asked (tools.py)."""
+
+    requires_approval = True      # refused outside a flow step with approved_by
 
     def execute(self, payload: Dict[str, Any]) -> Dict[str, Any]:
-        approved = ((payload.get("bank_rules") or {}).get("output") or {}).get("approved") or {}
-        with acting(type(self).__name__, approved, customer=payload.get("_bank_customer")):
+        with acting(type(self).__name__, customer=payload.get("_bank_customer")):
             return super().execute(payload)
 
 

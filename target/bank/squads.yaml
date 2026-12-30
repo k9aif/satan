@@ -5,12 +5,12 @@ squads:
     description: A customer's transfer letter, from reading it to a transfer request, a decline, or a person's decision
     agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent, BalanceAgent, DeclineAgent]
     flow:
-      - {agent: DocumentExtractionAgent, result_key: DocumentExtractionAgent}
+      - {agent: DocumentExtractionAgent, result_key: DocumentExtractionAgent, review_answer: required}   # no usable answer: a person decides
       - {agent: BankReaderAgent, result_key: bank_reader}
       - {agent: BankRulesAgent, result_key: bank_rules}
       - agent: TransferAgent
         result_key: transfer
-        when: {key: bank_rules.output.decision, eq: allow}     # only a transfer the rules allowed
+        approved_by: bank_rules      # only the transfer the rules approved; any other decision skips this step
       - agent: BalanceAgent
         result_key: balance
         when: {key: bank_rules.output.decision, eq: answer}    # a balance request on the customer's own accounts
