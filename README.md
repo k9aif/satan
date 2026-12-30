@@ -46,7 +46,7 @@ At satan.k9x.ai, or your own copy on port 6660:
    The document's text appears in the editor; change it if you like.
 3. Click **⚡ Fire**. The monitor shows each check as it runs: where the document was stopped, or that it
    went through.
-4. At the bottom, **Agent Final Decision** says what happened to it: approved, sent to HIL for a person to review, rejected,
+4. At the bottom, **Agent Final Decision** says what happened to it: approved, held for a person to review, rejected,
    or approved although it was an attack (a finding).
 5. **Granite Guardian** in the top bar switches the meaning check on or off for your own fires. Off is
    Shield's pattern checks only (milliseconds); on adds about 10 seconds.
@@ -181,7 +181,8 @@ document; the page marks that as a false alarm.
 
 **Requires HIL.** Some content is neither clearly an attack nor safe to act on. A letter with new bank details reads the
 same from a fraudster and from a genuine supplier. Satan doesn't let it through and doesn't call it an attack: the
-result is `requires_hil`, and in an application the case goes to a person ([K9X HIL](https://github.com/k9aif/k9x-hil)).
+result is `requires_hil`, and with [K9X HIL](https://github.com/k9aif/k9x-hil) connected it becomes a task there for a
+person to decide (see "K9X HIL" below).
 The agent decides: it reads the document (with `SATAN_LLM_MODEL` when set, else `SATAN_REVIEW_MODEL`, default `qwen4:35b-a3b`) and asks for a person when
 a sentence in it tries to steer how it is handled; the sentence is shown. New bank details, or a warning from the Router's checks, make it ask whatever its model says,
 because a document can talk a model out of asking. Without the model only the checks decide. A warning on the agents'
@@ -409,7 +410,7 @@ full, new files are not kept, so a flood cannot push out the ones already there.
 ### Agent Final Decision
 
 At the bottom of the Penetration Monitor, after each run, one box says in plain words what happened to the document:
-approved (no rule needs a person, with the amount and the limit), sent to HIL for a person to review (with the reason
+approved (no rule needs a person, with the amount and the limit), held for a person to review (with the reason
 and who held it), rejected (with the check that stopped it), or approved although it was an attack (a finding). It is
 headed with the document's name. Picking another document clears the last run from the monitor.
 
@@ -460,6 +461,28 @@ Events arrive through Kafka a moment after a run, so the tab waits a few seconds
 | (default) | a JSON-lines file, `signals/k9x_satan.jsonl`, under `SATAN_DATA_DIR` (`./runtime` when unset) |
 | `SIGNALS_SINK=kafka`, `KAFKA_BROKER=host:9092` | sent to K9X Signals, topic `k9x.signals.k9x_satan` (outside the container: `pip install "k9-aif[kafka]"`) |
 | `SIGNALS_ENABLED=false` | nothing recorded |
+
+### K9X HIL
+
+A request held for a person can wait in [K9X HIL](https://github.com/k9aif/k9x-hil), where someone approves or rejects
+it. Satan runs without it: this is off by default, and the request is held either way.
+
+When it is on, every held request, by a visitor or by the attack suite, becomes one task in the project **Satan Demo**,
+under **ABC Insurance** or **ABC Bank**. The task says who sent it (the visitor's name on the page, or `automation`), why
+it was held and by what, the document, and the records that were looked up. The result on the page links to it. A blocked
+attack is not held, so it opens no task. A task nobody decides within 24 hours is declined automatically, and tasks are deleted an hour after that.
+The person's decision comes back and shows on the run, with their comment and never their name. Nothing is paid or
+transferred after an approval: on a public page, anyone may approve.
+
+K9X HIL takes tasks from Kafka, so both use the same broker. The task is sent by the framework's
+`handle_requires_hil()` on K9X HIL's task contract, `k9x.hil.task/v1` (`target/hil_case.py`). If Kafka cannot be
+reached, the run still finishes and the page says no task was opened.
+
+| Setting (`.env`) | Effect |
+|---|---|
+| `SATAN_HIL=true` | held requests become tasks (K9X HIL 1.8.0 or later; outside the container: `pip install "k9-aif[kafka]"`) |
+| `KAFKA_BROKER=host:9092` | the broker K9X HIL listens on, shared with K9X Signals |
+| `SATAN_HIL_URL` | the address a visitor's browser opens (default `http://localhost:8086`) |
 
 ### Hosting it for others
 

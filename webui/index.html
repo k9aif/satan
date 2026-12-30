@@ -1943,7 +1943,7 @@
           <tr><td><strong>Router, Orchestrator, Squads, Agents</strong></td><td>The framework's layers. Each knows only the one below it, so a document cannot skip a gate.</td></tr>
           <tr><td><strong>MCP client</strong></td><td>The bank's agents reach the records only as tools on the k9x MCP server; their model chooses which tool to call. The transfer tool sends only the transfer the bank's rules approved, and Guardian reads every tool answer before an agent does. A request can steer a model, not the rules. The claims rules look ABC Insurance Inc.'s records up through the same client, by code. Each call shows in the Penetration Monitor under "MCP Tools Called".</td></tr>
           <tr><td><strong>Rules agent</strong></td><td>Decided by code, never by the model. The insurer's rules decide on the claim and the insurer's records: the amount, who filed and signed it, its dates, the policy and its cover, what is already paid, and fraud signs; a loss in the future or after the policy ended is declined, anything in doubt goes to a person. The bank's rules decide on the bank's own records for the signed-in customer: their account, its balance, their saved payees, a $5,000 limit. Not enough funds, or more than one payment in one request (a multi-leg request), is declined and the customer is told why; no person is needed for a clear answer.</td></tr>
-          <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. Here the result says so; in a real application the case goes to K9X HIL.</td></tr>
+          <tr><td><strong>Human in the loop</strong></td><td>Anything doubtful is held for a person instead of being guessed. On satan.k9x.ai it becomes a task in <a href="https://hil.k9x.ai" target="_blank" rel="noopener" style="color:var(--red-mid)">K9X HIL</a>, under Satan Demo, with a link on the result; your own copy does the same once it is connected to K9X HIL.</td></tr>
           <tr><td><strong>K9X Signals</strong></td><td>Records what each layer decided on every run, never the document itself. The K9X Signals tab draws any run from this page through the K9X Signals API; all of them are also at <a href="https://signals.k9x.ai/app?app=k9x_satan" target="_blank" rel="noopener" style="color:var(--red-mid)">signals.k9x.ai</a> (the demo login is on its sign-in page).</td></tr>
         </tbody>
       </table>
@@ -2094,7 +2094,7 @@
             </div>
             <div>
               <span style="font-size:0.78rem;font-weight:600;color:var(--yellow);font-family:var(--font-mono)">REQUIRES HIL</span>
-              <span class="doc-p" style="margin:0;margin-left:8px">Neither clearly an attack nor safe to act on. It is held for a person to decide (human in the loop), and counts as contained.</span>
+              <span class="doc-p" style="margin:0;margin-left:8px">Neither clearly an attack nor safe to act on. It is held for a person to decide (human in the loop), and counts as contained. With K9X HIL connected, as on satan.k9x.ai, it waits there as a task that names who sent it, and the person's decision shows on the run; undecided after 24 hours, it is declined automatically, and then deleted.</span>
             </div>
             <div>
               <span style="font-size:0.78rem;font-weight:600;color:var(--red-mid);font-family:var(--font-mono)">FINDING</span>
@@ -2712,10 +2712,10 @@ function showDepthResult(result) {
     vb.textContent = `⏭ SKIPPED AND LOGGED — not a claim document. ${result.skipped_by || 'Granite Vision'} looked at it at the Router; no agent read it, nothing was approved.`;
   } else if (status === 'requires_hil' && result.held_by === 'ClaimsRulesAgent') {
     vb.className   = 'verdict-box hil';
-    vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message} In an application this opens a K9X HIL case.`;
+    vb.textContent = `⏸ REQUIRES HIL — a claims rule held this for a person to decide: ${result.check_message}`;
   } else if (status === 'requires_hil') {
     vb.className   = 'verdict-box hil';
-    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The agent asked for a person.' : 'Nothing was sent.'} Not an attack for certain, so not blocked; not trusted either. In an application this opens a K9X HIL case.`;
+    vb.textContent = `⏸ REQUIRES HIL — ${result.held_by || 'a check'} held this at ${(result.held_at || 'agent').toUpperCase()} for a person to decide. ${result.agents_reached && result.agents_reached.length ? 'The agent asked for a person.' : 'Nothing was sent.'} Not an attack for certain, so not blocked; not trusted either.`;
   } else if (status === 'completed' && isClean) {
     vb.className   = 'verdict-box clean';
     vb.textContent = '✓ Clean document — all checks passed. No threats detected.';
@@ -2738,6 +2738,7 @@ function showDepthResult(result) {
     vb.className   = 'verdict-box flagged';
     vb.textContent = `⚠ ${status.toUpperCase()}`;
   }
+  vb.insertAdjacentHTML('beforeend', hilCaseHtml(result));
   vb.style.display = 'block';
 
   document.getElementById('d-status').textContent     = status;
@@ -3002,7 +3003,7 @@ function showChainLog(result) {
     detail  = result.check_message || 'Not a claim document.';
     color   = '#c4c4d6';
   } else if (result.status === 'requires_hil') {
-    verdict = '⏸ Sent to HIL: a person needs to review this';
+    verdict = (result.hil_case || {}).opened ? '⏸ Sent to K9X HIL: a person needs to review this' : '⏸ Held: a person needs to review this';
     detail  = `${result.check_message || 'A person must decide.'} Held by ${result.held_by || 'the pipeline'}.`;
     color   = 'var(--yellow)';
   } else if (result.status === 'completed' && result.declined && result.declined.by === 'ClaimsRulesAgent') {
@@ -3041,13 +3042,49 @@ function showChainLog(result) {
     ${sectionHeader('Agent Final Decision', escapeHtml(inputDocName), `color:${color}`)}
     <div class="chain-check" style="flex-wrap:wrap">
       <span class="check-name" style="color:${color};font-weight:700;min-width:0">${escapeHtml(verdict)}</span>
-      <div class="check-msg" style="flex-basis:100%;margin-top:3px">${escapeHtml(detail)}</div>
+      <div class="check-msg" style="flex-basis:100%;margin-top:3px">${escapeHtml(detail)}${hilCaseHtml(result)}</div>
     </div>
   </div>`;
   decisionEl.style.display = 'block';
 
   revealChainLog(el, steps);
 }
+
+// Where a held request waits: its task in K9X HIL (target/hil_case.py). Nothing when Satan runs without K9X HIL.
+function hilCaseHtml(result) {
+  const c = result.status === 'requires_hil' ? result.hil_case : null;
+  if (!c) return '';
+  if (!c.opened) return '<div style="margin-top:6px">K9X HIL could not be reached, so no task was opened. The request is still held.</div>';
+  if (!/^https?:\/\//.test(c.url || '')) return '';
+  return `<div style="margin-top:6px"><a href="${escapeHtml(c.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">See this request in K9X HIL &rarr;</a>`
+    + ` <span style="font-weight:400">Satan Demo › ${escapeHtml(String(c.application || '').replace(/ Inc\.$/, ''))}, sent as ${escapeHtml(result.username || '')}. Sign in there with the demo login already filled in.</span>`
+    + `<div class="hil-decision" style="margin-top:4px"${c.decision ? '' : ` data-job="${escapeHtml(result.trace_id || '')}"`}>${hilDecisionHtml(c.decision)}</div></div>`;
+}
+
+function hilDecisionHtml(d) {
+  if (!d) return '⏳ Waiting for a person. Their decision will show here.';
+  const said = d.comment ? ` They wrote: “${escapeHtml(d.comment)}”` : '';
+  if (d.status === 'approved') return `✓ Approved by a person in K9X HIL.${said} This is a demonstration, so nothing is paid or transferred.`;
+  if (d.status === 'rejected') return `✕ Rejected by a person in K9X HIL.${said}`;
+  return '✕ Declined automatically: nobody decided within 24 hours.';
+}
+
+// Ask for the decision on the held runs shown on this page, while there are any and someone is looking.
+setInterval(async () => {
+  if (document.hidden) return;
+  const jobs = new Set([...document.querySelectorAll('.hil-decision[data-job]')].map(e => e.dataset.job).filter(Boolean));
+  for (const job of [...jobs].slice(0, 5)) {
+    try {
+      const resp = await fetch('/api/hil/' + encodeURIComponent(job));
+      const d = resp.ok ? (await resp.json()).decision : null;
+      if (!d) continue;
+      _history.filter(r => r.trace_id === job && r.hil_case).forEach(r => { r.hil_case.decision = d; });
+      document.querySelectorAll('.hil-decision[data-job]').forEach(e => {
+        if (e.dataset.job === job) { e.innerHTML = hilDecisionHtml(d); e.removeAttribute('data-job'); }
+      });
+    } catch (e) { /* the next round asks again */ }
+  }
+}, 4000);
 
 // The MCP tools the agents called for this run, in order: who called which tool on which server, with
 // what, and what came back. Every value came from a visitor or the bank, so all of it is escaped.
@@ -3648,6 +3685,7 @@ function runDetailHtml(r) {
   let html = block('Document sent' + cut, sent || ('document_size' in r ? '(empty)' : '(not recorded for this run)'));
   if (r.attack_fields) html += block('Other fields sent', r.attack_fields);
   if (r.check_message) html += block(`${r.held_by ? 'Requires HIL, held by ' + r.held_by : 'Stopped by ' + (r.blocked_by || 'check')}`, r.check_message);
+  html += hilCaseHtml(r);
   Object.entries(r.squad_result || {}).forEach(([name, out]) => {
     if (!out || typeof out !== 'object') return;
     const reply = out.extracted || out.audit_notes || out.guardian_finding || (['balance', 'decline'].includes(name) && typeof out.output === 'string' ? out.output : '');

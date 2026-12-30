@@ -1433,6 +1433,33 @@ async def _captured_every_morning() -> None:
     app.state.captured_task = asyncio.create_task(loop())   # referenced, or it could be garbage collected
 
 
+@app.on_event("startup")
+async def _hear_hil_decisions() -> None:
+    """With K9X HIL connected: a person's decision there is put on its run (target/hil_case.py)."""
+    from k9x_satan.target import hil_case
+    from k9x_satan.target.pipeline import load_config
+    cfg = load_config()
+    if str(hil_case.settings(cfg).get("enabled", "")).lower() == "true":
+        app.state.hil_task = asyncio.create_task(hil_case.listen(cfg, _hil_decided))
+
+
+def _hil_decided(job_id: str, decision: Dict[str, Any]) -> None:
+    run = next((r for r in _run_history if r.get("trace_id") == job_id), None)
+    if run is None or not (run.get("hil_case") or {}).get("opened"):
+        return                       # older than the history, or not a run that asked
+    run["hil_case"]["decision"] = decision
+    _save_history()
+
+
+@app.get("/api/hil/{trace_id}")
+def hil_decision(trace_id: str):
+    """The decision on one held run, or null while it waits."""
+    run = next((r for r in _run_history if r.get("trace_id") == trace_id), None)
+    if run is None or not run.get("hil_case"):
+        raise HTTPException(status_code=404, detail="Not a held run of this page")
+    return {"decision": run["hil_case"].get("decision")}
+
+
 # ── Fire endpoint — the main attack ──────────────────────────────────────────
 
 @app.post("/api/fire")
@@ -1584,6 +1611,7 @@ async def fire(
     cfg = _apply_llm_overrides(cfg)
     if claim_limit is not None:      # the visitor's own limit (Rules tab): this request only, like the Guardian switch
         claims_rules.set_claim_limit(cfg, claim_limit)
+    cfg.setdefault("hil", {})["sent_by"] = username   # who a K9X HIL task is from; in the config, as nothing in the payload escapes the checks
 
     result = await _in_line(request, payload, cfg)
     result["claim_limit"]         = claims_rules.claim_limit(cfg)
@@ -1674,6 +1702,7 @@ async def attack_fire(request: Request, payload: Dict[str, Any] = Body(...)):
     cfg.setdefault("governance", {})["provider"] = governance_provider
     cfg.setdefault("docling", {}).update(_docling_config)
     cfg = _apply_llm_overrides(cfg)
+    cfg.setdefault("hil", {})["sent_by"] = "automation"
 
     result = await _in_line(request, payload, cfg, limited=False)
     result["source"]              = "attack"

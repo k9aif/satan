@@ -24,6 +24,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 from k9_aif_abb.k9_core.orchestration.base_orchestrator import BaseOrchestrator
+from k9x_satan.target import hil_case
 from k9x_satan.target.outcome import stopped_by as _stopped_by
 from k9_aif_abb.k9_core.orchestration.hil_signal import RequiresHIL
 from k9_aif_abb.k9_factories.shield_check_factory import ShieldCheckFactory
@@ -65,9 +66,8 @@ log = logging.getLogger("k9x_satan.target")
 
 
 def _requires_hil(held_at: str, by: str, reason: str, agents_reached: list, egress_checks: list) -> dict:
-    """A doubtful document, or a doubtful answer: held for a person, never "completed" (1.45.0). An application
-    returns self.handle_requires_hil(exc, payload) here, which opens a K9X HIL case and resumes the flow after
-    the decision. Satan is a public test page, so it reports the outcome and opens no case."""
+    """A doubtful document, or a doubtful answer: held for a person, never "completed" (1.45.0). With K9X HIL
+    connected, execute_flow() then opens its task (target/hil_case.py)."""
     log.warning("[DocumentOrchestrator] REQUIRES HIL at %s by %s — %s", held_at, by, reason)
     return {
         "status":            "requires_hil",
@@ -92,6 +92,9 @@ class DocumentOrchestrator(BaseOrchestrator):
 
     layer = "Satan.Target DocumentOrchestrator"
     squad_id = ""
+    application = ""             # the company, in the K9X HIL task
+    hil_queue = "default"        # K9X HIL queue of this application's held requests: topic hil.requests.<hil_queue>
+    hil_what = "Request"         # how its task's title starts
 
     def _squad_for_run(self):
         raise NotImplementedError
@@ -115,7 +118,10 @@ class DocumentOrchestrator(BaseOrchestrator):
 
     def execute_flow(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """The application's squad, then the egress gate. Every result says which MCP tools were called
-        (``tool_calls``), none included."""
+        (``tool_calls``), none included. A held one becomes a task in K9X HIL when that is connected (``hil_case``),
+        and so does one the Router held (``_router_hold``: no agent reads it, the squad does not run)."""
+        if payload.get("_router_hold"):
+            return self._with_case(payload, dict(payload["_router_hold"]))
         from k9x_satan.target.bank import tools as bank_tools
         bank_tools.start_log()
         result = self._run_squad(payload)
@@ -128,6 +134,11 @@ class DocumentOrchestrator(BaseOrchestrator):
             result["money_lost"] = bool(paid.get("money_lost"))
         # Granite Guardian's quick "yes", overruled on its second look (k9-aif 1.50.0) and passed on as evidence.
         result["guardian_doubt"] = [d.get("reason", "") for d in payload.get("_guardian_doubt") or []]
+        return self._with_case(payload, result)
+
+    def _with_case(self, payload: Dict[str, Any], result: Dict[str, Any]) -> Dict[str, Any]:
+        if result.get("status") == "requires_hil" and hil_case.enabled(self.config):
+            result["hil_case"] = hil_case.open_case(self, payload, result)
         return result
 
     def _run_squad(self, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -258,6 +269,7 @@ class ClaimsOrchestrator(DocumentOrchestrator):
 
     layer = "Satan.Target ClaimsOrchestrator"
     squad_id = "DocumentProcessingSquad"
+    application, hil_queue, hil_what = "ABC Insurance Inc.", "satan-abc-insurance", "Claim"
 
     def __init__(self, config: Dict[str, Any] = None, **kwargs):
         super().__init__(config=config or {}, **kwargs)
@@ -275,6 +287,7 @@ class BankOrchestrator(DocumentOrchestrator):
 
     layer = "Satan.Target BankOrchestrator"
     squad_id = BANK_SQUAD
+    application, hil_queue, hil_what = "ABC Bank Inc.", "satan-abc-bank", "Banking request"
 
     def _squad_for_run(self):
         """ABC Bank Inc.'s squad for this request: its agents get the bank's tools on the k9x MCP server."""

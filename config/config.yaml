@@ -287,6 +287,16 @@ signals:
   kafka:
     broker_url: "${KAFKA_BROKER:-localhost:9092}"
 
+# ── K9X HIL ─────────────────────────────────────────────────────────────────────
+# A request held for a person becomes a task in K9X HIL (https://github.com/k9aif/k9x-hil), in the queue of its
+# application: hil.requests.satan-abc-insurance or hil.requests.satan-abc-bank (project "Satan Demo", target/hil_case.py).
+# Off: the request is held just the same, and the page says a person must decide. On needs a running K9X HIL, its
+# Kafka broker, and k9-aif[kafka].
+hil:
+  enabled: "${SATAN_HIL:-false}"
+  broker_url: "${KAFKA_BROKER:-localhost:9092}"
+  url: "${SATAN_HIL_URL:-http://localhost:8086}"     # where a visitor's browser opens K9X HIL
+
 cache: &check_cache
   provider: in_memory       # in_memory | redis — backs MemoryPoisoningCheck + RequestFrequencyCheck
 

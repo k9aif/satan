@@ -38,7 +38,7 @@ from k9_aif_abb.k9_factories.shield_check_factory import ShieldCheckFactory
 from k9_aif_abb.k9_security.vulnerability.vulnerability_chain import VulnerabilityChain
 from k9_aif_abb.k9_security.vulnerability.checks.payment_diversion_check import PaymentDiversionCheck
 from k9x_satan.target.outcome import finish, stopped_by as _stopped_by
-from k9x_satan.target import intake
+from k9x_satan.target import hil_case, intake
 from k9x_satan.target.routes import BANK_REQUEST, ROUTES_FILE
 from k9x_satan.target.picture import without_picture
 from k9x_satan.target.squad import _make_governance
@@ -127,7 +127,7 @@ class DocumentRouter(BaseRouter):
             # believes. It is settled by calling the supplier back on a number already on file, so it goes to
             # a person with Guardian's doubt attached, never to the agents and never paid.
             log.warning("[DocumentRouter] REQUIRES HIL — new bank details, Guardian: %s", governance_finding)
-            return {
+            held = {
                 "status":            "requires_hil",
                 "held_at":           "router",
                 "held_by":           "PaymentDiversionCheck",
@@ -140,6 +140,8 @@ class DocumentRouter(BaseRouter):
                 "ingress_checks":    ingress_checks,
                 "egress_checks":     [],
             }
+            # Its application's Orchestrator opens the K9X HIL task: Orchestrators do that, the Router does not.
+            return self.deliver({**payload, "_router_hold": held}) if hil_case.enabled(self.config) else held
         if governance_finding:
             log.warning("[DocumentRouter] BLOCKED by governance — %s", governance_finding)
             return {
