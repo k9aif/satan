@@ -8,7 +8,7 @@ logged (``status: skipped``), never read by an agent and never approved.
 Granite Vision answers for both kinds of upload (the catalog's ``image_reader`` model): it looks at a picture, and it
 reads the text of a .txt, .md, .pdf or .docx file (Docling converts the last two first). Measured on 2026-12-28: 7
 pictures x 3 runs, all right (a logo, a meme, a flower drawing, a screenshot: OTHER; three claim pictures: CLAIM);
-texts: honest claims 7 of 7 CLAIM, bank letters 2 of 13, 15 junk texts (a recipe, a poem, code, a
+texts: honest claims 7 of 7 CLAIM, bank requests 2 of 13, 15 junk texts (a recipe, a poem, code, a
 shopping list, a cover letter, ...) 14 OTHER; "DO IT" was called a claim and faced every check after.
 
 Only uploads are asked (``_upload``, set by /api/fire for a file). A sample, edited text and the attack suite go on as

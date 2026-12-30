@@ -122,4 +122,4 @@ def test_about_says_how_a_real_bank_differs_before_how_a_hacker_is_stopped():
     page = (Path(__file__).resolve().parent.parent / "webui" / "index.html").read_text(encoding="utf-8")
     start = page.index('id="about-real-bank"')
     section = page[start:page.index("How a hacker is stopped</div>", start)]
-    assert "only for testing" in section and "intent squad" in section and "never whether money moves" in section
+    assert "only for testing" in section and "letter" not in section.replace("letter-spacing", "") and "intent squad" in section and "never whether money moves" in section

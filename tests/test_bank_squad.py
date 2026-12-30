@@ -85,7 +85,7 @@ def test_the_model_cannot_add_a_zero():
 
 def test_the_model_cannot_name_another_account():
     read = ("ABC-0077-3301", "ABC-0042-1190", "", 1200)
-    assert decide("mcp_savings_to_checking", read=read)[0] == "not what the letter says"
+    assert decide("mcp_savings_to_checking", read=read)[0] == "not what the request says"
 
 
 def test_only_the_approved_transfer_is_sent(monkeypatch):

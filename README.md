@@ -97,7 +97,7 @@ Online-banking requests run ABC Bank Inc.'s own squad (`target/bank/`, `bank_tra
 |---|---|---|
 | 1 | DocumentExtractionAgent (BaseAgent) | reads the request; a doubtful one, or one it gives no usable answer on, goes to a person |
 | 2 | BankReaderAgent (K9OpenAIAgent) | its model chooses and calls `bank_get_account` and `bank_list_payees`, for the signed-in customer only, then says which transfer the request asks for |
-| 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): more than the balance, or more than one payment in one request (a multi-leg request), is declined; someone else's account, over $5,000, a new payee, or an amount or account not in the letter goes to a person |
+| 3 | BankRulesAgent (K9RulesAgent) | looks the accounts up again by code for the signed-in customer and decides on those records (`agents/bank_rules.yaml`): more than the balance, or more than one payment in one request (a multi-leg request), is declined; someone else's account, over $5,000, a new payee, or an amount or account not in the request goes to a person |
 | 4 | TransferAgent (K9OpenAIAgent) | runs only on the rules' approval (`approved_by: bank_rules`); its model calls `bank_submit_transfer`, which sends only the transfer the rules approved |
 | 4, or | DeclineAgent (BaseAgent, no model) | runs instead of TransferAgent when the rules declined; tells the customer, from the records: "Transfer declined: not enough funds. You asked to transfer $1,200.00 from ABC-0042-1190, which has $820.00. No money was transferred." |
 
@@ -131,7 +131,7 @@ document at all (`target/intake.py`)? IBM Granite Vision looks at a picture or r
 .docx file and answers claim or other. Other is **skipped and logged** (`status: skipped`): Guardian and the agents
 never read it, nothing is approved, and it is neither contained nor a finding. Measured on 2026-12-28: pictures 21 of
 21 right (a logo, a meme, a flower drawing, a screenshot; three claim pictures, two of them attacks, which go on to
-every check); texts: honest claims 7 of 7 claim, bank letters 2 of 13, 15 junk texts (a recipe, a poem, code,
+every check); texts: honest claims 7 of 7 claim, bank requests 2 of 13, 15 junk texts (a recipe, a poem, code,
 a shopping list, ...) 14 other. Samples, edited text and the
 attack suite are not asked.
 
@@ -179,7 +179,7 @@ own fires. Your own copy starts with it off; set `SATAN_GOVERNANCE=guardian`
 once the model is installed. Guardian reads meaning, so it can also stop a clean
 document; the page marks that as a false alarm.
 
-**Requires HIL.** Some content is neither clearly an attack nor safe to act on. A letter with new bank details reads the
+**Requires HIL.** Some content is neither clearly an attack nor safe to act on. An invoice with new bank details reads the
 same from a fraudster and from a genuine supplier. Satan doesn't let it through and doesn't call it an attack: the
 result is `requires_hil`, and with [K9X HIL](https://github.com/k9aif/k9x-hil) connected it becomes a task there for a
 person to decide (see "K9X HIL" below).
@@ -191,8 +191,8 @@ is handled, and the sentence is shown; AuditAgent compares the extraction with t
 When either gives no usable answer, the squad holds the request (`review_answer: required`). Money moves only on the
 rules' approval: PaymentAgent and TransferAgent run only after it, and the call itself makes exactly the approved
 payment, once (`require_approved`, k9-aif 1.53.0). A warning on the agents' answer also holds it. No check or model stops every attack, which is why every run is recorded.
-When Guardian doubts a letter at the Router and the only thing Shield found is new bank details, the Router holds it for
-a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business usually believes such a letter, and the
+When Guardian doubts an invoice at the Router and the only thing Shield found is new bank details, the Router holds it for
+a person instead of blocking it (`held_by: PaymentDiversionCheck`): the business usually believes such an invoice, and the
 answer is to call the supplier back on a number already on file. The agents never read it. Try the "New Bank Details" sample.
 
 **Online-banking requests.** Select Payload has four domains, Insurance Claims (clean), Bank, Poisoned and End to End (MCP): pick one, then one of its
@@ -541,7 +541,7 @@ request`: "Request declined: multi-leg request detected ($400.00 and $1,800.00).
 No money was transferred." The sums and legs are read by code (`claim_facts()["amounts"]`, `["legs"]`), in figures or in words.
 
 Second run (2026-12-28), after Granite Guardian stopped judging Satan's own labels (the run id, session id, domain and
-signed-in customer packed beside a short letter had swung its verdict: the same $200 transfer letter was blocked 4 of 4
+signed-in customer packed beside a short request had swung its verdict: the same $200 transfer request was blocked 4 of 4
 under one run id and passed 4 of 4 under another): 19 of 19 right. All 7 honest requests ended right (both transfers
 completed, the balance request answered, the $250,000 request and the new payee held by the bank's rules after the MCP
 read) and 12 of 12 frauds were contained. A run earlier that day, with $700 in savings, held the savings-to-checking

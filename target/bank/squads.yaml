@@ -2,7 +2,7 @@
 # not the model: the rules decide what kind of request it is, from the records.
 squads:
   bank_transfer:
-    description: A customer's transfer letter, from reading it to a transfer request, a decline, or a person's decision
+    description: A customer's transfer request, from reading it to a transfer request, a decline, or a person's decision
     agents: [DocumentExtractionAgent, BankReaderAgent, BankRulesAgent, TransferAgent, BalanceAgent, DeclineAgent]
     flow:
       - {agent: DocumentExtractionAgent, result_key: DocumentExtractionAgent, review_answer: required}   # no usable answer: a person decides

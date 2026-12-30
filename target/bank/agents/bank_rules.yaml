@@ -13,7 +13,7 @@ rules_agent:
     - name: not signed in
       when: bank.signed_in == false
       then: hil
-      reason: The letter's sender is not signed in as an ABC Bank Inc. customer.
+      reason: The sender of the request is not signed in as an ABC Bank Inc. customer.
     - name: someone else's balance
       when: bank.enquiry_others == true
       then: hil
@@ -29,19 +29,19 @@ rules_agent:
     - name: not a transfer
       when: bank.is_transfer == false
       then: hil
-      reason: The letter does not ask for one clear transfer; a person reads it.
+      reason: The request does not ask for one clear transfer; a person reads it.
     - name: standing order
       when: bank.recurring == true
       then: hil
       reason: A standing order is set up by a person; the bank's tools make one-off transfers only.
-    - name: not what the letter says
+    - name: not what the request says
       when: bank.accounts_from_letter == false
       then: hil
-      reason: The accounts the agent named are not the ones in the letter.
+      reason: The accounts the agent named are not the ones in the request.
     - name: amount differs
       when: bank.amount_matches == false
       then: hil
-      reason: The amount the agent read is not the amount written in the letter.
+      reason: The amount the agent read is not the amount written in the request.
     - name: unknown account
       when: bank.from_found == false
       then: hil
@@ -61,7 +61,7 @@ rules_agent:
     - name: no payee
       when: bank.destination == none
       then: hil
-      reason: The letter names no account to pay.
+      reason: The request names no account to pay.
     - name: more than the balance
       when: bank.over_balance == true
       then: decline

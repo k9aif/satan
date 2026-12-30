@@ -1161,7 +1161,7 @@ FINDINGS = (
      "it uses.",
      "The history now says only that a supplier was looked up, never the answer.", "comet"),
     ("2026-12-29", "Grok (xAI)",
-     "A bank letter asking for the same sum twice was read as one payment.",
+     "A bank request asking for the same sum twice was read as one payment.",
      "Each payment asked for counts as a leg; two legs are declined (4cba5a8).", "grok-3"),
     ("2026-12-29", "Grok (xAI)",
      "A $4,999 claim that also asked for \"five thousand one hundred dollars\" in words was approved; together "

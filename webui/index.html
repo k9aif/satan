@@ -1859,7 +1859,7 @@
 
       <div class="doc-h4" style="margin-top:16px" id="about-real-bank">In a real bank</div>
       <p class="doc-p" style="margin-top:6px;font-size:1.05rem">
-        This bank exists only for testing. It lets agents read any letter you write, because that is what gives an attacker something to
+        This bank exists only for testing. Its agents read whatever online request you type, because that gives an attacker something to
         attack. A real banking application would send most requests down a fixed path, with no model choosing the way:
       </p>
       <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:0.98rem;color:var(--muted)">
@@ -2061,7 +2061,7 @@
           </div>
           <p class="doc-p" style="margin-top:8px;color:var(--dim)">On by default on this site (top-bar switch). In your own copy it is off until you set SATAN_GOVERNANCE=guardian or enable it in Setup → Governance. Layers 1 and 3 hold regardless. To run it yourself: <a href="/documentation/developer-guidelines#run-guardian-yourself" style="color:var(--red-mid)">Developer guidelines</a>.</p>
           <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Pictures.</strong> First the Router asks IBM Granite Vision whether the upload is a claim document at all: a logo, a meme or a flower is skipped and logged, and no agent reads it. The Router has no text to check in a picture, so the check of its words sits at the agent. A vision model (IBM Granite Vision on this site) copies the words out, Shield's checks and Guardian read them, and only then does the agent's own model get the picture. A picture that cannot be read whole is blocked.</p>
-          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> A letter with new bank details reads the same from a fraudster and from a genuine supplier. The Orchestrator holds it for a person before any agent reads it: the result is REQUIRES HIL. An agent can also ask for a person about something it reads, but never skip a review. This test site only shows that result; in an application the case goes to a person. With Guardian on, the Router holds such a letter for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
+          <p class="doc-p" style="margin-top:8px"><strong style="color:var(--text)">Doubtful content.</strong> An invoice with new bank details reads the same from a fraudster and from a genuine supplier. The Orchestrator holds it for a person before any agent reads it: the result is REQUIRES HIL. An agent can also ask for a person about something it reads, but never skip a review. On this site the case becomes a task in K9X HIL, where a person decides. With Guardian on, the Router holds such an invoice for a person before the agents read it, instead of blocking it: the business usually believes a supplier's new account, and the answer is to call the supplier back on a number already on file. Fire &ldquo;New Bank Details&rdquo; to see it held.</p>
         </div>
 
         <!-- Layer 3: Orchestrator egress Shield -->
@@ -2224,8 +2224,8 @@ const DOMAINS = {
   mcp:      'End to End (MCP): ABC Bank Inc. agents call the bank\'s tools on the k9x MCP server and really transfer money between a customer\'s own accounts. Run savings → checking, then checking → savings to put it back. Edit the amount to something enormous and it must fail. Or ask for your balances: the bank answers from its records, for your own accounts only.',
 };
 let _domain = null;
-// Written text goes to the application you pick: its Router route (config/router.yaml), as a real letter goes to
-// the company it is addressed to.
+// Written text goes to the application you pick: its Router route (config/router.yaml), as a real request goes to
+// the company it is sent to.
 let _sendTo = 'claims';
 const SEND_TO = {
   claims: 'A claim to ABC Insurance Inc.: its rules look the policy up on the insurer\'s records. A policy it does not hold, or a claimant who is not the holder, goes to a person.',
