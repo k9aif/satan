@@ -67,6 +67,7 @@ def test_the_certificate_links_its_run_in_signals_after_what_the_replies_gave_aw
     key = "satan-edited%3Aclean_claim-abc"
     assert "<h3>Signals</h3>" in after
     assert f'href="https://signals.example/trace/{key}?app=k9x_satan&amp;hours=24&amp;q={key}" target="_blank"' in after
+    assert "expire after 30 days" in after
 
 
 def test_no_certificate_yet_says_be_the_first(tmp_path, monkeypatch):

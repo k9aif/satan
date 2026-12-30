@@ -445,7 +445,8 @@ or held it, each model call with its tokens. Never the document, a prompt or an 
 
 The hosted copy's runs are at [signals.k9x.ai](https://signals.k9x.ai/app?app=k9x_satan) (the demo login is on its
 sign-in page): open a run there to see it layer by layer, and each tool call once the agents call tools. A
-Certificate of Penetration (`/reports/<id>`) links to its own run there, under **Signals**.
+Certificate of Penetration (`/reports/<id>`) links to its own run there, under **Signals**;
+Signals logs expire after 30 days, so that link may stop working then, while the certificate stays.
 
 The page's **K9X Signals** tab shows the same run without leaving Satan. Satan's server asks the K9X Signals API
 (`GET /api/trace/{trace_id}`) with a read-only login and draws the events (`signals_view.py`,

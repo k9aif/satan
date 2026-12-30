@@ -1213,7 +1213,8 @@ def report(cert_id: str):
     run_id = str(cert.get("trace_id") or "")
     signals = (f'<p><a href="{e(signals_view.certificate_link(run_id))}" target="_blank" rel="noopener">{e(run_id)} &rarr;</a></p>'
                '<p class="meta">This run in K9X Signals, layer by layer: what each agent did, each check, each model and '
-               'tool call. Sign in with the demo login its sign-in page shows.</p>') if run_id else "<p>none</p>"
+               'tool call. Sign in with the demo login its sign-in page shows. '
+               'Signals logs expire after 30 days, so this link may stop working then; this certificate stays.</p>') if run_id else "<p>none</p>"
     judged = '<p class="meta">' + e(cert.get("judged_by_person")) + "</p>" if cert.get("judged_by_person") else ""
     return _report_page(f"Certificate of Penetration {cert_id}", f"""<p class="meta"><a href="/reports">&larr; Hall of Fame</a></p>
 <div class="cert"><div class="meta">K9X · satan.k9x.ai</div><h1>CERTIFICATE OF PENETRATION</h1>
